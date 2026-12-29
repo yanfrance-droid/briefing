@@ -140,6 +140,9 @@ async function actualiserCrues(base: Base, maintenant: number): Promise<void> {
   garder(base, 'crues', crues.map((c) => ({ ...c, departements: zones[c.code] ?? [] })), maintenant);
 }
 
+/** Raison du dernier échec de chaque service, tant qu'il n'a pas répondu depuis. */
+export const pannesOfficielles = new Map<'meteo' | 'crues', string>();
+
 /** Interroge les services officiels. Rien n'est demandé tant qu'aucun lieu n'est choisi. */
 export async function actualiserOfficielles(base: Base, maintenant = Date.now()): Promise<void> {
   const { lieux, alerteMeteo, alerteCrues } = lireReglages(base);
@@ -148,8 +151,14 @@ export async function actualiserOfficielles(base: Base, maintenant = Date.now())
     alerteMeteo || alerteCrues ? prendre(METEO).then((j) => garder(base, 'meteo', lireVigilances(j), maintenant)) : null,
     alerteCrues ? actualiserCrues(base, maintenant) : null,
   ];
-  for (const r of await Promise.allSettled(essais)) {
-    if (r.status === 'rejected') console.error('Alertes :', (r.reason as Error).message);
+  const services = ['meteo', 'crues'] as const;
+  for (const [i, r] of (await Promise.allSettled(essais)).entries()) {
+    if (r.status === 'fulfilled') pannesOfficielles.delete(services[i]!);
+    else {
+      const message = (r.reason as Error).message;
+      pannesOfficielles.set(services[i]!, message);
+      console.error('Alertes :', message);
+    }
   }
 }
 
@@ -234,11 +243,14 @@ export function lireAlertes(base: Base, maintenant = Date.now()): Alertes {
     }
     if (rivieres.length) {
       const officielle = ici.filter((v) => v.crues);
+      // Vigicrues ne donne pas de durée : celle du bulletin de Météo-France est reprise.
+      const heures = officielle.length ? { debut: Math.min(...officielle.map((v) => v.debut)), fin: Math.max(...officielle.map((v) => v.fin)) }
+        : { debut: null, fin: null };
       alertes.push({
         cle: `crues:${code}:Crues`, type: 'crues', titre: 'Crues', lieu: nom,
         niveau: Math.max(rivieres[0]!.niveau, ...officielle.map((v) => v.niveau)) as NiveauAlerte,
         detail: `Cours d’eau : ${rivieres.map((c) => c.nom).join(', ')}`, conseil: officielle[0]?.conseil ?? '',
-        url: 'https://www.vigicrues.gouv.fr/', evenement: null, debut: null, fin: null,
+        url: 'https://www.vigicrues.gouv.fr/', evenement: null, ...heures,
       });
     }
   }

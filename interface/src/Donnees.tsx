@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, lire, quand, type ApercuImport, type Controle, type EtatDonnees, type LigneJournal, type Origine, type Reglages, type SauvegardeVue } from './api.ts';
+import { api, lire, quand, type ApercuImport, type Controle, type EtatDonnees, type Origine, type Reglages, type SauvegardeVue } from './api.ts';
 import { Bascule, Bloc, Segments } from './Champs.tsx';
 import { Icone } from './icones.tsx';
 import { Operation, type Demande } from './Operation.tsx';
@@ -47,7 +47,7 @@ function Sauvegardes({ reglages, modifier, signaler, importe }: Props) {
     const minuterie = setInterval(() => document.visibilityState === 'visible' && lire<EtatDonnees>('donnees').then(setEtat, () => {}), 30_000);
     return () => clearInterval(minuterie);
   }, []);
-  // Le journal et la liste changent aussi après un échec.
+  // La liste change aussi après un échec.
   const envoyer = async <T extends { etat: EtatDonnees }>(methode: string, chemin: string): Promise<T> => {
     try {
       const r = await api<T>(methode, chemin);
@@ -70,7 +70,7 @@ function Sauvegardes({ reglages, modifier, signaler, importe }: Props) {
     action: async () => {
       const r = await envoyer<Fait>('POST', `sauvegardes/${nom}/restaurer`).catch((x: Error) => {
         // Sans réponse du serveur, le résultat est inconnu : ne pas affirmer que rien n'a changé.
-        throw new Error(x.message.startsWith('Serveur injoignable') ? `${x.message} Le journal dira si la restauration a eu lieu.`
+        throw new Error(x.message.startsWith('Serveur injoignable') ? `${x.message} Paramètres → Journal dira si la restauration a eu lieu.`
           : `${x.message} L’état d’avant est conservé.`);
       });
       importe(r.reglages);
@@ -119,20 +119,7 @@ function Sauvegardes({ reglages, modifier, signaler, importe }: Props) {
         : <p className="discret">Aucune pour l’instant.</p>}
       {copies.length > VISIBLES && <button className="lien" onClick={() => setToutes(!toutes)}>{toutes ? 'Afficher moins' : `Voir les ${copies.length} sauvegardes`}</button>}
       {etat && <p className="discret">Dossier : <code>{etat.dossier}</code>. Celles que vous faites vous-même sont gardées jusqu’à leur suppression.</p>}
-    </Bloc>
-    <Journal lignes={etat?.journal ?? []} /></>;
-}
-
-function Journal({ lignes }: { lignes: LigneJournal[] }) {
-  const [tout, setTout] = useState(false);
-  return <Bloc titre="Journal" aide="Sauvegardes, restaurations, imports et mises à jour">
-    {lignes.length ? <ul className="journal">{(tout ? lignes : lignes.slice(0, VISIBLES)).map((l, i) => <li key={`${l.le}-${i}`}>
-      <span className={`temoin ${l.ok ? 'ordre' : 'panne'}`}><Icone nom={l.ok ? 'lu' : 'fermer'} /></span>
-      <p><b>{l.action} : {l.ok ? 'réussite' : 'échec'}</b><small>{dateHeure(l.le)}</small>{l.detail && <small>{l.detail}</small>}</p></li>)}</ul>
-      : <p className="discret">Rien pour l’instant.</p>}
-    {lignes.length > VISIBLES && <button className="lien" onClick={() => setTout(!tout)}>{tout ? 'Afficher moins' : 'Voir plus'}</button>}
-    {lignes.length > 0 && <a className="secondaire" href="/api/journal" download>Télécharger le journal</a>}
-  </Bloc>;
+    </Bloc></>;
 }
 
 function Import({ signaler, importe }: { signaler: (x: unknown) => void; importe: (r: Reglages) => void }) {

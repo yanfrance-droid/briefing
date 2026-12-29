@@ -8,12 +8,13 @@ import { local } from './calendrier.ts';
 import { config } from './config.ts';
 import { apercu, exporter, importer } from './echange.ts';
 import { ajouterFavori, chercher, detail, donnerAvis, lister, listerFavoris, marquerLus, retirerFavori, type Filtres } from './evenements.ts';
-import { journalTexte, noter, raison } from './journal.ts';
+import { journalTexte, lireJournal, noter, raison, signaler } from './journal.ts';
 import { lireArticle } from './lecture.ts';
 import { chercherCommunes } from './lieux.ts';
 import { Invalide, lireReglages, modifierReglages } from './reglages.ts';
 import { chemin, copier, etatDonnees, restaurer, sauvegarder, supprimer, verifier } from './sauvegarde.ts';
 import { ajouterLocale, creerSource, essayerFlux, listerLocales, listerSources, modifierSource, supprimerSource } from './sources.ts';
+import { lireProblemes } from './surveillance.ts';
 import { THEMES } from './themes.ts';
 
 type Corps = Record<string, unknown>;
@@ -132,6 +133,8 @@ const ROUTES: [string, RegExp, (a: Appel) => unknown][] = [
     const controle = verifier(nom);
     return { controle, etat: etatDonnees(base) };
   }],
+  ['GET', /^\/api\/problemes$/, ({ base }) => lireProblemes(base)],
+  ['GET', /^\/api\/journal\/lignes$/, () => lireJournal()],
   ['GET', /^\/api\/journal$/, ({ reponse }) => {
     reponse.writeHead(200, {
       'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store',
@@ -174,6 +177,9 @@ async function lireCorps(requete: IncomingMessage, max: number): Promise<Corps> 
   throw new Invalide('Format non accepté');
 }
 
+/** Sans les identifiants, pour que la même erreur soit reconnue. */
+const methodeEtChemin = (r: IncomingMessage, url: URL) => `${r.method} ${url.pathname.replace(/\/\d+/g, '/…')}`;
+
 export async function repondreApi(base: Base, requete: IncomingMessage, reponse: ServerResponse, url: URL): Promise<void> {
   const envoyer = (code: number, contenu: unknown) => {
     reponse.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
@@ -191,7 +197,7 @@ export async function repondreApi(base: Base, requete: IncomingMessage, reponse:
     envoyer(404, { erreur: 'Adresse inconnue' });
   } catch (e) {
     if (e instanceof Invalide) return envoyer(400, { erreur: e.message });
-    console.error(e);
+    signaler(`Demande ${methodeEtChemin(requete, url)}`, e);
     envoyer(500, { erreur: 'Le serveur a rencontré un problème' });
   }
 }

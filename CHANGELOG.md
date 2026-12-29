@@ -2,6 +2,23 @@
 
 ## [Non publié]
 
+## [0.6.3] - 29/12/2026
+
+### Ajouté
+- Paramètres → Journal : état général (« Tout fonctionne » ou problèmes en cours), historique avec filtres Tout, Erreurs, Sources, Système, Sauvegardes, et téléchargement.
+- Au journal : sources en panne et rétablies avec la durée, météo ou crues injoignables, disque presque plein, démarrages, arrêts anormaux et erreurs internes.
+- Repère rouge sur l’onglet Paramètres tant qu’un problème est en cours.
+- Une erreur répétée tient sur une ligne avec un compteur ; une coupure d’Internet fait une seule ligne pour toutes les sources.
+- Raisons des pannes en français simple.
+- 6 tests automatiques de plus, 65 au total.
+
+### Modifié
+- Vigilances : « demain, toute la journée » au lieu de « demain, de 0 h à minuit », « jusqu’à demain soir minuit ».
+- Le journal quitte la page Sauvegarde.
+
+### Corrigé
+- Les crues affichent la durée du bulletin de Météo-France ; aucune heure n’était indiquée.
+
 ## [0.6.2] - 29/12/2026
 
 ### Ajouté

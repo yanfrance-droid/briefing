@@ -5,6 +5,7 @@ import { extname, join, normalize, sep } from 'node:path';
 import { repondreApi } from './api.ts';
 import type { Base } from './base.ts';
 import { pageControle } from './page.ts';
+import { signaler } from './journal.ts';
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -47,7 +48,7 @@ export function creerServeur(base: Base, dossier: string): Server {
         'Cache-Control': demande.startsWith(`assets${sep}`) ? 'public, max-age=31536000, immutable' : 'no-cache',
       }).end(contenu);
     } catch (e) {
-      console.error(e);
+      signaler('Affichage d’une page', e);
       if (reponse.headersSent) reponse.end();
       else texte(500, 'Erreur du serveur');
     }

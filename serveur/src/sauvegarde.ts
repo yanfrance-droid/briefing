@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { generation, ouvrirBase, transaction, type Base } from './base.ts';
 import { local } from './calendrier.ts';
 import { config, HEURE, JOUR } from './config.ts';
-import { lireJournal, noter, raison } from './journal.ts';
+import { noter, raison } from './journal.ts';
 import { Invalide, lireReglages } from './reglages.ts';
 import type { ActionJournal, Controle, EtatDonnees, Origine, Reglages, SauvegardeVue } from './types.ts';
 
@@ -249,7 +249,7 @@ export function etatDonnees(base: Base, maintenant = Date.now(), dossier = confi
   // Un jour de marge : l'heure ou le jour ont pu être changés.
   const limite = (sauvegardeFrequence === 'semaine' ? 8 : 2) * JOUR;
   return {
-    dossier: config.sauvegardesMachine, sauvegardes, journal: lireJournal(dossier).slice(0, 50),
+    dossier: config.sauvegardesMachine, sauvegardes,
     probleme: echec ? 'echec' : sauvegardeAuto && derniere && maintenant - derniere.le > limite ? 'retard' : null,
   };
 }

@@ -178,12 +178,26 @@ export interface Controle {
 }
 
 export type ActionJournal = 'sauvegarde-auto' | 'sauvegarde-manuelle' | 'sauvegarde-mise-a-jour' | 'restauration' | 'verification'
-  | 'import' | 'suppression' | 'mise-a-jour';
+  | 'import' | 'suppression' | 'mise-a-jour' | 'source' | 'meteo' | 'crues' | 'disque' | 'demarrage' | 'arret' | 'erreur';
+
+export type GenreJournal = 'sauvegardes' | 'sources' | 'systeme';
 
 export interface LigneJournal {
+  /** Dernière fois. */
   le: number;
-  action: string;
+  /** Première fois, si la ligne s'est répétée. */
+  depuis: number;
+  fois: number;
+  code: string;
+  genre: GenreJournal;
+  titre: string;
   ok: boolean;
+  detail: string;
+}
+
+/** Problème en cours, affiché dans l'état général. */
+export interface Probleme {
+  titre: string;
   detail: string;
 }
 
@@ -192,8 +206,6 @@ export interface EtatDonnees {
   dossier: string;
   /** De la plus récente à la plus ancienne. */
   sauvegardes: SauvegardeVue[];
-  /** Dernières lignes, de la plus récente à la plus ancienne. */
-  journal: LigneJournal[];
   probleme: 'echec' | 'retard' | null;
 }
 

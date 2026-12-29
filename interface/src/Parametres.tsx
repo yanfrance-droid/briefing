@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { api, lire, quand, THEMES, type Alertes, type EssaiFlux, type Etat, type Lieu, type Reglages, type SourceLocale, type SourceVue } from './api.ts';
+import { api, lire, quand, THEMES, type Alertes, type EssaiFlux, type Etat, type Lieu, type Probleme, type Reglages, type SourceLocale, type SourceVue } from './api.ts';
 import { Bascule, Bloc, Segments } from './Champs.tsx';
 import { Donnees } from './Donnees.tsx';
 import { Icone, type NomIcone } from './icones.tsx';
+import { Journal } from './Journal.tsx';
 
 interface Props {
   reglages: Reglages;
@@ -10,13 +11,14 @@ interface Props {
   signaler: (x: unknown) => void;
   alertes: Alertes | null;
   testerAlerte: () => void;
+  problemes: Probleme[] | null;
 }
 
 const ETATS: Record<Etat, string> = {
   attente: 'En attente', pause: 'En pause', ordre: 'En ordre', panne: 'En panne', muette: 'Aucun article récent',
 };
 
-interface PageReglage { titre: string; icone: NomIcone; resume?: string; contenu: ReactNode }
+interface PageReglage { titre: string; icone: NomIcone; resume?: string; probleme?: boolean; contenu: ReactNode }
 
 const LARGE = matchMedia('(min-width: 60rem)');
 
@@ -61,7 +63,7 @@ function Navigation({ groupes, pied }: { groupes: [string, PageReglage[]][]; pie
         <ul>{contenu.map((p) => <li key={p.titre}>
           <button className="reglage" aria-current={large && p === page ? 'page' : undefined} onClick={() => ouvrir(p.titre)}>
             <span className="pastille"><Icone nom={p.icone} /></span><b>{p.titre}</b>
-            {p.resume && <small>{p.resume}</small>}<Icone nom="suite" /></button></li>)}</ul></section>)}
+            {p.resume && <small className={p.probleme ? 'erreur' : undefined}>{p.resume}</small>}<Icone nom="suite" /></button></li>)}</ul></section>)}
       {pied}
     </div>}
     {page && <div className="reglages-page" key={page.titre}>
@@ -205,7 +207,7 @@ function Sources({ sources, setSources, signaler }: { sources: SourceVue[]; setS
     </div></details>)}</div></Bloc></>;
 }
 
-export function Parametres({ reglages, setReglages, signaler, alertes, testerAlerte }: Props) {
+export function Parametres({ reglages, setReglages, signaler, alertes, testerAlerte, problemes }: Props) {
   const [sources, setSources] = useState<SourceVue[]>([]);
   const courant = useRef(reglages);
   courant.current = reglages;
@@ -326,7 +328,12 @@ export function Parametres({ reglages, setReglages, signaler, alertes, testerAle
         </Bloc>,
       },
     ]],
-    ['Aide', [
+    ['Suivi et aide', [
+      {
+        titre: 'Journal', icone: 'journal', probleme: !!problemes?.length,
+        resume: problemes ? (problemes.length ? `${problemes.length} problème${problemes.length > 1 ? 's' : ''}` : 'Tout fonctionne') : '',
+        contenu: <Journal problemes={problemes} signaler={signaler} />,
+      },
       {
         titre: 'Installer sur l’appareil', icone: 'telephone',
         contenu: <Bloc>

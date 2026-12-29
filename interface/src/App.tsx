@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api, lire, quand, THEMES, type Alerte, type Alertes, type Briefing, type Evenement, type EvenementDetail, type Liste, type Reglages, type SujetBriefing, type Tri } from './api.ts';
+import { api, lire, quand, THEMES, type Alerte, type Alertes, type Briefing, type Evenement, type EvenementDetail, type Liste, type Probleme, type Reglages, type SujetBriefing, type Tri } from './api.ts';
 import { Bandeau, Jaunes } from './Bandeau.tsx';
 import { jourLong, PageBriefing } from './Briefing.tsx';
 import { Carte, type Actions } from './Carte.tsx';
@@ -77,6 +77,7 @@ export function App() {
   const liste = recue?.pour === onglet ? recue : null;
   const [briefing, setBriefing] = useState<Briefing | null>(null);
   const [alertes, setAlertes] = useState<Alertes | null>(null);
+  const [problemes, setProblemes] = useState<Probleme[] | null>(null);
   const [jour, setJour] = useState<string | null>(null);
   const [modifs, setModifs] = useState<Record<string, Partial<Evenement>>>({});
   const [ouvert, setOuvert] = useState<Evenement | null>(null);
@@ -137,12 +138,14 @@ export function App() {
     void charger();
   }, [charger]);
 
-  // Les alertes suivent les lieux et les réglages, puis se rafraîchissent tant que l'écran est visible.
+  // Les alertes et les problèmes suivent les lieux et les réglages, puis se rafraîchissent tant que l'écran est visible.
   const reglesAlerte = reglages && JSON.stringify([reglages.lieux, reglages.alerteMeteo, reglages.alerteCrues, reglages.alerteActu]);
   useEffect(() => {
     if (!reglesAlerte) return;
     const actualiser = () => {
-      if (document.visibilityState === 'visible') lire<Alertes>('alertes').then(setAlertes, () => {});
+      if (document.visibilityState !== 'visible') return;
+      lire<Alertes>('alertes').then(setAlertes, () => {});
+      lire<Probleme[]>('problemes').then(setProblemes, () => {});
     };
     actualiser();
     const minuterie = setInterval(actualiser, 60_000);
@@ -356,14 +359,15 @@ export function App() {
           <p className="marque">Briefing</p>
           {ONGLETS.map(([id, nom, icone]) => (
             <button key={id} aria-current={onglet === id ? 'page' : undefined} onClick={() => aller(id)}>
-              <Icone nom={icone} /><span>{nom}</span></button>))}
+              <Icone nom={icone} /><span>{nom}</span>
+              {id === 'parametres' && !!problemes?.length && <span className="repere" aria-label={`${problemes.length} problème${problemes.length > 1 ? 's' : ''} en cours`}>{problemes.length}</span>}</button>))}
         </nav>
       </div>
 
       <main>
         <Bandeau alertes={alertes?.alertes ?? []} masquer={masquerAlerte} lire={lireAlerte} />
         {onglet === 'parametres' ? (reglages
-          ? <Parametres reglages={reglages} setReglages={setReglages} signaler={signaler} alertes={alertes} testerAlerte={testerAlerte} />
+          ? <Parametres reglages={reglages} setReglages={setReglages} signaler={signaler} alertes={alertes} testerAlerte={testerAlerte} problemes={problemes} />
           : <p className="etat">{erreur || 'Chargement…'}</p>) : <>
           <header className="tete">
             <h1>{onglet === 'briefing' && briefing ? jourLong(briefing.jour) : ONGLETS.find(([id]) => id === onglet)![1]}</h1>

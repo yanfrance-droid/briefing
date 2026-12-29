@@ -108,7 +108,7 @@ main { max-width: 44rem; margin: 0 auto; padding: calc(env(safe-area-inset-top, 
 .bas { position: fixed; inset: auto 0 0; z-index: 2; background: var(--surface); border-top: 1px solid var(--trait); padding-bottom: var(--bas) }
 nav { display: grid; grid-template-columns: repeat(5, 1fr); height: var(--barre) }
 .marque { display: none }
-nav button { display: grid; justify-items: center; align-content: center; gap: .1rem; font-size: min(.75rem, 3.1vw); color: var(--discret); padding: 0; min-width: 0 }
+nav button { display: grid; justify-items: center; align-content: center; gap: .1rem; font-size: min(.75rem, 3.1vw); color: var(--discret); padding: 0; min-width: 0; position: relative }
 nav button[aria-current] { color: var(--accent); font-weight: 700 }
 .themes { display: flex; gap: .5rem; padding: .5rem .75rem 0; height: var(--puces); overflow-x: auto; scrollbar-width: none }
 .puce { flex: none; height: 2.75rem; padding: 0 1rem; border-radius: 1.4rem; background: var(--creux); white-space: nowrap }
@@ -194,6 +194,13 @@ li + li > .reglage { border-top: 1px solid var(--trait) }
 .journal li { display: flex; gap: .75rem; padding: .75rem 0; border-top: 1px solid var(--trait) }
 .journal li:first-child { border-top: 0; padding-top: 0 }
 .journal p { min-width: 0; overflow-wrap: anywhere }
+.etat-general { display: flex; align-items: center; gap: .85rem }
+.etat-general .temoin { width: 2.5rem; height: 2.5rem }
+.etat-general .temoin .icone { width: 1.4rem; height: 1.4rem }
+.etat-general b { font-size: 1.1rem }
+.problemes li { padding: .7rem 0; border-top: 1px solid var(--trait); overflow-wrap: anywhere }
+.filtres-journal { display: flex; flex-wrap: wrap; gap: .5rem }
+.repere { position: absolute; top: .3rem; left: calc(50% + .45rem); min-width: 1.15rem; height: 1.15rem; padding: 0 .3rem; border-radius: 1rem; background: var(--erreur); color: var(--surface); font-size: .72rem; font-weight: 700; line-height: 1.15rem; text-align: center }
 .temoin { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; flex: none; color: var(--surface) }
 .temoin .icone { width: 1rem; height: 1rem }
 .temoin.ordre { background: var(--ordre) } .temoin.panne { background: var(--erreur) }
@@ -252,6 +259,7 @@ summary > span:first-child { flex: 1; font-weight: 650 }
   .marque { display: block; font-size: 1.35rem; font-weight: 750; letter-spacing: -.02em; color: var(--accent); padding: 0 .75rem .75rem }
   nav button { display: flex; align-items: center; justify-content: flex-start; gap: .75rem; font-size: 1rem; min-height: 2.75rem; padding: 0 .75rem; border-radius: .75rem }
   nav button[aria-current] { background: var(--accent-doux) }
+  .repere { position: static; margin-left: auto }
   .themes { flex-direction: column; height: auto; gap: .1rem; padding: 1rem 0 0; margin-top: 1rem; border-top: 1px solid var(--trait); overflow: visible }
   .puce { text-align: left; background: none; border-radius: .75rem; height: 2.4rem }
   .puce.filtre { display: none }

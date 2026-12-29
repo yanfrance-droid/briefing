@@ -1,29 +1,9 @@
 import { useState } from 'react';
 import { quand, type Alerte } from './api.ts';
 import { Icone } from './icones.tsx';
+import { periode } from './periode.ts';
 
 const COULEURS = { 1: 'jaune', 2: 'orange', 3: 'rouge' } as const;
-
-function jourDe(ms: number): string {
-  const jours = Math.round((new Date(ms).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86_400_000);
-  return jours === 0 ? 'aujourd’hui' : jours === 1 ? 'demain' : new Date(ms).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' });
-}
-function heureDe(ms: number, fin = false): string {
-  const d = new Date(ms);
-  if (fin && !d.getHours() && !d.getMinutes()) return 'minuit';
-  return `${d.getHours()} h${d.getMinutes() ? ` ${String(d.getMinutes()).padStart(2, '0')}` : ''}`;
-}
-
-/** « demain, de 0 h à minuit », « jusqu’à aujourd’hui minuit »… */
-export function periode(debut: number | null, fin: number | null): string {
-  if (debut === null || fin === null) return '';
-  // Minuit appartient à la journée qui se termine.
-  const jourFin = jourDe(fin - 60_000);
-  if (debut <= Date.now()) return `jusqu’à ${jourFin === 'aujourd’hui' ? '' : `${jourFin} `}${heureDe(fin, true)}`;
-  const jourDebut = jourDe(debut);
-  return jourDebut === jourFin ? `${jourDebut}, de ${heureDe(debut)} à ${heureDe(fin, true)}`
-    : `de ${jourDebut} ${heureDe(debut)} à ${jourFin} ${heureDe(fin, true)}`;
-}
 
 const precision = (a: Alerte) => [a.lieu, a.detail, a.type === 'actu' ? quand(a.debut!) : a.type === 'test' ? '' : periode(a.debut, a.fin)]
   .filter(Boolean).join(' · ');

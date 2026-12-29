@@ -59,6 +59,9 @@ test('crues : cours d’eau du département, réunis en une alerte', () => {
   assert.deepEqual(lireAlertes(base, T).alertes.map((a) => a.type), ['crues'], 'Météo-France suffit si Vigicrues ne répond pas');
   poser(base, 'crues', crues.map((c) => ({ ...c, departements: [c.code === 'AP3' ? '38' : '62'] })));
   assert.deepEqual(lireAlertes(base, T).alertes.map((a) => [a.niveau, a.detail]), [[2, 'Cours d’eau : L\'Hem, Liane']]);
+  assert.deepEqual(lireAlertes(base, T).alertes.map((a) => [a.debut, a.fin]), [[T, T + 8 * HEURE]], 'heures du bulletin officiel');
+  poser(base, 'meteo', []);
+  assert.deepEqual(lireAlertes(base, T).alertes.map((a) => [a.debut, a.fin]), [[null, null]]);
 });
 
 test('une alerte masquée revient si elle s’aggrave ou après une journée d’absence', () => {

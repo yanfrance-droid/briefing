@@ -70,3 +70,6 @@ Les décisions du 29/12/2026 viennent de `PLAN.md`, version 6 ; c’est la date 
 | 29/12/2026 | Résultat de chaque sauvegarde et restauration dans une fenêtre à fermer | Demande de l’utilisateur ; l’ancien message passait inaperçu |
 | 29/12/2026 | Journal dans un fichier à côté des sauvegardes, pas dans la base | Une restauration l’effacerait |
 | 29/12/2026 | Restauration comparée à la sauvegarde avant d’être validée | Un écart ne laisse jamais l’application à moitié restaurée |
+| 29/12/2026 | Un seul journal, dans sa propre page : sauvegardes, sources et système | Demande de l’utilisateur |
+| 29/12/2026 | Noter le début et la fin d’une panne, pas chaque raté | Un journal rempli de ratés isolés serait illisible |
+| 29/12/2026 | Heures des crues reprises du bulletin de Météo-France | Vigicrues ne donne pas de durée dans son flux |

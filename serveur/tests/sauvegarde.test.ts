@@ -19,7 +19,7 @@ after(() => rmSync(dossier, { recursive: true, force: true }));
 const MIDI = Date.parse('2026-12-20T12:00:00Z');
 const accepter = async (url: string) => url;
 
-const dernieres = (d: string, n = 1) => lireJournal(d).slice(0, n).map((l) => `${l.action} ${l.ok ? 'ok' : 'échec'} ${l.detail}`);
+const dernieres = (d: string, n = 1) => lireJournal(d).slice(0, n).map((l) => `${l.titre}. ${l.detail}`);
 
 function publier(base: Base, url: string, titre: string): number {
   enregistrer(base, lireSources(base).find((s) => s.cle === 'rfi')!.id, [{ guid: url, url, titre, chapo: '', publieLe: Date.now() }], Date.now());
@@ -114,13 +114,13 @@ test('restauration depuis l’application : tout revient, et s’annule', async 
   assert.deepEqual(base.prepare('PRAGMA foreign_key_check').all(), []);
   assert.deepEqual(noms(d), ['avant-restauration-20261220-130005.db', 'manuelle-20261220-130000.db']);
   assert.deepEqual(readdirSync(d).filter((f) => f.includes('tmp')), []);
-  assert.match(dernieres(d)[0]!, /^Restauration ok État du .* remis : 2 articles, 1 favori et 29 sources$/);
+  assert.match(dernieres(d)[0]!, /^Restauration : réussite\. État du .* remis : 2 articles, 1 favori et 29 sources$/);
 
   restaurer(base, 'avant-restauration-20261220-130005.db', MIDI + 9000, d);
   assert.equal(contenu(), apres);
   writeFileSync(join(d, 'manuelle-1.db'), 'x'.repeat(5000));
   assert.throws(() => restaurer(base, 'manuelle-1.db', MIDI, d), /Le fichier est abîmé/);
-  assert.deepEqual(dernieres(d), ['Restauration échec le fichier est abîmé']);
+  assert.deepEqual(dernieres(d), ['Restauration : échec. le fichier est abîmé']);
   assert.equal(contenu(), apres);
 });
 
@@ -221,7 +221,7 @@ test('chaque sauvegarde est contrôlée, et une copie abîmée est repérée', (
   assert.equal(sauvegarder(base, MIDI, d), '2 articles, 1 favori et 29 sources');
   const nom = 'manuelle-20261220-130000.db';
   assert.equal(lister(d)[0]!.controle?.ok, true);
-  assert.deepEqual(dernieres(d), ['Sauvegarde manuelle ok 2 articles, 1 favori et 29 sources']);
+  assert.deepEqual(dernieres(d), ['Sauvegarde manuelle : réussite. 2 articles, 1 favori et 29 sources']);
 
   // Quelques octets changés au milieu du fichier.
   const octets = readFileSync(join(d, nom));
@@ -230,7 +230,7 @@ test('chaque sauvegarde est contrôlée, et une copie abîmée est repérée', (
   assert.equal(lister(d)[0]!.controle, null, 'modifiée : à recontrôler');
   verifierSuivante(d);
   assert.equal(lister(d)[0]!.controle?.ok, false);
-  assert.match(dernieres(d)[0]!, /^Vérification échec/);
+  assert.match(dernieres(d)[0]!, /^Vérification : échec/);
   const lignes = lireJournal(d).length;
   verifierSuivante(d);
   assert.equal(lireJournal(d).length, lignes, 'contrôlée une seule fois');
@@ -249,7 +249,7 @@ test('une restauration dont le contenu ne correspond pas est annulée', () => {
   assert.throws(() => restaurer(base, 'manuelle-20261220-130000.db', MIDI, d), /ontenu différent/);
   assert.deepEqual(lireReglages(base).motsFavoris, ['autre']);
   assert.equal(listerFavoris(base).length, 1);
-  assert.match(dernieres(d)[0]!, /^Restauration échec/);
+  assert.match(dernieres(d)[0]!, /^Restauration : échec/);
 });
 
 test('le journal reste lisible, limité et sans danger', () => {
@@ -257,11 +257,11 @@ test('le journal reste lisible, limité et sans danger', () => {
   assert.deepEqual(lireJournal(d), []);
   noter('import', false, 'deux\nlignes\tet tabulation', d, MIDI);
   writeFileSync(join(d, FICHIER_JOURNAL), 'ligne abîmée\n2026-12-20T13:00:00Z\tmise-a-jour\tok\tVersion 0.6.2 installée\n', { flag: 'a' });
-  assert.deepEqual(dernieres(d, 9), ['Mise à jour ok Version 0.6.2 installée', 'Import échec deux lignes et tabulation']);
-  assert.match(journalTexte(d), /20\/12\/2026 14:00:00 \| RÉUSSITE \| Mise à jour/);
+  assert.deepEqual(dernieres(d, 9), ['Mise à jour réussie. Version 0.6.2 installée', 'Import : échec. deux lignes et tabulation']);
+  assert.match(journalTexte(d), /20\/12\/2026 14:00:00 \| OK \| Mise à jour réussie/);
   writeFileSync(join(d, FICHIER_JOURNAL), '2026-12-20T13:00:00Z\timport\tok\tx\n'.repeat(1300));
   noter('import', true, 'dernière', d);
   assert.ok(lireJournal(d).length <= 1000);
-  assert.deepEqual(dernieres(d), ['Import ok dernière']);
+  assert.deepEqual(dernieres(d), ['Import : réussite. dernière']);
   assert.equal(raison(new Error('ENOSPC: no space left on device')), 'le disque de la machine est plein');
 });

@@ -1,6 +1,7 @@
 import { generation, lireSources, transaction, type Base, type Source } from './base.ts';
 import { config } from './config.ts';
 import { Regroupeur } from './doublons.ts';
+import { signaler } from './journal.ts';
 import { lireContenu, type ArticleRecu } from './flux.ts';
 import { adresseCollecte } from './reseaux.ts';
 import { ErreurCollecte, telecharger } from './telechargement.ts';
@@ -98,7 +99,7 @@ export async function collecterEcheances(base: Base, forcer = false, charger: Te
       try {
         await collecterSource(base, s, charger);
       } catch (e) {
-        console.error(`Collecte de ${s.nom} :`, e);
+        signaler(`Collecte de ${s.nom}`, e);
       } finally {
         enCours.delete(s.id);
       }
