@@ -18,7 +18,8 @@ sauvegarder() {
   echo "→ Sauvegarde de la base : sauvegardes/$nom"
   # Avec l'image actuelle, donc avant toute mise à jour. VACUUM INTO copie sans arrêter l'application.
   docker compose run --rm --no-deps -T -v "$DOSSIER/sauvegardes:/sauvegardes" -e "NOM=$nom" briefing node -e \
-    'new (require("node:sqlite").DatabaseSync)(process.env.BRIEFING_BASE).exec(`VACUUM INTO "/sauvegardes/${process.env.NOM}"`)'
+    'new (require("node:sqlite").DatabaseSync)(process.env.BRIEFING_BASE).prepare("VACUUM INTO ?").run("/sauvegardes/" + process.env.NOM)' \
+    || erreur "La sauvegarde a échoué. Mise à jour annulée, rien n'a été modifié."
   [ -s "sauvegardes/$nom" ] || erreur "La sauvegarde a échoué. Mise à jour annulée."
   find sauvegardes -maxdepth 1 -name 'briefing-*.db' | sort -r | tail -n +$((SAUVEGARDES_GARDEES + 1)) \
     | while IFS= read -r ancienne; do rm -f -- "$ancienne"; done

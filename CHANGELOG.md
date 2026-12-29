@@ -22,3 +22,4 @@
 - `docs/exploitation.md` : rappel des ports déjà utilisés par les autres applications Docker.
 
 ### Corrigé
+- `update.sh` : la sauvegarde échouait et arrêtait la mise à jour, sans rien modifier.
