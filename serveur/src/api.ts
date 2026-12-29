@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { creerTest, lireAlertes, masquer } from './alertes.ts';
 import type { Base } from './base.ts';
 import { lireBriefing } from './briefing.ts';
 import { config } from './config.ts';
@@ -32,6 +33,15 @@ const fait = { ok: true };
 
 const ROUTES: [string, RegExp, (a: Appel) => unknown][] = [
   ['GET', /^\/api\/version$/, () => ({ version: config.version })],
+  ['GET', /^\/api\/alertes$/, ({ base }) => lireAlertes(base)],
+  ['POST', /^\/api\/alertes\/masquer$/, ({ base, corps }) => {
+    masquer(base, corps.cle);
+    return lireAlertes(base);
+  }],
+  ['POST', /^\/api\/alertes\/test$/, ({ base }) => {
+    creerTest(base);
+    return lireAlertes(base);
+  }],
   ['GET', /^\/api\/briefing$/, ({ base, params }) => {
     const jour = params.get('jour');
     if (jour && !/^\d{4}-\d\d-\d\d$/.test(jour)) throw new Invalide('Date incorrecte');

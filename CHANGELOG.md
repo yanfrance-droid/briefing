@@ -2,6 +2,15 @@
 
 ## [Non publié]
 
+## [0.4.0] - 29/12/2026
+
+### Ajouté
+- Étape 4 : bandeau orange ou rouge en haut de tous les écrans pour la vigilance météo, les crues et les grosses actualités.
+- Vigilance jaune : une ligne discrète dans le briefing.
+- Une alerte masquée revient seulement si elle s’aggrave, ou lors d’un nouvel épisode.
+- Rubrique « Alertes » dans Paramètres : chaque type s’active ou se coupe, liste des mots graves, alerte de test.
+- 42 tests automatiques.
+
 ## [0.3.1] - 29/12/2026
 
 ### Ajouté

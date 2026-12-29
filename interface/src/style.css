@@ -58,6 +58,22 @@ main { max-width: 44rem; margin: 0 auto; padding: calc(env(safe-area-inset-top, 
 .etat h2 { color: var(--encre); font-size: 1.15rem; margin-bottom: .25rem }
 .etat button { margin-top: 1rem }
 
+.alertes { display: grid; gap: .5rem; margin-bottom: 1rem }
+.alerte { display: grid; grid-template-columns: auto 1fr auto; gap: .1rem .75rem; padding: .7rem .35rem .3rem 1rem; border-radius: 1rem; color: #fff }
+.alerte-rouge { background: #b3261e } .alerte-orange { background: #a84300 }
+.alerte h2 { font-size: 1.15rem }
+.alerte-genre { font-size: .85rem; font-weight: 700 }
+.alerte .rond { color: inherit; margin-top: -.4rem }
+.alerte .rond:hover { background: #0003 !important }
+.alerte :focus-visible { outline-color: #fff }
+.alerte-pied { display: flex; flex-wrap: wrap; gap: 0 1.25rem }
+.alerte-pied details[open] { flex-basis: 100% }
+.alerte summary { cursor: pointer; padding: .6rem 0; font-weight: 600; text-decoration: underline; text-underline-offset: .2em }
+.alerte :is(a, .alerte-lien) { display: inline-flex; align-items: center; gap: .3rem; min-height: 2.75rem; padding: 0; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: .2em }
+.alerte a .icone { width: 1.1rem; height: 1.1rem }
+.jaunes { display: grid; gap: .4rem; margin-bottom: .75rem }
+.jaunes a { display: block; padding: .65rem 1rem; border-radius: .75rem; background: #ffe58a; color: #3a2c00; font-size: .92rem; text-decoration: none }
+
 .liste { display: grid; gap: .75rem }
 .liste + .secondaire { margin-top: 1rem }
 .glissiere { position: relative; border-radius: 1rem; background: var(--creux); overflow: clip }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api, lire, quand, THEMES, type Briefing, type Evenement, type EvenementDetail, type Liste, type Reglages, type SujetBriefing, type Tri } from './api.ts';
+import { api, lire, quand, THEMES, type Alerte, type Alertes, type Briefing, type Evenement, type EvenementDetail, type Liste, type Reglages, type SujetBriefing, type Tri } from './api.ts';
+import { Bandeau, Jaunes } from './Bandeau.tsx';
 import { jourLong, PageBriefing } from './Briefing.tsx';
 import { Carte, type Actions } from './Carte.tsx';
 import { Detail } from './Detail.tsx';
@@ -73,6 +74,7 @@ export function App() {
   const [choix, modifierChoix] = useChoix();
   const [liste, setListe] = useState<Liste | null>(null);
   const [briefing, setBriefing] = useState<Briefing | null>(null);
+  const [alertes, setAlertes] = useState<Alertes | null>(null);
   const [jour, setJour] = useState<string | null>(null);
   const [modifs, setModifs] = useState<Record<string, Partial<Evenement>>>({});
   const [ouvert, setOuvert] = useState<Evenement | null>(null);
@@ -132,6 +134,22 @@ export function App() {
     scrollTo(0, 0);
     void charger();
   }, [charger]);
+
+  // Les alertes suivent les lieux et les réglages, puis se rafraîchissent tant que l'écran est visible.
+  const reglesAlerte = reglages && JSON.stringify([reglages.lieux, reglages.alerteMeteo, reglages.alerteCrues, reglages.alerteActu]);
+  useEffect(() => {
+    if (!reglesAlerte) return;
+    const actualiser = () => {
+      if (document.visibilityState === 'visible') lire<Alertes>('alertes').then(setAlertes, () => {});
+    };
+    actualiser();
+    const minuterie = setInterval(actualiser, 60_000);
+    document.addEventListener('visibilitychange', actualiser);
+    return () => {
+      clearInterval(minuterie);
+      document.removeEventListener('visibilitychange', actualiser);
+    };
+  }, [reglesAlerte]);
 
   // Au retour dans l'application après 10 minutes, la liste est rafraîchie.
   useEffect(() => {
@@ -259,6 +277,13 @@ export function App() {
     }
   };
 
+  const masquerAlerte = (a: Alerte) => void api<Alertes>('POST', 'alertes/masquer', { cle: a.cle }).then(setAlertes, signaler);
+  const lireAlerte = (a: Alerte) => void lire<EvenementDetail>(`evenements/${a.evenement}`).then(actions.ouvrir, signaler);
+  const testerAlerte = () => void api<Alertes>('POST', 'alertes/test').then((r) => {
+    setAlertes(r);
+    scrollTo({ top: 0, behavior: 'smooth' });
+  }, signaler);
+
   // Clavier sur PC : J et K pour circuler, L, F, Entrée et Échap.
   useEffect(() => {
     const touche = (ev: KeyboardEvent) => {
@@ -333,8 +358,9 @@ export function App() {
       </div>
 
       <main>
+        <Bandeau alertes={alertes?.alertes ?? []} masquer={masquerAlerte} lire={lireAlerte} />
         {onglet === 'parametres' ? (reglages
-          ? <Parametres reglages={reglages} setReglages={setReglages} signaler={signaler} />
+          ? <Parametres reglages={reglages} setReglages={setReglages} signaler={signaler} alertes={alertes} testerAlerte={testerAlerte} />
           : <p className="etat">{erreur || 'Chargement…'}</p>) : <>
           <header className="tete">
             <h1>{onglet === 'briefing' && briefing ? jourLong(briefing.jour) : ONGLETS.find(([id]) => id === onglet)![1]}</h1>
@@ -350,6 +376,7 @@ export function App() {
           {erreur && <div className="etat" role="alert"><h2>Impossible de charger la liste</h2><p>{erreur}</p>
             <button className="primaire" onClick={() => void charger()}>Réessayer</button></div>}
           {!liste && !erreur && <p className="etat">Chargement…</p>}
+          {onglet === 'briefing' && !jour && <Jaunes alertes={alertes?.alertes ?? []} />}
           {onglet === 'briefing' ? liste && !erreur && (briefing
             ? <PageBriefing briefing={briefing} sujets={visibles as SujetBriefing[]} actions={actions} choisi={detail && cle(detail)}
                 aller={setJour} voirTout={() => aller('fil')} marquerLus={(ids) => void finirBriefing(ids)} />

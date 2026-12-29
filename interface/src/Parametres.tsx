@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { api, lire, quand, THEMES, type EssaiFlux, type Etat, type Lieu, type Reglages, type SourceLocale, type SourceVue } from './api.ts';
+import { api, lire, quand, THEMES, type Alertes, type EssaiFlux, type Etat, type Lieu, type Reglages, type SourceLocale, type SourceVue } from './api.ts';
 import { Icone } from './icones.tsx';
 
 interface Props {
   reglages: Reglages;
   setReglages: (r: Reglages) => void;
   signaler: (x: unknown) => void;
+  alertes: Alertes | null;
+  testerAlerte: () => void;
 }
 
 const ETATS: Record<Etat, string> = {
@@ -166,7 +168,7 @@ function Sources({ sources, setSources, signaler }: { sources: SourceVue[]; setS
     <NouvelleSource ajoutee={setSources} signaler={signaler} /></>;
 }
 
-export function Parametres({ reglages, setReglages, signaler }: Props) {
+export function Parametres({ reglages, setReglages, signaler, alertes, testerAlerte }: Props) {
   const [sources, setSources] = useState<SourceVue[]>([]);
   const courant = useRef(reglages);
   courant.current = reglages;
@@ -193,6 +195,9 @@ export function Parametres({ reglages, setReglages, signaler }: Props) {
   const defauts = sources.filter((s) => s.etat === 'panne' || s.etat === 'muette').length;
   const masques = reglages.themes.filter((t) => !t.actif).length;
 
+  const actives = [reglages.alerteMeteo, reglages.alerteCrues, reglages.alerteActu].filter(Boolean).length;
+  const verifie = (nom: string, le: number | null) => `${nom} ${le ? quand(le) : 'pas encore'}`;
+
   return <div className="parametres">
     <header className="tete"><h1>Paramètres</h1><p>Enregistrés aussitôt, sur tous vos appareils</p></header>
     <Rubrique titre="Briefing" resume={`${reglages.nbSujets} sujets, ${reglages.heureSemaine.replace(':', ' h ')}`}>
@@ -205,6 +210,18 @@ export function Parametres({ reglages, setReglages, signaler }: Props) {
     </Rubrique>
     <Rubrique titre="Lieu" resume={reglages.lieux.map((l) => l.nom).join(', ') || 'À choisir'}>
       <Lieux reglages={reglages} modifier={modifier} signaler={signaler} sourcesModifiees={chargerSources} />
+    </Rubrique>
+    <Rubrique titre="Alertes" resume={actives === 3 ? 'Toutes actives' : actives ? `${actives} sur 3` : 'Coupées'}>
+      {reglages.lieux.length === 0 && <p className="discret">Choisissez votre ville dans « Lieu » pour recevoir les vigilances de votre département.</p>}
+      <Bascule nom="Vigilance météo" aide="Météo-France, pour vos départements" valeur={reglages.alerteMeteo} changer={(alerteMeteo) => void modifier({ alerteMeteo })} />
+      <Bascule nom="Crues" aide="Vigicrues, pour vos départements" valeur={reglages.alerteCrues} changer={(alerteCrues) => void modifier({ alerteCrues })} />
+      <Bascule nom="Grosses actualités" aide="Un sujet grave publié par 3 médias fiables en 30 minutes" valeur={reglages.alerteActu} changer={(alerteActu) => void modifier({ alerteActu })} />
+      {reglages.alerteActu && <MotsCles nom="Mots graves" aide="Un sujet n’est urgent que si ses titres contiennent l’un de ces mots" mots={reglages.motsUrgents} changer={(motsUrgents) => void modifier({ motsUrgents })} />}
+      <button className="secondaire" onClick={testerAlerte}>Afficher une alerte de test</button>
+      {alertes?.verifieLe && <p className="discret">Dernière vérification : {[
+        (reglages.alerteMeteo || reglages.alerteCrues) && verifie('météo', alertes.verifieLe.meteo),
+        reglages.alerteCrues && verifie('crues', alertes.verifieLe.crues)].filter(Boolean).join(', ') || 'coupée'}.</p>}
+      <p className="discret">Le bandeau n’apparaît que dans l’application. En cas de danger, suivez les consignes officielles et FR-Alert.</p>
     </Rubrique>
     <Rubrique titre="Lecture" resume="Texte, couleurs, lu">
       <Segments nom="Taille du texte" valeur={reglages.tailleTexte} changer={(tailleTexte) => void modifier({ tailleTexte })}

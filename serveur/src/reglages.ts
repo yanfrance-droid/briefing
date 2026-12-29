@@ -16,6 +16,12 @@ export const DEFAUTS: Reglages = {
   heureSemaine: '05:00',
   heureWeekend: '05:00',
   unAn: true,
+  alerteMeteo: true,
+  alerteCrues: true,
+  alerteActu: true,
+  motsUrgents: ['attentat', 'attaque terroriste', 'attaque au couteau', 'fusillade', 'prise d’otages', 'explosion', 'séisme',
+    'tremblement de terre', 'tsunami', 'évacuation', 'évacués', 'accident nucléaire', 'crash', 'déraillement', 'état d’urgence',
+    'couvre-feu', 'confinement', 'coup d’État', 'alerte enlèvement', 'rupture de barrage', 'cyclone', 'éruption'],
 };
 
 /** Demande incorrecte : le message est montré à l'utilisateur. */
@@ -71,6 +77,10 @@ const REGLES: { [C in keyof Reglages]: (v: unknown) => Reglages[C] } = {
   heureSemaine: heure,
   heureWeekend: heure,
   unAn: choix([true, false]),
+  alerteMeteo: choix([true, false]),
+  alerteCrues: choix([true, false]),
+  alerteActu: choix([true, false]),
+  motsUrgents: motsCles,
 };
 
 export function lireReglages(base: Base): Reglages {

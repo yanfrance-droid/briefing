@@ -1,6 +1,6 @@
 # Architecture
 
-État : collecte (étape 1), application (étape 2) et briefing (étape 3) développés.
+État : collecte (étape 1), application (étape 2), briefing (étape 3) et alertes (étape 4) développés.
 
 ## Vue d’ensemble
 ```
@@ -67,6 +67,8 @@ Dates en millisecondes UTC.
 | `reglages` | Paramètres communs aux appareils |
 | `etats` | Sujets lus et heure de lecture |
 | `favoris` | Favoris avec leur copie ; un retrait est annulable pendant un jour |
+| `alertes` | Dernière réponse de chaque service officiel, grosses actualités, test, zones des cours d’eau |
+| `alertes_masquees` | Alertes fermées et niveau au moment de la fermeture |
 | `briefings` | Briefing de chaque jour, avec copie des sujets, sans limite de durée |
 | `passe` | Faits de l’année précédente, un enregistrement par jour |
 | `avis` | 👍 / 👎, avec thème et titre : ils survivent à la suppression des articles |
@@ -78,6 +80,7 @@ Dates en millisecondes UTC.
 | `serveur.ts` | HTTP : interface, page de contrôle, protections |
 | `api.ts` | Adresses de l’API |
 | `evenements.ts` | Listes, tris, lus, favoris, avis |
+| `alertes.ts` | Vigilance météo, crues, grosses actualités |
 | `briefing.ts` | Choix des sujets, préparation, ajouts, archives |
 | `passe.ts` | « Il y a un an » |
 | `lecture.ts` | Mode lecture |
@@ -103,6 +106,7 @@ Dates en millisecondes UTC.
 |---|---|
 | `App.tsx` | Navigation, listes, filtres, actions |
 | `Carte.tsx` | Carte d’un sujet, gestes et boutons |
+| `Bandeau.tsx` | Alertes en haut des écrans |
 | `Briefing.tsx` | Écran du briefing |
 | `Detail.tsx` | Articles d’un sujet |
 | `Lire.tsx` | Texte d’un article |
@@ -120,6 +124,13 @@ La période et le tri sont propres à chaque appareil ; tout le reste est commun
 - Ordre du tri « Mes intérêts ». Au plus 2 sujets par grande affaire (ressemblance d’au moins 0,12 entre les textes de deux sujets) et 30 % par thème ; la limite de thème cède si les sujets manquent.
 - Un sujet du briefing précédent ne revient que si de nouveaux médias en parlent.
 - Jusqu’à 3 ajouts dans la journée, pour un sujet né après la préparation et repris par 4 médias. Ils s’ajoutent au nombre choisi.
+
+## Alertes
+- **Météo et crues** : services officiels interrogés toutes les 10 minutes, et aussitôt après un changement de lieu. Rien n’est demandé sans lieu choisi. Toute la France est reçue ; le tri par département se fait dans l’application.
+- **Bulletins** : le plus récent remplace les précédents pour un même département et un même phénomène. Une alerte météo s’arrête à son heure de fin, même si le service ne répond plus ; une crue, 6 heures après la dernière réponse de Vigicrues.
+- **Cours d’eau** : rattachés aux départements par la commune de leurs stations de mesure, une seule fois.
+- **Grosse actualité** : 3 médias fiables en 30 minutes, avec un mot grave dans les titres d’au moins 2 médias. Les récits d’après-coup (procès, hommage, etc.) et les dépêches identiques ne comptent pas. Affichée 6 heures. Les thèmes masqués, les mots exclus et les sujets déjà lus ne déclenchent rien.
+- **Limites** : le bandeau n’est visible que dans l’application. Une info grave sans mot de la liste ne déclenche rien ; « frappes », « guerre » et « incendie » en sont absents, trop fréquents dans l’actualité courante.
 
 ## Il y a un an
 Le briefing archivé du même jour s’il existe, sinon la page d’archives de franceinfo. Les titres proches sont regroupés ; les sujets ayant le plus d’articles sont retenus, 5 au plus, 3 au plus par zone. Limite connue : un sujet anecdotique mais très repris peut apparaître.

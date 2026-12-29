@@ -69,7 +69,7 @@ Accès par une roue dentée. Réglages enregistrés sur le serveur, donc communs
 ## Règles de fonctionnement
 - **Briefing** : prêt à l’heure choisie, complété à l’ouverture si une info importante est arrivée entre-temps
 - **Collecte** : toutes les 2 à 5 minutes pour les sources prioritaires, 15 à 30 minutes pour les autres
-- **Urgence** : alerte officielle, ou même événement publié par au moins 3 sources fiables en 30 minutes (à ajuster). Des médias qui reprennent la même dépêche comptent pour une seule source.
+- **Urgence** : alerte officielle, ou même événement publié par au moins 3 sources fiables en 30 minutes, avec un mot grave dans les titres (liste réglable). Des médias qui reprennent la même dépêche comptent pour une seule source.
 - **Conservation** : articles et « Déjà lus » 90 jours ; favoris et briefings quotidiens sans limite
 - **Sources** : après deux semaines, l’application propose de mettre en pause celles jamais lues ou souvent notées 👎. Rien n’est retiré sans validation.
 
@@ -112,8 +112,6 @@ Aucun ne bloque l’étape 1.
 
 | Point | Avant l’étape |
 |---|---|
-| Sources locales d’outre-mer : aucun flux trouvé pour l’instant | 4 |
-| Conditions d’utilisation de franceinfo pour « Il y a un an » : `robots.txt` ne l’interdit pas, conditions générales non relues | 4 |
-| Conditions d’accès aux données de vigilance Météo-France | 4 |
-| Liste des « sources fiables » comptées dans la règle d’urgence | 4 |
+| Sources locales d’outre-mer : aucun flux trouvé pour l’instant | Non attribuée |
+| Conditions d’utilisation de franceinfo pour « Il y a un an » : `robots.txt` ne l’interdit pas, conditions générales non relues | Non attribuée |
 | Comptes Bluesky et Mastodon | 5 |

@@ -49,3 +49,7 @@ Les décisions du 29/12/2026 viennent de `PLAN.md`, version 6 ; c’est la date 
 | 29/12/2026 | Ajout « Nouveau » à partir de 4 médias, 3 par jour | N’interrompre que pour l’important |
 | 29/12/2026 | `@mozilla/readability` et `linkedom` | Extraire le texte des articles |
 | 29/12/2026 | Version `0.étape.correction`, écrite dans `package.json` seulement ; 1.0.0 quand toutes les étapes seront faites | Savoir quelle version tourne sur la machine |
+| 29/12/2026 | Vigilance météo par MeteoAlarm, service européen qui relaie Météo-France | Gratuit et sans clé ; l’accès direct demande une clé et les fichiers publics étaient injoignables lors des essais |
+| 29/12/2026 | Crues par Vigicrues, complété par la vigilance de Météo-France | Service officiel, avec le nom des cours d’eau |
+| 29/12/2026 | Règle d’urgence : 3 médias fiables en 30 minutes et un mot grave | Sans mot grave, 2 bandeaux inutiles en 24 heures lors de la mesure |
+| 29/12/2026 | Bandeau pour l’orange et le rouge, simple ligne pour le jaune | Le jaune est fréquent et ne demande pas d’agir |

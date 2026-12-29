@@ -2,7 +2,7 @@
 
 Flux testés le 29/12/2026 depuis le PC de développement : les 20 flux ci-dessous fonctionnent. La liste utilisée au premier démarrage est dans `serveur/src/sources-depart.ts`.
 
-La fiabilité sera utilisée à l’étape 4 et reste ajustable.
+La fiabilité sert à la règle d’urgence et reste ajustable.
 - Priorité haute : collecte toutes les 5 minutes ; normale : toutes les 30 minutes.
 - Fiabilité « Oui » : la source compte dans la règle d’urgence (3 sources en 30 minutes).
 
@@ -56,8 +56,9 @@ Les conditions d’utilisation des flux n’ont pas été relues média par méd
 | Nom | Usage | Étape | À vérifier |
 |---|---|---|---|
 | Archives quotidiennes de franceinfo | « Il y a un an », première année | 3 | Conditions générales d’utilisation |
-| Vigilance Météo-France | Alertes officielles | 4 | Conditions d’accès |
-| Services publics | Alertes officielles | 4 | Liste à établir |
+| MeteoAlarm (relais de Météo-France) | Vigilance météo | 4 | Licence proche de CC BY 4.0, conditions supplémentaires pour une rediffusion : usage personnel seulement |
+| Vigicrues | Crues | 4 | Conditions générales d’utilisation |
+| Autres services publics | Alertes officielles | Non attribuée | Liste à établir |
 | Bluesky et Mastodon | Comptes fiables choisis à la main | 5 | Liste des comptes |
 
 ## Mode lecture (essais du 29/12/2026)

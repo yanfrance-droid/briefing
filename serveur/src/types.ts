@@ -60,6 +60,33 @@ export interface Reglages {
   heureSemaine: string;
   heureWeekend: string;
   unAn: boolean;
+  alerteMeteo: boolean;
+  alerteCrues: boolean;
+  alerteActu: boolean;
+  motsUrgents: string[];
+}
+
+/** 1 : jaune, 2 : orange, 3 : rouge. */
+export type NiveauAlerte = 1 | 2 | 3;
+
+export interface Alerte {
+  cle: string;
+  type: 'meteo' | 'crues' | 'actu' | 'test';
+  niveau: NiveauAlerte;
+  titre: string;
+  lieu: string;
+  detail: string;
+  conseil: string;
+  url: string | null;
+  evenement: number | null;
+  debut: number | null;
+  fin: number | null;
+}
+
+export interface Alertes {
+  alertes: Alerte[];
+  /** Dernière réponse des services officiels ; null sans lieu choisi. */
+  verifieLe: { meteo: number | null; crues: number | null } | null;
 }
 
 export interface SujetBriefing extends EvenementDetail {
