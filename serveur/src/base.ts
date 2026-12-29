@@ -137,6 +137,8 @@ export function ouvrirBase(chemin: string, depart: SourceDepart[] = sourcesDepar
   base.exec(SCHEMA);
   // Colonne ajoutée par la version 0.5.0.
   if (!base.prepare("SELECT 1 FROM pragma_table_info('articles') WHERE name = 'theme'").get()) base.exec('ALTER TABLE articles ADD COLUMN theme TEXT');
+  // Colonne ajoutée par la version 0.7.0.
+  if (!base.prepare("SELECT 1 FROM pragma_table_info('articles') WHERE name = 'pub'").get()) base.exec('ALTER TABLE articles ADD COLUMN pub INTEGER');
   // Une source déjà présente n'est jamais réécrite : ses réglages appartiennent à l'utilisateur.
   for (const s of depart) ajouterSource(base, s);
   return base;

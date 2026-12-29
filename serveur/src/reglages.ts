@@ -1,11 +1,12 @@
 import type { Base } from './base.ts';
-import { THEMES } from './themes.ts';
+import { ISSU_DE, THEMES } from './themes.ts';
 import type { Lieu, Reglages } from './types.ts';
 
 export const DEFAUTS: Reglages = {
   themes: THEMES.map((id) => ({ id, actif: true })),
   motsFavoris: [],
   motsExclus: [],
+  antiPub: true,
   lieux: [],
   tailleTexte: 'normal',
   apparence: 'auto',
@@ -50,8 +51,17 @@ function themes(v: unknown): Reglages['themes'] {
   if (!Array.isArray(v)) throw new Invalide('Thèmes incorrects');
   const recus = v.filter((t) => THEMES.includes(t?.id)).map((t) => ({ id: String(t.id), actif: t.actif !== false }));
   const uniques = [...new Map(recus.map((t) => [t.id, t])).values()];
-  // Un thème ajouté par une nouvelle version apparaît à la fin, actif.
-  return [...uniques, ...DEFAUTS.themes.filter((t) => !uniques.some((u) => u.id === t.id))];
+  // Un thème ajouté par une nouvelle version se place après celui dont il est issu, et reste masqué s'il l'était ; sinon à la fin.
+  let precedent = '';
+  for (const id of THEMES) {
+    if (!uniques.some((u) => u.id === id)) {
+      const parent = uniques.findIndex((u) => u.id === ISSU_DE[id]);
+      const voisin = ISSU_DE[precedent] === ISSU_DE[id] ? uniques.findIndex((u) => u.id === precedent) : -1;
+      uniques.splice(parent < 0 ? uniques.length : Math.max(parent, voisin === parent + 1 ? voisin : parent) + 1, 0, { id, actif: uniques[parent]?.actif ?? true });
+    }
+    precedent = id;
+  }
+  return uniques;
 }
 
 function lieux(v: unknown): Lieu[] {
@@ -72,6 +82,7 @@ const REGLES: { [C in keyof Reglages]: (v: unknown) => Reglages[C] } = {
   themes,
   motsFavoris: motsCles,
   motsExclus: motsCles,
+  antiPub: choix([true, false]),
   lieux,
   tailleTexte: choix(['normal', 'grand', 'tres-grand'] as const),
   apparence: choix(['auto', 'clair', 'sombre'] as const),

@@ -1,6 +1,6 @@
 # Sources
 
-Flux testés le 29/12/2026 depuis le PC de développement : les 20 flux ci-dessous fonctionnent. La liste utilisée au premier démarrage est dans `serveur/src/sources-depart.ts`.
+Flux testés le 29/12/2026 depuis le PC de développement : les 25 flux ci-dessous fonctionnent. La liste utilisée au premier démarrage est dans `serveur/src/sources-depart.ts`.
 
 La fiabilité sert à la règle d’urgence et reste ajustable.
 - Priorité haute : collecte toutes les 5 minutes ; normale : toutes les 30 minutes.
@@ -29,6 +29,13 @@ La fiabilité sert à la règle d’urgence et reste ajustable.
 | Futura | https://www.futura-sciences.com/rss/actualites.xml | Sciences | Normale | Non |
 | L’Équipe | https://dwh.lequipe.fr/api/edito/rss?path=/ | Sport | Normale | Non |
 | franceinfo culture | https://www.franceinfo.fr/culture.rss | Culture | Normale | Oui |
+| BFM Bourse | https://www.tradingsat.com/rssbourse.xml | Argent et Bourse | Normale | Non |
+| Le Monde Argent | https://www.lemonde.fr/argent/rss_full.xml | Argent et Bourse | Normale | Non |
+| AMF | https://www.amf-france.org/fr/flux-rss/display/21 | Argent et Bourse | Normale | Non |
+| Cryptoast | https://cryptoast.fr/feed/ | Crypto | Normale | Non |
+| Coin Academy | https://coinacademy.fr/feed/ | Crypto | Normale | Non |
+
+Les cinq dernières datent de la version 0.7.0. « Non » : elles ne déclenchent jamais d’info urgente.
 
 Les sources locales dépendent du lieu choisi dans les paramètres : stations « ici » (42 zones) et France 3 (13 régions), listées dans `serveur/src/lieux.ts`. Outre-mer : pas de flux trouvé.
 
@@ -61,6 +68,8 @@ Une page se copie depuis le navigateur : `https://bsky.app/profile/…` ou `http
 | ANSM (actualités) | Le chapô se limite à « Publié le… » | Afficher le titre seul |
 | Sciences et Avenir | Un article daté du lendemain | Ramener une date future à l’heure de collecte |
 | Futura, Challenges | Date dans un bloc CDATA | Le lecteur de flux doit le gérer |
+| AMF | A refusé (403) deux demandes simultanées, puis accepté | Une demande à la fois, toutes les 30 minutes |
+| Coin Academy | Beaucoup de sujets de Bourse et d’intelligence artificielle | Rangés dans Argent et Bourse ou Tech |
 | TICpharma | Quelques articles par semaine | Délai « flux muet » propre à chaque source |
 | franceinfo, La Tribune, Next, Numerama, Futura, L’Équipe | Répondent « inchangé » (304) | Éviter de retélécharger le flux |
 

@@ -3,6 +3,7 @@
   --accent: #0b5c6b; --sur-accent: #fff; --accent-doux: #d9ebee; --favori: #a05a00; --erreur: #b3261e; --ordre: #1f6b45;
   --t-france: #2c4f9e; --t-monde: #8a3a6f; --t-local: #27693f; --t-economie: #835200; --t-tech: #5b43a8; --t-sante: #a83246;
   --t-materiel-medical: #96452a; --t-sciences: #0b6a72; --t-sport: #3f6a12; --t-culture: #8f3896;
+  --t-politique: #474a8f; --t-justice: #8c2f2f; --t-finance: #6b5c00; --t-crypto: #9a4a00; --t-environnement: #1f6b2e;
   --barre: 3.75rem; --puces: 3.5rem; --bas: env(safe-area-inset-bottom, 0px);
   color-scheme: light; font-size: 100%;
 }
@@ -11,6 +12,7 @@
   --accent: #74c9d6; --sur-accent: #0c2329; --accent-doux: #1f3c44; --favori: #f0b254; --erreur: #ff9d94; --ordre: #7fd0a4;
   --t-france: #9db9f7; --t-monde: #e9a3cf; --t-local: #8bd3a4; --t-economie: #e8ba6a; --t-tech: #bfaefa; --t-sante: #f7a3b0;
   --t-materiel-medical: #f0ae94; --t-sciences: #7dd0d8; --t-sport: #b2d67f; --t-culture: #e3a6e8;
+    --t-politique: #b9bdf5; --t-justice: #f3a9a0; --t-finance: #dccb6c; --t-crypto: #f5b57c; --t-environnement: #93d69c;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -19,6 +21,7 @@
     --accent: #74c9d6; --sur-accent: #0c2329; --accent-doux: #1f3c44; --favori: #f0b254; --erreur: #ff9d94; --ordre: #7fd0a4;
     --t-france: #9db9f7; --t-monde: #e9a3cf; --t-local: #8bd3a4; --t-economie: #e8ba6a; --t-tech: #bfaefa; --t-sante: #f7a3b0;
     --t-materiel-medical: #f0ae94; --t-sciences: #7dd0d8; --t-sport: #b2d67f; --t-culture: #e3a6e8;
+    --t-politique: #b9bdf5; --t-justice: #f3a9a0; --t-finance: #dccb6c; --t-crypto: #f5b57c; --t-environnement: #93d69c;
     color-scheme: dark;
   }
 }
@@ -75,7 +78,7 @@ main { max-width: 44rem; margin: 0 auto; padding: calc(env(safe-area-inset-top, 
 .jaunes { display: grid; gap: .4rem; margin-bottom: .75rem }
 .jaunes a { display: block; padding: .65rem 1rem; border-radius: .75rem; background: #ffe58a; color: #3a2c00; font-size: .92rem; text-decoration: none }
 
-.liste { display: grid; gap: .75rem }
+.liste { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem }
 .liste + .secondaire { margin-top: 1rem }
 .glissiere { position: relative; border-radius: 1rem; background: var(--creux); overflow: clip }
 .geste { position: absolute; inset: 0 auto 0 0; display: flex; align-items: center; gap: .5rem; padding: 0 1.25rem; font-weight: 600; opacity: 0 }
@@ -84,7 +87,7 @@ main { max-width: 44rem; margin: 0 auto; padding: calc(env(safe-area-inset-top, 
 .glissiere:has([data-sens="droite"]) .geste-lu, .glissiere:has([data-sens="gauche"]) .geste-favori { opacity: .5 }
 .glissiere:has([data-pret="true"]) .geste { transform: scale(1.1) }
 .glissiere:has([data-pret="true"][data-sens="droite"]) .geste-lu, .glissiere:has([data-pret="true"][data-sens="gauche"]) .geste-favori { opacity: 1 }
-.carte { position: relative; background: var(--surface); padding: .9rem 1rem .35rem; border-radius: 1rem; touch-action: pan-y; transform: translateX(var(--dx, 0)); transition: transform .18s }
+.carte { overflow-wrap: anywhere; position: relative; background: var(--surface); padding: .9rem 1rem .35rem; border-radius: 1rem; touch-action: pan-y; transform: translateX(var(--dx, 0)); transition: transform .18s }
 .carte[data-sens="droite"], .carte[data-sens="gauche"] { transition: none; user-select: none }
 .carte[data-choisie="true"] { box-shadow: inset 0 0 0 2px var(--accent) }
 .entete { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .6rem; font-size: .85rem; color: var(--discret) }
@@ -92,6 +95,8 @@ main { max-width: 44rem; margin: 0 auto; padding: calc(env(safe-area-inset-top, 
 .theme-france { color: var(--t-france) } .theme-monde { color: var(--t-monde) } .theme-local { color: var(--t-local) }
 .theme-economie { color: var(--t-economie) } .theme-tech { color: var(--t-tech) } .theme-sante { color: var(--t-sante) }
 .theme-materiel-medical { color: var(--t-materiel-medical) } .theme-sciences { color: var(--t-sciences) }
+.theme-politique { color: var(--t-politique) } .theme-justice { color: var(--t-justice) } .theme-finance { color: var(--t-finance) }
+.theme-crypto { color: var(--t-crypto) } .theme-environnement { color: var(--t-environnement) }
 .theme-sport { color: var(--t-sport) } .theme-culture { color: var(--t-culture) }
 .badge { background: var(--accent); color: var(--sur-accent); border-radius: .4rem; padding: 0 .4rem; font-weight: 600 }
 .badge.doux { background: var(--accent-doux); color: var(--encre) }
@@ -224,6 +229,10 @@ summary > span:first-child { flex: 1; font-weight: 650 }
 [role="switch"]::after { content: ""; position: absolute; top: .25rem; left: .25rem; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--surface); transition: translate .15s }
 [role="switch"]:checked { background: var(--accent) }
 [role="switch"]:checked::after { translate: 1.25rem }
+.niveaux { margin-block: 0 .75rem }
+.ecartes { display: flex; align-items: center; gap: .75rem; justify-content: space-between; margin-block: 0 .75rem }
+.ecartes small { display: block; color: var(--discret) }
+.confiance.officiel { color: var(--accent) } .confiance.recoupe { color: var(--ordre) } .confiance.seul { color: var(--discret) }
 .segments legend { font-weight: 600; padding: 0; margin-bottom: .4rem }
 .segments div { display: flex; flex-wrap: wrap; gap: .25rem; background: var(--creux); border-radius: .9rem; padding: .25rem }
 .segments button { flex: 1 1 auto; min-height: 2.75rem; padding: 0 .6rem; border-radius: .7rem }
@@ -245,7 +254,7 @@ summary > span:first-child { flex: 1; font-weight: 650 }
 /* Tablette en portrait : deux colonnes de sujets, commandes toujours en bas. */
 @media (min-width: 40rem) and (max-width: 59.99rem) {
   main { max-width: none; padding-inline: 1.25rem }
-  .liste { grid-template-columns: 1fr 1fr; align-items: start }
+  .liste { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start }
   .parametres { max-width: 44rem; margin: auto }
   nav { max-width: 36rem; margin: auto }
   .detail-texte > *, .detail-barre { width: 100%; max-width: 44rem; margin-inline: auto }

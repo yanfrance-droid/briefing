@@ -114,7 +114,7 @@ test('restauration depuis l’application : tout revient, et s’annule', async 
   assert.deepEqual(base.prepare('PRAGMA foreign_key_check').all(), []);
   assert.deepEqual(noms(d), ['avant-restauration-20261220-130005.db', 'manuelle-20261220-130000.db']);
   assert.deepEqual(readdirSync(d).filter((f) => f.includes('tmp')), []);
-  assert.match(dernieres(d)[0]!, /^Restauration : réussite\. État du .* remis : 2 articles, 1 favori et 29 sources$/);
+  assert.match(dernieres(d)[0]!, /^Restauration : réussite\. État du .* remis : 2 articles, 1 favori et 34 sources$/);
 
   restaurer(base, 'avant-restauration-20261220-130005.db', MIDI + 9000, d);
   assert.equal(contenu(), apres);
@@ -218,10 +218,10 @@ test('un fichier incorrect ou piégé ne modifie rien', async () => {
 test('chaque sauvegarde est contrôlée, et une copie abîmée est repérée', () => {
   const d = join(dossier, 'controles');
   const base = remplie();
-  assert.equal(sauvegarder(base, MIDI, d), '2 articles, 1 favori et 29 sources');
+  assert.equal(sauvegarder(base, MIDI, d), '2 articles, 1 favori et 34 sources');
   const nom = 'manuelle-20261220-130000.db';
   assert.equal(lister(d)[0]!.controle?.ok, true);
-  assert.deepEqual(dernieres(d), ['Sauvegarde manuelle : réussite. 2 articles, 1 favori et 29 sources']);
+  assert.deepEqual(dernieres(d), ['Sauvegarde manuelle : réussite. 2 articles, 1 favori et 34 sources']);
 
   // Quelques octets changés au milieu du fichier.
   const octets = readFileSync(join(d, nom));

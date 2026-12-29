@@ -88,7 +88,8 @@ Dates en millisecondes UTC.
 | `reglages.ts` | Lecture et contrôle des paramètres |
 | `sources.ts` | Gestion et test des sources |
 | `lieux.ts` | Recherche de ville, sources locales par département |
-| `themes.ts` | Thème d’un article d’après la rubrique de son adresse |
+| `themes.ts` | Thème d’un article : rubrique de son adresse, puis mots du titre et du résumé |
+| `publicite.ts` | Filtre anti-pub |
 | `types.ts` | Types partagés avec l’interface |
 | `config.ts` | Port, base, fréquences, durées |
 | `sources-depart.ts` | Liste ajoutée au premier démarrage |
@@ -127,11 +128,11 @@ Dates en millisecondes UTC.
 - **Tablette en portrait** (à partir de 640 px) : deux colonnes, commandes en bas.
 - **Tablette en paysage et PC** (à partir de 960 px) : menu à gauche, liste, détail à droite.
 
-La période et le tri sont propres à chaque appareil ; tout le reste est commun.
+La vue (L’essentiel ou Tout voir), la période et le tri sont propres à chaque appareil ; tout le reste est commun.
 
 ## Briefing
 - Préparé après la première collecte qui suit l’heure choisie (fuseau `Europe/Paris`), sur les dernières 24 heures. Avant cette heure, celui de la veille reste affiché.
-- Ordre du tri « Mes intérêts ». Au plus 2 sujets par grande affaire (ressemblance d’au moins 0,12 entre les textes de deux sujets) et 30 % par thème ; la limite de thème cède si les sujets manquent.
+- Ordre du tri « Mes intérêts ». Au plus 2 sujets par grande affaire (ressemblance d’au moins 0,12 entre les textes de deux sujets) et 30 % par thème ; la limite de thème cède si les sujets manquent. Un seul sujet de justice et un seul de crypto, sans compter ceux repris par 4 médias.
 - Un sujet du briefing précédent ne revient que si de nouveaux médias en parlent.
 - Jusqu’à 3 ajouts dans la journée, pour un sujet né après la préparation et repris par 4 médias. Ils s’ajoutent au nombre choisi.
 
@@ -147,6 +148,32 @@ Le briefing archivé du même jour s’il existe, sinon la page d’archives de 
 
 ## Mode lecture
 Le serveur télécharge la page à la demande et n’en garde que le texte, en mémoire, jamais dans la base. Seules les adresses déjà connues de l’application sont acceptées. Un refus du site ou un article payant n’est pas contourné.
+
+## Thème d’un sujet
+Calculé à l’affichage, jamais enregistré : une règle modifiée s’applique aussitôt aux articles déjà reçus. Dans l’ordre :
+1. la rubrique lue dans l’adresse de l’article, si elle est précise ;
+2. sinon les mots du titre ; le résumé peut confirmer, jamais décider seul ;
+3. un sujet clairement étranger d’une source « France » va dans Monde ; Politique et Justice ne concernent que la France ;
+4. dans le doute, le thème de la source est gardé.
+
+Les sources spécialisées (sport, santé, culture, local) gardent leur thème. Les sources crypto cèdent leurs sujets de Bourse et d’intelligence artificielle. Un sujet prend le thème de la majorité de ses articles.
+
+Mesure du 29/12/2026, sujets réels jugés à la main un par un :
+| Thème | Bien rangés | Sur |
+|---|---|---|
+| Politique | 18 | 19 |
+| Justice et faits divers | 19 | 20 |
+| Environnement | 31 | 34 |
+| Argent et Bourse | 107 | 110 |
+| Crypto | 33 | 33 |
+
+Limite connue : les règles préfèrent ne pas déplacer un sujet plutôt que se tromper. Une partie des sujets de politique ou de justice reste donc dans France.
+
+## L’essentiel et filtre anti-pub
+- **L’essentiel** : au moins 2 médias, dont un qui n’appartient pas à la presse crypto ; ou organisme officiel (ANSM, HAS, Santé publique France, Météo-France, Insee, ANSSI, AMF), thème local, mot favori.
+- **Publicité** : reconnue au dossier de l’adresse ou à la rubrique du flux (colonne `articles.pub`), puis au titre pour les seules sources tech, sciences, crypto et finance. Un sujet n’est écarté que si tous ses articles sont commerciaux.
+- Mesure du 29/12/2026 : 11 publicités écartées sur 1 175 articles, aucune actualité écartée à tort ; sur 24 heures, 78 sujets dans L’essentiel sur 390.
+- **Limites** : le nombre de médias mesure la reprise d’une information, pas sa véracité. Une publicité non signalée et au titre neutre passe.
 
 ## Tris
 - **Importance** : nombre de médias indépendants, bonus si une source est prioritaire ; la moitié du poids est perdue en 18 h.

@@ -1,6 +1,7 @@
 import { decodeHTML } from 'entities';
 import { XMLParser } from 'fast-xml-parser';
 import { adresseCanonique, datePublication, nettoyerChapo, texteSimple } from './nettoyage.ts';
+import { rubriquePub } from './publicite.ts';
 import { decouper, lireBluesky, nomBluesky, reseauDe } from './reseaux.ts';
 
 export interface ArticleRecu {
@@ -11,6 +12,8 @@ export interface ArticleRecu {
   publieLe: number;
   /** Thème propre à l'article, quand le message l'indique. */
   theme?: string;
+  /** Rangé par le média parmi ses publicités. */
+  pub?: boolean;
 }
 
 // Les entités sont décodées par nettoyage.ts, pas par le lecteur XML.
@@ -46,6 +49,9 @@ function lien(valeur: unknown): string {
   return '';
 }
 
+const rubriques = (v: unknown): string[] => (Array.isArray(v) ? v : [v])
+  .map((c) => texteSimple(texte(c) || texte((c as Noeud | undefined)?.['@term']))).filter(Boolean);
+
 function racineFlux(xml: string): Noeud {
   const doc = lecteur.parse(xml) as Noeud;
   const rss = doc.rss as Noeud | undefined;
@@ -80,6 +86,7 @@ export function lireFlux(xml: string, maintenant: number): ArticleRecu[] {
       url,
       titre,
       chapo,
+      ...(rubriquePub(rubriques(e.category)) && { pub: true }),
       publieLe: datePublication(texte(e.pubDate ?? e['dc:date'] ?? e.published ?? e.updated), maintenant),
     });
   }

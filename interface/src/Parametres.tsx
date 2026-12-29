@@ -257,6 +257,14 @@ export function Parametres({ reglages, setReglages, signaler, alertes, testerAle
         </Bloc>,
       },
       {
+        titre: 'Filtre anti-pub', icone: 'filtrer', resume: reglages.antiPub ? 'Actif' : 'Coupé',
+        contenu: <Bloc>
+          <Bascule nom="Écarter les publicités" aide="Bons plans, articles sponsorisés, guides d’achat et tests de produits" valeur={reglages.antiPub} changer={(antiPub) => void modifier({ antiPub })} />
+          <p className="discret">Rien n’est supprimé : dans Actualités → Tout voir, un lien en bas de la liste montre ce qui a été écarté.</p>
+          <p className="discret">Le filtre se fie aux indications des médias, puis aux titres des sources spécialisées. Une publicité bien déguisée peut encore passer.</p>
+        </Bloc>,
+      },
+      {
         titre: 'Sources', icone: 'source', resume: defauts ? `${defauts} à vérifier` : `${sources.length}, toutes suivies`,
         contenu: <>
           <Sources sources={sources} setSources={setSources} signaler={signaler} />

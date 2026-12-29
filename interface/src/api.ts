@@ -17,8 +17,9 @@ export async function api<T>(methode: string, chemin: string, corps?: unknown): 
 export const lire = <T>(chemin: string) => api<T>('GET', chemin);
 
 export const THEMES: Record<string, string> = {
-  france: 'France', monde: 'Monde', local: 'Local', economie: 'Économie', tech: 'Tech', sante: 'Santé',
-  'materiel-medical': 'Matériel médical', sciences: 'Sciences', sport: 'Sport', culture: 'Culture',
+  france: 'France', politique: 'Politique', justice: 'Justice et faits divers', monde: 'Monde', local: 'Local',
+  economie: 'Économie', finance: 'Argent et Bourse', crypto: 'Crypto', tech: 'Tech', sante: 'Santé',
+  'materiel-medical': 'Matériel médical', sciences: 'Sciences', environnement: 'Environnement', sport: 'Sport', culture: 'Culture',
 };
 
 export function quand(ms: number): string {

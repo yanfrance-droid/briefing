@@ -28,7 +28,15 @@ export interface Evenement {
   favori: number | null;
   avis: -1 | 0 | 1;
   motFavori: string | null;
+  /** Une source officielle en parle : agence sanitaire, Météo-France, Insee, AMF… */
+  officiel: boolean;
+  /** Montré dans « L'essentiel ». */
+  essentiel: boolean;
+  /** Raison pour laquelle le filtre anti-pub l'écarte. */
+  pub: string | null;
 }
+
+export type Niveau = 'essentiel' | 'tout' | 'pubs';
 
 export interface EvenementDetail extends Evenement {
   articles: ArticleVu[];
@@ -37,6 +45,9 @@ export interface EvenementDetail extends Evenement {
 export interface Liste {
   total: number;
   evenements: Evenement[];
+  /** Sujets des mêmes filtres absents de cette liste : hors de l'essentiel, et écartés comme publicités. */
+  autres?: number;
+  pubs?: number;
 }
 
 export interface Lieu {
@@ -52,6 +63,7 @@ export interface Reglages {
   themes: { id: string; actif: boolean }[];
   motsFavoris: string[];
   motsExclus: string[];
+  antiPub: boolean;
   lieux: Lieu[];
   tailleTexte: 'normal' | 'grand' | 'tres-grand';
   apparence: 'auto' | 'clair' | 'sombre';

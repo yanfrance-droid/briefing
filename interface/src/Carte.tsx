@@ -14,7 +14,7 @@ const SEUIL = 90;
 /** Raison de la présence d'un sujet, en une ligne. */
 export function pourquoi(e: Evenement, gout = false): string {
   const n = e.medias.length;
-  return [n > 1 ? `${n} médias` : e.medias[0], `thème ${THEMES[e.theme]}`, e.motFavori && `mot-clé « ${e.motFavori} »`, gout && 'selon vos goûts']
+  return [n > 1 ? `${n} médias` : `une seule source (${e.medias[0]})`, e.officiel && 'source officielle', `thème ${THEMES[e.theme]}`, e.motFavori && `mot-clé « ${e.motFavori} »`, gout && 'selon vos goûts']
     .filter(Boolean).join(', ');
 }
 
@@ -79,9 +79,17 @@ export function BoutonsAction({ e, actions }: { e: Evenement; actions: Actions }
   );
 }
 
+/** Ce sur quoi repose un sujet : organisme officiel, plusieurs médias, ou un seul. */
+export function Confiance({ e }: { e: Evenement }) {
+  const n = e.medias.length;
+  const plusieurs = n > 1 && `${n} médias`;
+  return <b className={`confiance ${e.officiel ? 'officiel' : n > 1 ? 'recoupe' : 'seul'}`}>
+    {e.officiel ? ['Officiel', plusieurs].filter(Boolean).join(', ') : plusieurs || 'Une seule source'}</b>;
+}
+
 export function Medias({ e }: { e: Evenement }) {
   const [premiers, reste] = [e.medias.slice(0, 3), e.medias.length - 3];
-  return <p className="medias">{e.medias.length > 1 && <b>{e.medias.length} médias · </b>}
+  return <p className="medias"><Confiance e={e} />{' · '}
     {premiers.join(', ')}{reste > 0 && ` et ${reste} autre${reste > 1 ? 's' : ''}`}</p>;
 }
 
@@ -90,6 +98,7 @@ export function Entete({ e, nouveau }: { e: Evenement; nouveau?: boolean }) {
     <span>{quand(e.date)}</span>
     {nouveau && <span className="badge">Nouveau</span>}
     {e.misAJour && <span className="badge">Mis à jour</span>}
+    {e.pub && <span className="badge doux">{e.pub}</span>}
     {e.motFavori && <span className="badge doux">{e.motFavori}</span>}</p>;
 }
 

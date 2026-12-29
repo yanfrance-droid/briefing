@@ -50,6 +50,7 @@ Accès par une roue dentée. Réglages enregistrés sur le serveur, donc communs
 | Briefing | Nombre de sujets, heure de préparation (semaine et week-end séparés), bloc « Il y a un an » | 10 sujets, 5 h, affiché |
 | Lieu | Ville, département ; plusieurs lieux possibles | Aucun |
 | Thèmes | Activer, masquer, ordonner | Tous actifs |
+| Filtre anti-pub | Activer ou couper | Actif |
 | Sources | Ajouter, tester, mettre en pause, priorité, pannes | Liste de départ |
 | Mots-clés | Favoris et exclus | Vide |
 | Lecture | Taille du texte, mode sombre, passage automatique en « lu » à l’ouverture | Automatique désactivé |
@@ -80,7 +81,9 @@ Accès par une roue dentée. Réglages enregistrés sur le serveur, donc communs
 |---|---|
 | Résumé de 3 lignes | Chapô du média, raccourci proprement |
 | Importance | Nombre de sources indépendantes, priorité de la source, fraîcheur |
-| Thème | Rubrique du flux et mots-clés |
+| Thème | Rubrique du flux et mots-clés ; 15 thèmes |
+| Fiabilité | Nombre de médias, organisme officiel ; aucune vérification des faits |
+| Publicité | Écartée d’après le média, puis le titre ; consultable |
 | Doublons | Ressemblance des titres et des chapôs |
 
 ### Avec IA (facultatif, étape 7)

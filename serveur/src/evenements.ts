@@ -1,10 +1,11 @@
 import { transaction, type Base } from './base.ts';
 import { HEURE } from './config.ts';
 import { mots } from './doublons.ts';
+import { raisonPub } from './publicite.ts';
 import { Invalide, lireReglages } from './reglages.ts';
 import { reseauDe } from './reseaux.ts';
 import { themeArticle } from './themes.ts';
-import type { ArticleVu, Evenement, EvenementDetail, Liste, Reglages, Tri } from './types.ts';
+import type { ArticleVu, Evenement, EvenementDetail, Liste, Niveau, Reglages, Tri } from './types.ts';
 
 interface Ligne {
   evenement: number;
@@ -19,6 +20,7 @@ interface Ligne {
   theme: string;
   priorite: 'haute' | 'normale';
   fiable: number;
+  pub: number | null;
 }
 
 interface Suivi {
@@ -33,11 +35,13 @@ export interface Filtres {
   debut: number;
   fin: number;
   theme: string | null;
+  /** Sans précision : tout, sauf les publicités. */
+  niveau?: Niveau;
 }
 
 const COLONNES = `SELECT a.evenement_id AS evenement, a.titre, a.chapo, a.url, a.publie_le, a.collecte_le,
   s.nom, s.media, s.url AS source, s.priorite,
-  CASE WHEN s.theme IN ('france', 'monde') THEN coalesce(a.theme, s.theme) ELSE s.theme END AS theme, s.fiable FROM articles a JOIN sources s ON s.id = a.source_id`;
+  CASE WHEN s.theme IN ('france', 'monde') THEN coalesce(a.theme, s.theme) ELSE s.theme END AS theme, s.fiable, a.pub FROM articles a JOIN sources s ON s.id = a.source_id`;
 
 function lireSuivi(base: Base): Suivi {
   const carte = <V>(sql: string) => new Map(base.prepare(sql).all().map((l) => [Number(l.id), l.v as V]));
@@ -59,15 +63,25 @@ export function contient(texte: string, expression: string): boolean {
 function themeEvenement(lignes: Ligne[], principal: Ligne): string {
   const voix = new Map<string, number>();
   for (const l of lignes) {
-    const t = themeArticle(l.url, l.theme);
+    const t = themeArticle(l.url, l.theme, l.titre, l.chapo);
     voix.set(t, (voix.get(t) ?? 0) + 1);
   }
-  const theme = themeArticle(principal.url, principal.theme);
+  const theme = themeArticle(principal.url, principal.theme, principal.titre, principal.chapo);
   return [...voix].reduce((m, v) => (v[1] > m[1] ? v : m), [theme, voix.get(theme)!] as [string, number])[0];
 }
 
 /** Titres de rediffusion ou de direct : moins clairs pour présenter un sujet. */
 const SERVICE = /^(replay|(en )?direct|en images|vid[ée]os?|podcast)\b/i;
+
+/** Organismes publics qui font autorité. Reconnus à l'adresse de la source, pas à son nom. */
+const OFFICIELS = /^https:\/\/((ansm\.sante|www\.has-sante)\.fr|www\.amf-france\.org|bsky\.app\/profile\/(santepubliquefrance\.fr|meteofrance\.com|insee\.fr|anssi-fr\.bsky\.social))(\/|$)/;
+
+/** Repris par deux médias, officiel, local ou choisi par un mot favori. */
+function estEssentiel(e: Omit<Evenement, 'essentiel'>, lignes: Ligne[]): boolean {
+  if (e.officiel || e.motFavori || e.theme === 'local') return true;
+  // La presse crypto se recopie et vit de partenariats : il faut aussi un média d'un autre domaine.
+  return e.medias.length > 1 && lignes.some((l) => l.theme !== 'crypto');
+}
 
 function nomAffiche(l: Ligne): string {
   const reseau = reseauDe(l.source);
@@ -87,7 +101,8 @@ function resumer(id: number, lignes: Ligne[], suivi: Suivi, reglages: Reglages):
     misAJour = [...premiers.values()].filter((p) => p > luLe).length >= reglages.misAJour;
   }
   const texte = `${principal.titre} ${principal.chapo}`;
-  return {
+  const pubs = reglages.antiPub ? lignes.map(raisonPub) : [];
+  const e: Omit<Evenement, 'essentiel'> = {
     id,
     titre: principal.titre,
     chapo: principal.chapo,
@@ -100,7 +115,11 @@ function resumer(id: number, lignes: Ligne[], suivi: Suivi, reglages: Reglages):
     favori: suivi.favoris.get(id) ?? null,
     avis: suivi.avis.get(id) ?? 0,
     motFavori: reglages.motsFavoris.find((m) => contient(texte, m)) ?? null,
+    officiel: lignes.some((l) => OFFICIELS.test(l.source)),
+    // Un sujet dont un seul article est commercial reste une actualité.
+    pub: pubs.length && pubs.every(Boolean) ? pubs[0]! : null,
   };
+  return { ...e, essentiel: estEssentiel(e, lignes) };
 }
 
 type Gouts = { themes: Map<string, number>; mots: Map<string, number> };
@@ -128,8 +147,14 @@ function interet(e: Evenement, gouts: Gouts): number {
 /** Vrai si les 👍 ont nettement fait monter ce sujet. */
 export const gouteux = (base: Base, e: Evenement) => interet({ ...e, motFavori: null }, lireGouts(base)) > 1.4;
 
+const auNiveau = (e: Evenement, niveau: Niveau) => (niveau === 'pubs' ? e.pub !== null : e.pub === null && (niveau === 'tout' || e.essentiel));
+
 /** Tous les événements correspondant aux filtres, triés. */
-export function chercher(base: Base, f: Filtres, maintenant = Date.now()): Evenement[] {
+export const chercher = (base: Base, f: Filtres, maintenant = Date.now()): Evenement[] =>
+  (f.vue === 'lus' ? rassembler(base, f, maintenant) : rassembler(base, f, maintenant).filter((e) => auNiveau(e, f.niveau ?? 'tout')));
+
+/** Sans tenir compte du niveau. */
+function rassembler(base: Base, f: Filtres, maintenant: number): Evenement[] {
   const reglages = lireReglages(base);
   const suivi = lireSuivi(base);
   const lignes = (f.vue === 'lus'
@@ -164,8 +189,13 @@ export function chercher(base: Base, f: Filtres, maintenant = Date.now()): Evene
 }
 
 export function lister(base: Base, f: Filtres, depuis: number, nombre: number): Liste {
-  const tous = chercher(base, f);
-  return { total: tous.length, evenements: tous.slice(depuis, depuis + nombre) };
+  const tous = rassembler(base, f, Date.now());
+  if (f.vue === 'lus') return { total: tous.length, evenements: tous.slice(depuis, depuis + nombre) };
+  const choisis = tous.filter((e) => auNiveau(e, f.niveau ?? 'tout'));
+  return {
+    total: choisis.length, evenements: choisis.slice(depuis, depuis + nombre),
+    autres: tous.filter((e) => e.pub === null && !e.essentiel).length, pubs: tous.filter((e) => e.pub !== null).length,
+  };
 }
 
 export function detail(base: Base, id: number): EvenementDetail | null {

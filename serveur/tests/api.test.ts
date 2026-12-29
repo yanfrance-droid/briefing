@@ -100,7 +100,7 @@ test('dates, thèmes masqués et mots exclus filtrent la liste', async () => {
   assert.equal(await present(), false);
   const { contenu } = await api<Reglages>('PATCH', 'reglages', { themes: [{ id: 'tech', actif: true }] });
   assert.equal(contenu.themes[0]!.id, 'tech');
-  assert.equal(contenu.themes.length, 10);
+  assert.equal(contenu.themes.length, 15);
   assert.equal(await present(), true);
 });
 

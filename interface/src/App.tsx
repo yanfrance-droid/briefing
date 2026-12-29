@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api, lire, quand, THEMES, type Alerte, type Alertes, type Briefing, type Evenement, type EvenementDetail, type Liste, type Probleme, type Reglages, type SujetBriefing, type Tri } from './api.ts';
+import { api, lire, quand, THEMES, type Alerte, type Alertes, type Briefing, type Evenement, type EvenementDetail, type Liste, type Niveau, type Probleme, type Reglages, type SujetBriefing, type Tri } from './api.ts';
 import { Bandeau, Jaunes } from './Bandeau.tsx';
 import { jourLong, PageBriefing } from './Briefing.tsx';
 import { Carte, type Actions } from './Carte.tsx';
@@ -9,7 +9,7 @@ import { Parametres } from './Parametres.tsx';
 
 type Onglet = 'briefing' | 'fil' | 'favoris' | 'lus' | 'parametres';
 type Periode = '24h' | 'aujourdhui' | 'hier' | '7j' | 'plage';
-interface Choix { theme: string; tri: Tri; periode: Periode; du: string; au: string }
+interface Choix { niveau: Niveau; theme: string; tri: Tri; periode: Periode; du: string; au: string }
 interface Message { texte: string; annuler?: () => void }
 
 const ONGLETS: [Onglet, string, NomIcone][] = [
@@ -21,7 +21,7 @@ const PERIODES: [Periode, string][] = [
 const TRIS: [Tri, string][] = [['importance', 'Importance'], ['date', 'Plus récents'], ['interets', 'Mes intérêts']];
 
 const jourIso = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
-const CHOIX_DEPART: Choix = { theme: '', tri: 'importance', periode: '24h', du: jourIso(new Date()), au: jourIso(new Date()) };
+const CHOIX_DEPART: Choix = { niveau: 'essentiel', theme: '', tri: 'importance', periode: '24h', du: jourIso(new Date()), au: jourIso(new Date()) };
 
 /** Début du jour, décalé en jours de calendrier (juste même au changement d'heure). */
 function minuit(decalage = 0, base = new Date()): number {
@@ -31,6 +31,7 @@ function minuit(decalage = 0, base = new Date()): number {
 function requete(vue: 'fil' | 'lus', c: Choix): URLSearchParams {
   const p = new URLSearchParams({ vue, tri: c.tri });
   if (vue === 'lus') return p;
+  p.set('niveau', c.niveau);
   if (c.theme) p.set('theme', c.theme);
   const jour = (iso: string) => new Date(`${iso}T00:00`);
   const bornes: Record<Periode, [number, number?]> = {
@@ -50,6 +51,7 @@ function useChoix() {
   const [choix, setChoix] = useState<Choix>(() => {
     try {
       const c = { ...CHOIX_DEPART, ...JSON.parse(localStorage.getItem('choix') ?? '{}') };
+      if (c.niveau === 'pubs') c.niveau = 'essentiel';
       // Des dates choisies un autre jour n'ont plus de sens au retour.
       return c.periode === 'plage' ? { ...c, periode: '24h' } : { ...c, du: CHOIX_DEPART.du, au: CHOIX_DEPART.au };
     } catch {
@@ -115,7 +117,7 @@ export function App() {
       if (depuis) {
         setListe((l) => {
           const connus = new Set(l?.evenements.map(cle));
-          return { pour: onglet, total: recue.total, evenements: [...(l?.evenements ?? []), ...recue.evenements.filter((e) => !connus.has(cle(e)))] };
+          return { pour: onglet, ...recue, evenements: [...(l?.evenements ?? []), ...recue.evenements.filter((e) => !connus.has(cle(e)))] };
         });
       } else {
         setListe({ ...recue, pour: onglet });
@@ -329,6 +331,10 @@ export function App() {
     setJour(null);
   };
 
+  const montrer = (niveau: Niveau) => {
+    modifierChoix({ niveau });
+    scrollTo({ top: 0 });
+  };
   const themes = reglages?.themes.filter((t) => t.actif) ?? [];
   const sansLieu = choix.theme === 'local' && reglages?.lieux.length === 0;
   const reglette = (
@@ -377,6 +383,12 @@ export function App() {
             <button className="rond" aria-label="Actualiser" title="Actualiser" disabled={enCours} onClick={() => void charger()}><Icone nom="actualiser" /></button>
           </header>
           {onglet === 'fil' && <div className="reglette-pc">{reglette}</div>}
+          {onglet === 'fil' && (choix.niveau === 'pubs'
+            ? <div className="ecartes"><p><b>Écartés par le filtre anti-pub</b><small>Un article utile s’y trouve ? Coupez le filtre dans Paramètres → Filtre anti-pub.</small></p>
+              <button className="secondaire" onClick={() => montrer('tout')}>Retour</button></div>
+            : <div className="niveaux segments" role="group" aria-label="Sujets affichés"><div>
+              <button aria-pressed={choix.niveau === 'essentiel'} onClick={() => montrer('essentiel')}>L’essentiel</button>
+              <button aria-pressed={choix.niveau === 'tout'} onClick={() => montrer('tout')}>Tout voir</button></div></div>)}
           {sansLieu && <div className="etat"><h2>Choisissez votre ville</h2>
             <p>L’actualité locale a besoin d’un lieu.</p>
             <button className="primaire" onClick={() => aller('parametres')}>Ouvrir les paramètres</button></div>}
@@ -397,9 +409,13 @@ export function App() {
                 onClick={() => void charger(onglet === 'fil' ? visibles.length : liste.evenements.length)}>Afficher la suite</button>
             : !sansLieu && <div className="etat">
                 <h2>{onglet === 'fil' ? 'Vous êtes à jour' : visibles.length ? 'C’est tout' : onglet === 'favoris' ? 'Aucun favori' : 'Aucun sujet lu'}</h2>
-                <p>{onglet === 'fil' ? 'Aucun autre sujet pour ces filtres.'
+                <p>{onglet === 'fil' ? (choix.niveau === 'essentiel' ? 'Vous avez vu l’essentiel pour ces filtres.' : 'Aucun autre sujet pour ces filtres.')
                   : onglet === 'favoris' ? 'Glissez un sujet vers la gauche, ou touchez l’étoile, pour le garder ici.'
-                    : 'Glissez un sujet vers la droite, ou touchez « Lu », pour le ranger ici.'}</p></div>)}
+                    : 'Glissez un sujet vers la droite, ou touchez « Lu », pour le ranger ici.'}</p>
+                {onglet === 'fil' && choix.niveau === 'essentiel' && !!liste.autres && <button className="secondaire" onClick={() => montrer('tout')}>
+                  {liste.autres > 1 ? `Voir les ${liste.autres} autres sujets` : 'Voir l’autre sujet'}</button>}
+                {onglet === 'fil' && choix.niveau === 'tout' && !!liste.pubs && <button className="lien" onClick={() => montrer('pubs')}>
+                  {liste.pubs > 1 ? `${liste.pubs} publicités écartées` : '1 publicité écartée'}</button>}</div>)}
           </>}
         </>}
       </main>

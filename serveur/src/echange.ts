@@ -68,7 +68,7 @@ function lireSujet(v: unknown): EvenementDetail {
   return {
     id: null, titre: texte(s.titre), chapo: texte(s.chapo, 50_000), theme: theme(s.theme), date: nombre(s.date),
     medias: s.medias.map((m) => texte(m)), nbArticles: nombre(s.nbArticles),
-    lu: false, misAJour: false, favori: null, avis: 0, motFavori: null, articles,
+    lu: false, misAJour: false, favori: null, avis: 0, motFavori: null, officiel: s.officiel === true, essentiel: true, pub: null, articles,
   };
 }
 

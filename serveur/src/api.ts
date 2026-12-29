@@ -28,7 +28,9 @@ function lireFiltres(p: URLSearchParams): Filtres {
   if (tri !== 'importance' && tri !== 'date' && tri !== 'interets') throw new Invalide('Tri inconnu');
   if (theme && !THEMES.includes(theme)) throw new Invalide('Thème inconnu');
   if (!Number.isSafeInteger(debut) || !Number.isSafeInteger(fin)) throw new Invalide('Dates incorrectes');
-  return { vue: p.get('vue') === 'lus' ? 'lus' : 'fil', tri, theme, debut, fin };
+  const niveau = p.get('niveau') ?? 'tout';
+  if (niveau !== 'essentiel' && niveau !== 'tout' && niveau !== 'pubs') throw new Invalide('Liste inconnue');
+  return { vue: p.get('vue') === 'lus' ? 'lus' : 'fil', tri, theme, debut, fin, niveau };
 }
 
 function lireIds(v: unknown): number[] {

@@ -73,3 +73,10 @@ Les décisions du 29/12/2026 viennent de `PLAN.md`, version 6 ; c’est la date 
 | 29/12/2026 | Un seul journal, dans sa propre page : sauvegardes, sources et système | Demande de l’utilisateur |
 | 29/12/2026 | Noter le début et la fin d’une panne, pas chaque raté | Un journal rempli de ratés isolés serait illisible |
 | 29/12/2026 | Heures des crues reprises du bulletin de Météo-France | Vigicrues ne donne pas de durée dans son flux |
+| 29/12/2026 | « L’essentiel » affiché par défaut, « Tout voir » à un toucher | Demande de l’utilisateur : pas de sujets sans intérêt ; rien n’est caché définitivement |
+| 29/12/2026 | Sujet crypto retenu seulement si un média d’un autre domaine en parle | Cette presse se recopie et vit de partenariats |
+| 29/12/2026 | Publicités jugées au titre pour les seules sources spécialisées | Ailleurs, prix et soldes sont de vraies actualités |
+| 29/12/2026 | Cinq nouveaux thèmes, placés après celui dont ils sont issus | Garde l’ordre et les masquages choisis |
+| 29/12/2026 | Thème par la rubrique puis par les mots ; dans le doute, rien ne bouge | Un sujet mal rangé gêne plus qu’un sujet resté dans France |
+| 29/12/2026 | Un repère « Une seule source », sans note de fiabilité | L’application ne vérifie pas les faits |
+| 29/12/2026 | Titres réels de la mesure gardés hors du dépôt | Dépôt public ; les tests utilisent des titres inventés |

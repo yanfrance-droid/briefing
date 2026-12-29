@@ -1,0 +1,126 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { lireSources, ouvrirBase, type Base } from '../src/base.ts';
+import { lireBriefing, preparer } from '../src/briefing.ts';
+import { enregistrer } from '../src/collecte.ts';
+import { HEURE } from '../src/config.ts';
+import { chercher, lister, type Filtres } from '../src/evenements.ts';
+import { lireFlux } from '../src/flux.ts';
+import { raisonPub } from '../src/publicite.ts';
+import { lireReglages, modifierReglages } from '../src/reglages.ts';
+import { themeArticle } from '../src/themes.ts';
+
+const T = Date.parse('2026-12-29T02:00:00Z');
+let numero = 0;
+function publier(base: Base, titre: string, cles: string[], plus: { dossier?: string; pub?: boolean; quand?: number } = {}) {
+  for (const cle of cles) {
+    const url = `https://${cle}.fr/${plus.dossier ?? 'divers'}/x/${++numero}.html`;
+    const quand = plus.quand ?? T - HEURE;
+    enregistrer(base, lireSources(base).find((s) => s.cle === cle)!.id, [{ guid: url, url, titre, chapo: '', publieLe: quand, pub: plus.pub }], quand);
+  }
+}
+const filtres = (niveau?: Filtres['niveau']): Filtres => ({ vue: 'fil', tri: 'date', theme: null, debut: 0, fin: Number.MAX_SAFE_INTEGER, niveau });
+const titres = (base: Base, niveau?: Filtres['niveau']) => chercher(base, filtres(niveau), T).map((e) => e.titre);
+
+test('chaque sujet va dans son thème, et reste en place dans le doute', () => {
+  const cas: [string, string, string][] = [
+    ['france', 'L’Assemblée nationale rejette le projet de loi', 'politique'],
+    ['france', 'Un suspect mis en examen pour meurtre à Lyon', 'justice'],
+    ['france', 'Sécheresse : les nappes phréatiques au plus bas', 'environnement'],
+    ['france', 'La fête des voisins revient ce week-end', 'france'],
+    ['france', 'Donald Trump reçoit le président ukrainien à Washington', 'monde'],
+    ['france', 'En Italie, un homme condamné à dix ans de prison pour meurtre', 'monde'],
+    ['france', 'Un Français condamné à dix ans de prison en Italie', 'justice'],
+    ['france', 'Le Bitcoin repasse un seuil symbolique', 'crypto'],
+    ['economie', 'Le CAC 40 termine en baisse', 'finance'],
+    ['economie', 'Une usine de vélos ouvre en Bretagne', 'economie'],
+    ['monde', 'Présidentielle : Marine Le Pen présente son programme', 'politique'],
+    ['monde', 'En Espagne, le Premier ministre présente son gouvernement', 'monde'],
+    ['sciences', 'Des géologues datent une ancienne chaîne de montagnes', 'sciences'],
+    ['crypto', 'Wall Street : Nvidia entraîne le Nasdaq', 'finance'],
+    ['crypto', 'OpenAI présente un nouvel outil', 'tech'],
+    ['crypto', 'Ethereum : une mise à jour attendue', 'crypto'],
+    ['sport', 'Un joueur mis en examen pour agression', 'sport'],
+    ['local', 'Le tribunal juge une affaire de cambriolages', 'local'],
+  ];
+  for (const [source, titre, attendu] of cas) assert.equal(themeArticle(`https://x.fr/article/${++numero}`, source, titre), attendu, titre);
+  assert.equal(themeArticle('https://x.fr/sport/match', 'france', 'Le tribunal condamne un club'), 'sport', 'la rubrique du média passe avant les mots');
+  assert.equal(themeArticle('https://x.fr/planete/fossile', 'sciences', 'Un fossile de dinosaure identifié'), 'sciences');
+});
+
+test('un nouveau thème suit son thème d’origine et reste masqué avec lui', () => {
+  const base = ouvrirBase(':memory:');
+  const anciens = ['sport', 'france', 'monde', 'local', 'economie', 'tech', 'sante', 'materiel-medical', 'sciences', 'culture'];
+  modifierReglages(base, { themes: anciens.map((id) => ({ id, actif: id !== 'economie' })) });
+  const { themes } = lireReglages(base);
+  assert.deepEqual(themes.map((t) => t.id), ['sport', 'france', 'politique', 'justice', 'monde', 'local', 'economie', 'finance', 'crypto',
+    'tech', 'sante', 'materiel-medical', 'sciences', 'environnement', 'culture']);
+  assert.deepEqual(themes.filter((t) => !t.actif).map((t) => t.id), ['economie', 'finance', 'crypto']);
+});
+
+test('l’essentiel : deux médias, officiel, local ou mot favori ; le reste est compté', () => {
+  const base = ouvrirBase(':memory:');
+  publier(base, 'Un pont historique rouvre au public', ['lemonde', 'rfi']);
+  publier(base, 'Une petite brocante de village', ['lemonde']);
+  publier(base, 'Le musée Zorglub agrandi', ['lefigaro']);
+  publier(base, 'Bitcoin : nouvelle mise à jour du réseau', ['cryptoast', 'coinacademy']);
+  publier(base, 'Bitcoin adopté par une grande banque', ['cryptoast', 'lefigaro']);
+  publier(base, 'Mise en garde contre des sites non autorisés', ['amf']);
+  modifierReglages(base, { motsFavoris: ['Zorglub'] });
+  const vus = titres(base, 'essentiel');
+  assert.deepEqual(vus.toSorted(), ['Bitcoin adopté par une grande banque', 'Le musée Zorglub agrandi',
+    'Mise en garde contre des sites non autorisés', 'Un pont historique rouvre au public']);
+  assert.equal(titres(base).length, 6);
+  const liste = lister(base, filtres('essentiel'), 0, 10);
+  assert.deepEqual([liste.total, liste.autres, liste.pubs], [4, 2, 0]);
+  const amf = chercher(base, filtres(), T).find((e) => e.medias.includes('AMF'))!;
+  assert.equal(amf.officiel, true);
+  assert.equal(chercher(base, filtres(), T).filter((e) => e.officiel).length, 1);
+});
+
+test('le filtre anti-pub reconnaît les annonces sans jeter les actualités', () => {
+  const raison = (titre: string, theme = 'tech', url = 'https://x.fr/article/1') => raisonPub({ url, titre, theme, pub: null });
+  for (const t of ['Bon plan : ce casque chute de prix', 'Cet écran profite de 170 € de remise', 'Cette imprimante est à moins de 500 €',
+    'Les meilleurs VPN de 2027', 'Test du nouveau téléphone Zorglub', 'Jusqu’à 1 million d’euros de récompenses, comment participer ?']) assert.ok(raison(t), t);
+  for (const t of ['L’État vise 5 milliards d’euros d’économies', 'Une fusée testée avec succès', 'La meilleure image jamais prise de Mars',
+    'Le prix des voitures électriques baisse', 'Ethereum teste une nouvelle défense']) assert.equal(raison(t), null, t);
+  assert.equal(raison('Les soldes et le Black Friday divisent les commerçants', 'france'), null, 'les généralistes ne sont pas jugés au titre');
+  assert.ok(raison('Un radiateur silencieux', 'france', 'https://x.fr/conso/bons-plans/radiateur'));
+});
+
+test('les publicités sont écartées, consultables, et le filtre se coupe', () => {
+  const base = ouvrirBase(':memory:');
+  publier(base, 'Un radiateur silencieux et compact', ['futura'], { dossier: 'conso/bons-plans' });
+  publier(base, 'Une montre à gagner', ['numerama'], { pub: true });
+  publier(base, 'Une éclipse visible en janvier', ['futura']);
+  assert.deepEqual(titres(base), ['Une éclipse visible en janvier']);
+  assert.equal(titres(base, 'pubs').length, 2);
+  assert.equal(lister(base, filtres('tout'), 0, 10).pubs, 2);
+  modifierReglages(base, { antiPub: false });
+  assert.equal(titres(base).length, 3);
+  assert.equal(titres(base, 'pubs').length, 0);
+});
+
+test('la rubrique publicitaire d’un flux est reconnue', () => {
+  const flux = (c: string) => `<rss version="2.0"><channel><item><title>Un titre</title><link>https://x.fr/a</link>${c}</item></channel></rss>`;
+  assert.equal(lireFlux(flux('<category>Tech</category><category><![CDATA[Bons plans]]></category>'), T)[0]!.pub, true);
+  assert.equal(lireFlux(flux('<category>Tech</category>'), T)[0]!.pub, undefined);
+});
+
+test('briefing : un seul sujet de justice et de crypto, jamais de publicité ; une grande affaire passe', () => {
+  const base = ouvrirBase(':memory:');
+  const lieux = ['Lyon', 'Nantes', 'Rennes', 'Toulouse'];
+  const faits = ['Un boulanger mis en examen', 'Procès du notaire ouvert', 'Cambriolage dans une bijouterie', 'Violente agression au marché'];
+  for (const [i, f] of faits.entries()) publier(base, `${f} à ${lieux[i]}`, ['lemonde', 'lefigaro']);
+  publier(base, 'Verdict historique : ancien préfet condamné par le tribunal', ['lemonde', 'lefigaro', 'liberation', 'rfi', 'france24']);
+  publier(base, 'Bitcoin adopté par une grande banque', ['cryptoast', 'lefigaro']);
+  publier(base, 'Ethereum change de règles demain', ['coinacademy', 'lefigaro']);
+  publier(base, 'Stablecoins : isolé, sans intérêt', ['cryptoast']);
+  publier(base, 'Une montre à gagner', ['numerama', 'next'], { pub: true });
+  preparer(base, T);
+  const { sujets } = lireBriefing(base, null)!;
+  assert.equal(sujets.filter((s) => s.theme === 'justice').length, 2, 'la grande affaire et un seul autre');
+  assert.ok(sujets.some((s) => s.titre.startsWith('Verdict')));
+  assert.equal(sujets.filter((s) => s.theme === 'crypto').length, 1);
+  assert.ok(!sujets.some((s) => /montre|isolé/.test(s.titre)));
+});

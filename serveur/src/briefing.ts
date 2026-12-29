@@ -22,6 +22,8 @@ export const CHOIX = {
   /** Un sujet arrivé après la préparation s'ajoute s'il est repris par autant de médias. */
   mediasNouveau: 4,
   ajoutsMax: 3,
+  /** Un seul sujet de ces thèmes, sauf s'il est repris par `mediasNouveau` médias. */
+  unSeul: ['justice', 'crypto'],
 };
 
 /** Retient les sujets les plus importants sans laisser une affaire ou un thème tout occuper. */
@@ -35,11 +37,14 @@ export function choisir(candidats: EvenementDetail[], nombre: number, dejaPris: 
   const pris: EvenementDetail[] = [...dejaPris];
   const parTheme = Math.max(1, Math.round(nombre * CHOIX.partTheme));
 
+  const limite1 = (e: EvenementDetail) => CHOIX.unSeul.includes(e.theme) && e.medias.length < CHOIX.mediasNouveau;
+  const deTrop = (e: EvenementDetail) => limite1(e) && pris.some((p) => p.theme === e.theme && limite1(p));
+
   // Second passage sans limite de thème, si les sujets manquent.
   for (const limite of [parTheme, Infinity]) {
     for (const e of candidats) {
       if (pris.length - dejaPris.length >= nombre) break;
-      if (pris.includes(e) || pris.filter((p) => p.theme === e.theme).length >= limite) continue;
+      if (pris.includes(e) || pris.filter((p) => p.theme === e.theme).length >= limite || deTrop(e)) continue;
       const proches = pris.filter((p) => ressemblance(vecteurs.get(p)!, vecteurs.get(e)!) >= CHOIX.memeAffaire);
       if (proches.length < CHOIX.parAffaire) pris.push(e);
     }
@@ -50,7 +55,8 @@ export function choisir(candidats: EvenementDetail[], nombre: number, dejaPris: 
 
 function candidats(base: Base, depuis: number, maintenant: number, limite: number): EvenementDetail[] {
   return chercher(base, { vue: 'fil', tri: 'interets', theme: null, debut: depuis, fin: Number.MAX_SAFE_INTEGER }, maintenant)
-    .slice(0, limite).map((e) => detail(base, e.id!)!);
+    // Un sujet crypto isolé n'a pas sa place dans le briefing.
+    .filter((e) => e.theme !== 'crypto' || e.essentiel).slice(0, limite).map((e) => detail(base, e.id!)!);
 }
 
 const lireCopies = (base: Base, jour: string): { prepareLe: number; copies: Copie[] } | null => {

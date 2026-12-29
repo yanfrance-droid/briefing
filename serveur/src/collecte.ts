@@ -17,18 +17,19 @@ export interface Bilan {
 export function enregistrer(base: Base, sourceId: number, recus: ArticleRecu[], maintenant: number): Bilan {
   const bilan: Bilan = { recus: recus.length, nouveaux: 0, modifies: 0, ignores: 0 };
   const chercher = base.prepare(
-    'SELECT id, source_id, titre, chapo FROM articles WHERE url = ? OR (source_id = ? AND guid = ?) LIMIT 1');
+    'SELECT id, source_id, titre, chapo, pub FROM articles WHERE url = ? OR (source_id = ? AND guid = ?) LIMIT 1');
   const modifier = base.prepare('UPDATE articles SET titre = ?, chapo = ?, modifie_le = ? WHERE id = ?');
   const ajouter = base.prepare(`INSERT INTO articles
-    (source_id, evenement_id, guid, url, titre, chapo, publie_le, collecte_le, theme) VALUES (?,?,?,?,?,?,?,?,?)`);
+    (source_id, evenement_id, guid, url, titre, chapo, publie_le, collecte_le, theme, pub) VALUES (?,?,?,?,?,?,?,?,?,?)`);
   const { media } = base.prepare('SELECT media FROM sources WHERE id = ?').get(sourceId) as { media: string };
   let regroupeur: Regroupeur | undefined;
 
   // Du plus ancien au plus récent : l'événement naît avec le premier article paru.
   for (const a of recus.toSorted((x, y) => x.publieLe - y.publieLe)) {
     const connu = chercher.get(a.url, sourceId, a.guid) as
-      { id: number; source_id: number; titre: string; chapo: string } | undefined;
+      { id: number; source_id: number; titre: string; chapo: string; pub: number | null } | undefined;
     if (connu) {
+      if (a.pub && !connu.pub) base.prepare('UPDATE articles SET pub = 1 WHERE id = ?').run(connu.id);
       // Seul le flux d'origine peut modifier l'article, sinon deux flux se corrigeraient sans fin.
       if (connu.source_id === sourceId && (connu.titre !== a.titre || connu.chapo !== a.chapo)) {
         modifier.run(a.titre, a.chapo, maintenant, connu.id);
@@ -43,7 +44,7 @@ export function enregistrer(base: Base, sourceId: number, recus: ArticleRecu[], 
     regroupeur ??= new Regroupeur(base, recus);
     const evenement = regroupeur.trouver(a, media)
       ?? Number(base.prepare('INSERT INTO evenements (cree_le) VALUES (?)').run(maintenant).lastInsertRowid);
-    ajouter.run(sourceId, evenement, a.guid, a.url, a.titre, a.chapo, a.publieLe, maintenant, a.theme ?? null);
+    ajouter.run(sourceId, evenement, a.guid, a.url, a.titre, a.chapo, a.publieLe, maintenant, a.theme ?? null, a.pub ? 1 : null);
     regroupeur.ajouter(a, media, evenement);
     bilan.nouveaux++;
   }

@@ -2,6 +2,24 @@
 
 ## [Non publié]
 
+## [0.7.0] - 29/12/2026
+
+### Ajouté
+- Actualités : vue « L’essentiel », affichée par défaut. Elle garde les sujets repris par au moins 2 médias, les organismes officiels, les actualités locales et les mots favoris. « Tout voir » montre le reste.
+- Filtre anti-pub : bons plans, articles sponsorisés, guides d’achat et tests de produits sont écartés. Il se coupe dans Paramètres → Filtre anti-pub ; ce qu’il écarte reste consultable en bas de « Tout voir ».
+- Repère sur chaque sujet : « Officiel », « 5 médias » ou « Une seule source ».
+- Cinq thèmes : Politique, Justice et faits divers, Environnement, Argent et Bourse, Crypto. Les articles déjà reçus y sont rangés aussitôt.
+- Cinq sources : BFM Bourse, Le Monde Argent, AMF, Cryptoast, Coin Academy.
+- 7 tests automatiques de plus, 72 au total.
+
+### Modifié
+- Thème d’un article : la rubrique du média, puis les mots du titre et du résumé si elle est trop vague. Un sujet clairement étranger classé en France passe dans Monde.
+- Un nouveau thème se place après celui dont il est issu, et reste masqué si celui-ci l’était.
+- Briefing : un seul sujet de justice et un seul de crypto, sauf s’il est repris par 4 médias ; aucune publicité ; pas de sujet crypto cité par la seule presse crypto.
+
+### Corrigé
+- Sur téléphone, un titre contenant une très longue suite de caractères n’élargit plus la page.
+
 ## [0.6.3] - 29/12/2026
 
 ### Ajouté
