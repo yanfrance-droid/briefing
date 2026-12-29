@@ -2,6 +2,15 @@
 
 ## [Non publié]
 
+## [0.3.1] - 29/12/2026
+
+### Ajouté
+- Numéro de version dans Paramètres et à la fin de `install.sh` et `update.sh`.
+
+## [0.3.0] - 29/12/2026
+
+Étapes 0 à 3.
+
 ### Ajouté
 - Étape 3 : « Mon briefing », écran d’accueil avec 10 sujets au maximum, équilibrés entre affaires et thèmes, puis « Tu es à jour ».
 - Heure de préparation en semaine et le week-end ; une info importante arrivée ensuite s’ajoute, signalée « Nouveau ».
@@ -16,7 +25,7 @@
 - Étape 1 : collecte de 20 flux, base SQLite, nettoyage des textes, regroupement des doublons, état des sources, conservation de 90 jours.
 - Page de contrôle provisoire, accessible depuis le PC seulement.
 - Installation Docker dans `/opt/briefing` : `install.sh`, `update.sh`, choix d’un port libre, sauvegarde avant mise à jour, retour arrière, nettoyage limité à Briefing.
-- 34 tests automatiques et commande `npm run verifier`.
+- 35 tests automatiques et commande `npm run verifier`.
 
 ### Modifié
 - Interface prévue aussi pour le PC.

@@ -55,7 +55,7 @@ main() {
   avant="$(git rev-parse HEAD)"
   apres="$(git rev-parse '@{upstream}')"
   if [ "$avant" = "$apres" ] && ! $forcer; then
-    echo "✅ Briefing est déjà à jour."
+    echo "✅ Briefing est déjà à jour (version $(version))."
     return
   fi
 
@@ -69,7 +69,7 @@ main() {
   docker compose build --pull || revenir "$avant"
   docker compose up -d --wait --wait-timeout 120 || revenir "$avant"
   nettoyer
-  echo "✅ Briefing est à jour."
+  echo "✅ Briefing est à jour (version $(version))."
 }
 
 # Tout est lu avant l'exécution : Git peut remplacer ce fichier sans risque.

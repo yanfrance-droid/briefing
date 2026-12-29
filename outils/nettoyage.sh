@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Libère l'espace disque après install.sh ou update.sh.
+# Fonctions communes : libère l'espace disque après install.sh ou update.sh.
 # Ne supprime que ce que Briefing a créé : jamais de « docker system prune », qui toucherait les autres applications.
 
 liste_cache() {
@@ -25,3 +25,6 @@ nettoyer() {
   done
   echo "  Espace libre : $(df -h "$PWD" | awk 'NR == 2 { print $4 }')"
 }
+
+# Version installée, lue dans package.json.
+version() { sed -n 's/^  "version": "\(.*\)",$/\1/p' package.json; }

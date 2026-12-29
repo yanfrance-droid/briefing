@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { request } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { after, test } from 'node:test';
@@ -144,6 +145,12 @@ test('les demandes venues d’un autre site sont refusées', async () => {
   assert.equal(code, 403);
   assert.ok(hoteAccepte('192.168.0.59:8787') && hoteAccepte('serveur') && hoteAccepte('localhost:8787') && !hoteAccepte('192.168.0.59.pirate.com'));
   assert.equal((await fetch(`http://127.0.0.1:${port}/..%2fpackage.json`)).status, 404);
+});
+
+test('la version affichée est celle du changelog', async () => {
+  const { version } = (await api<{ version: string }>('GET', 'version')).contenu;
+  const changelog = readFileSync(new URL('../../CHANGELOG.md', import.meta.url), 'utf8');
+  assert.equal(/^## \[(\d+\.\d+\.\d+)\]/m.exec(changelog)?.[1], version);
 });
 
 test('rubriques et mots-clés', () => {

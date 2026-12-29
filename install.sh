@@ -97,7 +97,7 @@ main() {
     erreur "Briefing n'a pas démarré. Voir les messages ci-dessus."
   fi
   nettoyer
-  echo "✅ Briefing est installé dans $DOSSIER : http://$(hostname -I | awk '{ print $1 }'):$port"
+  echo "✅ Briefing $(version) est installé dans $DOSSIER : http://$(hostname -I | awk '{ print $1 }'):$port"
 }
 
 main "$@"

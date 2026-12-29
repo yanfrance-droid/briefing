@@ -119,6 +119,7 @@ input:not([type="checkbox"]), select { width: 100%; min-width: 0; min-height: 3r
 .lecture blockquote { padding-left: 1rem; border-left: 1px solid var(--discret) }
 .puce-texte { display: list-item; margin-left: 1.2rem !important; list-style: disc }
 .carte[data-lu="true"] > :not(.actions) { opacity: .6 }
+.version { padding: 1.25rem 1rem }
 .fin { padding: 2rem 1rem 1.5rem }
 .un-an { background: var(--surface); border-radius: 1rem; padding: 1.1rem 1rem .5rem; margin-bottom: 1rem }
 .un-an h2 { font-size: 1.25rem }

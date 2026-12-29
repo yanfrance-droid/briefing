@@ -172,6 +172,8 @@ export function Parametres({ reglages, setReglages, signaler }: Props) {
   courant.current = reglages;
   const chargerSources = () => void lire<SourceVue[]>('sources').then(setSources, signaler);
   useEffect(chargerSources, []);
+  const [version, setVersion] = useState('');
+  useEffect(() => { lire<{ version: string }>('version').then((r) => setVersion(r.version), () => {}); }, []);
 
   const modifier = async (m: Partial<Reglages>) => {
     const avant = courant.current;
@@ -238,5 +240,6 @@ export function Parametres({ reglages, setReglages, signaler }: Props) {
       <p><b>Android :</b> dans Chrome, touchez ⋮, puis « Ajouter à l’écran d’accueil ».</p>
       <p><b>PC :</b> au clavier, J et K pour circuler, Entrée pour ouvrir, L pour lu, F pour favori, Échap pour fermer.</p>
     </Rubrique>
+    {version && <p className="etat version">Briefing, version {version}</p>}
   </div>;
 }

@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 if (existsSync('.env')) process.loadEnvFile('.env');
 
@@ -12,6 +12,8 @@ export const HEURE = 60 * MINUTE;
 export const JOUR = 24 * HEURE;
 
 export const config = {
+  /** Seul endroit où la version est écrite : package.json. */
+  version: (JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { version: string }).version,
   port,
   hote: process.env.BRIEFING_HOTE ?? '127.0.0.1',
   base: process.env.BRIEFING_BASE ?? 'donnees/briefing.db',

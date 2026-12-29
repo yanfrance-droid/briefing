@@ -48,3 +48,4 @@ Les décisions du 29/12/2026 viennent de `PLAN.md`, version 6 ; c’est la date 
 | 29/12/2026 | Briefing : 2 sujets par grande affaire, 30 % par thème | Un gros événement ne doit pas tout occuper ; seuils réglés sur les sujets du jour |
 | 29/12/2026 | Ajout « Nouveau » à partir de 4 médias, 3 par jour | N’interrompre que pour l’important |
 | 29/12/2026 | `@mozilla/readability` et `linkedom` | Extraire le texte des articles |
+| 29/12/2026 | Version `0.étape.correction`, écrite dans `package.json` seulement ; 1.0.0 quand toutes les étapes seront faites | Savoir quelle version tourne sur la machine |
