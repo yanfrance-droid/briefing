@@ -2,6 +2,12 @@
 
 ## [Non publié]
 
+### Ajouté
+- Documentation : README et mode d’emploi, avec des images aux données inventées (`npm run captures`).
+
+### Modifié
+- CLAUDE.md, PLAN.md et docs/ remis en accord avec la version 0.7.0.
+
 ## [0.7.0] - 29/12/2026
 
 ### Ajouté

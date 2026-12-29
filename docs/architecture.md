@@ -1,6 +1,6 @@
 # Architecture
 
-État : collecte (étape 1), application (étape 2), briefing (étape 3) et alertes (étape 4) développés.
+État : version 0.7.0, étapes 1 à 6 développées. L’IA (étape 7) ne l’est pas.
 
 ## Vue d’ensemble
 ```
@@ -37,7 +37,7 @@ Pas de mode hors ligne : il exigerait le HTTPS.
 - À distance : par le Tailscale déjà en place, sans modifier sa configuration ; il doit être actif sur le téléphone
 - Pas d’adresse `.ts.net`, pas de Funnel, aucun port ouvert sur Internet
 
-Le plan ne prévoit pas de connexion par mot de passe : toute personne ayant accès au réseau local ou au Tailscale peut ouvrir l’application.
+Il n’y a pas de connexion par mot de passe : toute personne ayant accès au réseau local ou au Tailscale peut ouvrir l’application.
 
 ## Conteneur
 - Image `node:24-alpine`, utilisateur sans droits d’administration, système de fichiers en lecture seule
@@ -108,6 +108,13 @@ Dates en millisecondes UTC.
 | `page.ts` | Page de contrôle, sur `/controle` |
 | `collecte-unique.ts`, `verifier.ts` | Commandes de contrôle |
 
+## Outils (`outils/`)
+| Fichier | Rôle |
+|---|---|
+| `demo.ts` | Données inventées |
+| `captures.ts` | Images de `docs/images/`, sans toucher aux vraies données |
+| `nettoyage.sh` | Nettoyage après une installation ou une mise à jour |
+
 ## Interface (`interface/src/`)
 | Fichier | Rôle |
 |---|---|
@@ -122,6 +129,10 @@ Dates en millisecondes UTC.
 | `Detail.tsx` | Articles d’un sujet |
 | `Lire.tsx` | Texte d’un article |
 | `Parametres.tsx` | Paramètres |
+| `Champs.tsx` | Interrupteurs, choix et blocs des paramètres |
+| `Donnees.tsx` | Sauvegardes, export et import |
+| `icones.tsx` | Icônes |
+| `api.ts`, `main.tsx` | Appels au serveur et noms des thèmes ; démarrage |
 | `style.css` | Couleurs claires et sombres, trois présentations |
 
 - **Téléphone** : une colonne, commandes en bas.

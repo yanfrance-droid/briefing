@@ -1,6 +1,8 @@
 # Cahier des charges
 
-Source : `PLAN.md`, version 6 du 29/12/2026. Ce document dit **ce que fait** l’application ; `architecture.md` dit comment.
+Source : `PLAN.md`, version 6 du 29/12/2026. Ce document dit **ce que fait** l’application ; `architecture.md` dit comment, et `mode-d-emploi.md` comment s’en servir.
+
+État au 29/12/2026, version 0.7.0 : étapes 0 à 6 développées. Ce qui ne l’est pas est signalé.
 
 ## Objectif
 Être informé en 5 minutes au lieu d’une heure, avec l’info urgente rapidement.
@@ -31,6 +33,9 @@ Un article payant n’affiche que son titre et son chapô.
 | Doublons | Un même événement n’apparaît qu’une fois | 1 |
 | Thèmes | Activables ou masquables | 2 |
 | Tri | Par importance, date ou intérêts | 2 |
+| L’essentiel | Sujets repris par 2 médias, officiels, locaux ou choisis par un mot favori ; le reste dans « Tout voir » | 0.7.0 |
+| Filtre anti-pub | Publicités écartées, consultables ; se coupe | 0.7.0 |
+| Repère de confiance | « Officiel », nombre de médias ou « Une seule source » | 0.7.0 |
 | Dates | Aujourd’hui, hier, 7 jours, plage au choix | 2 |
 | Affinage | 👍 / 👎, mots-clés favoris ou exclus | 2 |
 
@@ -43,7 +48,7 @@ Un article payant n’affiche que son titre et son chapô.
 - **Favoris** (étape 2) : conservés sans limite, même une fois lus, avec leur propre copie du contenu affiché
 
 ### Paramètres
-Accès par une roue dentée. Réglages enregistrés sur le serveur, donc communs aux appareils. Aucune clé ni aucun mot de passe n’y est affiché ou saisi.
+Accès par le dernier onglet. Réglages enregistrés sur le serveur, donc communs aux appareils. Aucune clé ni aucun mot de passe n’y est affiché ou saisi.
 
 | Rubrique | Réglages | Par défaut |
 |---|---|---|
@@ -54,11 +59,11 @@ Accès par une roue dentée. Réglages enregistrés sur le serveur, donc communs
 | Sources | Ajouter, tester, mettre en pause, priorité, pannes | Liste de départ |
 | Mots-clés | Favoris et exclus | Vide |
 | Lecture | Taille du texte, mode sombre, passage automatique en « lu » à l’ouverture | Automatique désactivé |
-| IA | Moteur, dépense du mois, plafond | Aucun moteur |
+| IA (non développé, étape 7) | Moteur, dépense du mois, plafond | Aucun moteur |
 | Conservation | Durée de conservation des articles | 90 jours |
 | Sauvegarde | Fréquence, heure, nombre gardé, restauration, vérification, téléchargement, export et import | Chaque jour à 3 h 30, 7 gardées |
 | Journal | État général, historique, filtres, téléchargement | Sans réglage |
-| Avancé | Fréquence de collecte, règle d’urgence | Voir « Règles de fonctionnement » |
+| Alertes | Météo, crues, grosses actualités, mots graves, alerte de test | Toutes actives |
 
 **Lieu**
 - Recherche par nom ou code postal ; le département est rempli automatiquement
@@ -71,10 +76,10 @@ Accès par une roue dentée. Réglages enregistrés sur le serveur, donc communs
 
 ## Règles de fonctionnement
 - **Briefing** : prêt à l’heure choisie, complété à l’ouverture si une info importante est arrivée entre-temps
-- **Collecte** : toutes les 2 à 5 minutes pour les sources prioritaires, 15 à 30 minutes pour les autres
+- **Collecte** : toutes les 5 minutes pour les sources prioritaires, 30 minutes pour les autres
 - **Urgence** : alerte officielle, ou même événement publié par au moins 3 sources fiables en 30 minutes, avec un mot grave dans les titres (liste réglable). Des médias qui reprennent la même dépêche comptent pour une seule source.
 - **Conservation** : articles et « Déjà lus » 90 jours ; favoris et briefings quotidiens sans limite
-- **Sources** : après deux semaines, l’application propose de mettre en pause celles jamais lues ou souvent notées 👎. Rien n’est retiré sans validation.
+- **Sources** (non développé) : après deux semaines, l’application propose de mettre en pause celles jamais lues ou souvent notées 👎. Rien n’est retiré sans validation.
 
 ### Sans IA
 | Besoin | Méthode |
@@ -113,7 +118,7 @@ Comptes multiples, X (payant), contournement des paywalls, IA locale.
 | 7 | Facultatif : comparaison des moteurs IA sur 20 articles | Choix noté dans `decisions.md` |
 
 ## Points à préciser
-Aucun ne bloque l’étape 1.
+Aucun n’est bloquant.
 
 | Point | Avant l’étape |
 |---|---|

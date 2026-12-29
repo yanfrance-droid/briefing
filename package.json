@@ -11,6 +11,7 @@
     "collecte": "node serveur/src/collecte-unique.ts",
     "verifier": "node serveur/src/verifier.ts",
     "test": "node --test \"serveur/tests/*.test.ts\"",
+    "captures": "node outils/captures.ts",
     "types": "tsc && tsc -p interface",
     "build": "vite build",
     "dev": "vite"

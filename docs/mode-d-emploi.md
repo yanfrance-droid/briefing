@@ -1,0 +1,142 @@
+# Mode d’emploi
+
+Pour la version 0.7.0. Tous les gestes ont aussi un bouton. Les images montrent des données inventées.
+
+## Commencer
+1. Ouvrir l’adresse de Briefing dans le navigateur. Hors de la maison, activer Tailscale sur le téléphone.
+2. L’ajouter à l’écran d’accueil :
+   - **iPhone, iPad** : dans Safari, Partager, puis « Sur l’écran d’accueil » ;
+   - **Android** : dans Chrome, ⋮, puis « Ajouter à l’écran d’accueil ».
+3. Dans Paramètres → Ma ville, choisir sa ville, puis toucher « Ajouter » à côté des sources locales proposées. Sans ville, il n’y a ni actualité locale ni vigilance météo.
+
+Les réglages, les favoris et les sujets lus sont les mêmes sur tous les appareils. Seuls la vue, le thème affiché, la période et le tri d’Actualités sont propres à chacun.
+
+## Les cinq onglets
+| Onglet | Contenu |
+|---|---|
+| Briefing | Les sujets du jour, 10 au plus, prêts à 5 h |
+| Actualités | Tous les sujets reçus, à trier et à filtrer |
+| Favoris | Ce que vous gardez, sans limite de durée |
+| Déjà lus | Ce que vous avez marqué comme lu |
+| Paramètres | Les réglages, les sauvegardes et le journal |
+
+## Le briefing
+<img src="images/telephone-briefing.png" alt="Écran du briefing" width="260">
+
+- « Tu es à jour » marque la fin : il n’y a rien d’autre à lire.
+- Une info importante arrivée après la préparation s’ajoute avec la mention « Nouveau », 3 par jour au plus.
+- « Pourquoi » explique la présence de chaque sujet.
+- « Il y a un an » rappelle des faits du même jour.
+- En bas, un bouton ouvre le briefing de la veille.
+
+## Les actualités
+<img src="images/telephone-actualites.png" alt="Actualités, vue L’essentiel" width="260">
+
+**L’essentiel**, affiché par défaut, garde :
+- les sujets repris par au moins 2 médias ;
+- les organismes officiels (Météo-France, ANSM, HAS, Santé publique France, Insee, ANSSI, AMF) ;
+- l’actualité locale ;
+- les sujets contenant un de vos mots favoris.
+
+**Tout voir** montre le reste. Tout en bas, « publicités écartées » ouvre ce que le filtre a retiré, avec la raison.
+
+Les boutons de thème n’affichent qu’un thème à la fois. Le bouton filtre, à leur gauche, règle la période et le tri ; sur PC, ces choix sont au-dessus de la liste.
+
+| Tri | Ordre |
+|---|---|
+| Importance | Les sujets les plus repris et les plus récents d’abord |
+| Plus récents | Par heure |
+| Mes intérêts | L’importance, ajustée par vos 👍, vos 👎 et vos mots favoris |
+
+Ce que le filtre anti-pub a écarté :
+
+<img src="images/telephone-anti-pub.png" alt="Publicités écartées, avec la raison" width="260">
+
+### Le repère de confiance
+| Repère | Signification |
+|---|---|
+| Officiel | Un organisme public est à l’origine de l’information |
+| 5 médias | Cinq médias différents en parlent |
+| Une seule source | Un seul média en parle : à lire avec plus de prudence |
+
+Ce repère mesure la reprise d’une information, pas sa véracité. Briefing ne vérifie pas les faits.
+
+## Agir sur un sujet
+<img src="images/telephone-sujet.png" alt="Détail d’un sujet" width="260">
+
+| Action | Au doigt | Bouton | Clavier |
+|---|---|---|---|
+| Ouvrir | Toucher le titre | Titre | Entrée |
+| Marquer comme lu | Glisser vers la droite | Lu | L |
+| Mettre en favori | Glisser vers la gauche | ★ | F |
+| Plus ou moins de sujets semblables | — | 👍 👎 | — |
+| Passer au sujet suivant ou précédent | — | — | J, K |
+| Fermer | Retour du téléphone | Retour | Échap |
+
+- Après un « Lu » ou un favori, « Annuler » reste affiché quelques secondes.
+- « Lire ici » affiche le texte de l’article dans l’application. Certains sites le refusent ou sont payants : il reste le résumé et « Ouvrir sur le site ».
+- Un sujet lu revient avec la mention « Mis à jour » quand 2 nouveaux médias en parlent.
+
+## Les alertes
+<img src="images/telephone-alerte.png" alt="Bandeau de vigilance orange" width="260">
+
+Un bandeau orange ou rouge apparaît en haut de l’écran pour :
+- une vigilance météo ou une crue dans vos départements ;
+- une « Info urgente » : un sujet grave publié par 3 médias fiables en 30 minutes.
+
+Une vigilance jaune n’est qu’une ligne dans l’onglet Briefing. La croix masque une alerte.
+
+**À savoir** : le bandeau n’est visible que dans l’application, sans notification sur le téléphone. Une « Info urgente » ne s’affiche pas si son thème est masqué, si elle contient un mot exclu ou si le sujet est déjà lu ; les vigilances météo et crues ne dépendent pas des thèmes. En cas de danger, suivre les consignes officielles et FR-Alert.
+
+## Les paramètres
+<img src="images/telephone-parametres.png" alt="Liste des paramètres" width="260">
+
+Chaque changement est enregistré aussitôt.
+
+| Page | À quoi elle sert |
+|---|---|
+| Thèmes | Afficher, masquer et ordonner les 15 thèmes |
+| Mots-clés | Mots favoris : toujours dans L’essentiel, et plus haut dans « Mes intérêts ». Mots exclus : ces sujets disparaissent |
+| Filtre anti-pub | Le couper ou le remettre |
+| Sources | Ajouter, mettre en pause, rendre prioritaire, changer de thème |
+| Ma ville | Une ou plusieurs villes, et leurs sources locales |
+| Briefing | Nombre de sujets, heures, « Il y a un an » |
+| Alertes | Météo, crues, grosses actualités, mots graves, alerte de test |
+| Apparence et lecture | Taille du texte, clair ou sombre, marquer comme lu à l’ouverture |
+| Sauvegarde | Sauvegarder, restaurer, exporter, importer |
+| Conservation | Durée de garde des articles, 90 jours par défaut |
+| Journal | État général et historique des problèmes |
+| Installer sur l’appareil | Rappel de la marche à suivre, et raccourcis du clavier |
+
+Sur PC, la liste et la page choisie sont côte à côte :
+
+<img src="images/pc-parametres.png" alt="Paramètres sur PC, page Thèmes" width="720">
+
+Avant de masquer « Justice et faits divers » ou « Politique », savoir que les grandes affaires de ce thème disparaissent aussi.
+
+### Ajouter une source
+Dans Paramètres → Sources, coller l’adresse d’un flux RSS, d’une page Bluesky ou d’une page Mastodon, puis « Tester l’adresse ». X, Facebook et Instagram ne sont pas acceptés. Une source ajoutée ne déclenche jamais d’info urgente.
+
+### Sauvegarder et restaurer
+- Une copie est faite chaque nuit à 3 h 30 et contrôlée ; les 7 dernières sont gardées.
+- Pour revenir en arrière : Paramètres → Sauvegarde, toucher une sauvegarde, puis « Restaurer ». Une fenêtre dit si cela a réussi, et permet d’annuler.
+- Ces copies sont sur la même machine. De temps en temps, toucher « Exporter » et garder le fichier ailleurs. Il contient réglages, sources, favoris et avis, pas les articles.
+
+## Que faire si…
+| Problème | Solution |
+|---|---|
+| L’application ne s’ouvre pas dehors | Vérifier que Tailscale est actif sur le téléphone |
+| Elle ne s’ouvre pas à la maison | Vérifier que la machine est allumée, puis voir [exploitation.md](exploitation.md) |
+| Un repère rouge est sur Paramètres | Ouvrir Paramètres → Journal : le problème y est décrit |
+| Une source est en panne | Attendre ; si cela dure, la mettre en pause |
+| Trop peu de sujets | Passer sur « Tout voir » ou allonger la période |
+| Un thème manque | Paramètres → Thèmes : il est peut-être masqué |
+| Un article utile est pris pour une publicité | Couper le filtre anti-pub |
+| Un sujet est mal rangé | Le noter pour améliorer les règles ; aucun réglage ne le déplace |
+
+## Mettre à jour
+Sur la machine où Briefing est installé :
+```
+sudo /opt/briefing/update.sh
+```
+Les données sont sauvegardées avant. La version installée est affichée en bas de Paramètres.

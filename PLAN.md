@@ -2,6 +2,8 @@
 
 Nom : **Briefing**. Version du plan : 6, du 29/12/2026.
 
+> Plan d’origine, gardé comme référence. L’application a évolué depuis : son état exact est dans `docs/`. L’avancement est à jour aux sections 8 et 10.
+
 ## 1. Objectif
 Être informé en 5 minutes au lieu d’une heure, avec l’info urgente rapidement.
 
@@ -188,6 +190,17 @@ Technique : Vite, React, TypeScript, Node, SQLite, Docker Compose.
 | 6 | Sauvegarde automatique, export, restauration | Restauration testée |
 | 7 | Facultatif : comparaison des moteurs IA sur 20 articles | Choix noté dans decisions.md |
 
+### Avancement au 29/12/2026
+| Étape | État | Version |
+|---|---|---|
+| 0 à 4 | Terminées | — |
+| 5 | Terminée ; aucun compte Mastodon au départ | 0.5.0 |
+| 6 | Terminée ; restauration aussi depuis l’application, journal | 0.6.0 à 0.6.3 |
+| Hors plan : L’essentiel, filtre anti-pub, repères de confiance, 15 thèmes | Terminé | 0.7.0 |
+| 7 | Facultative, non commencée | — |
+
+Pas encore fait : proposer de mettre en pause les sources jamais lues, et toute la version 2.
+
 ## 9. Décisions prises
 - [x] Nom : Briefing
 - [x] Passage en « lu » manuel, automatique en option
@@ -202,11 +215,12 @@ Technique : Vite, React, TypeScript, Node, SQLite, Docker Compose.
 - [x] Pas d’IA locale ; aucun moteur IA par défaut, donc 0 €
 
 ## 10. À vérifier ou à décider
-- [ ] Vérification des flux des médias (étape 1)
-- [ ] Un port libre sur la machine Docker (étape 2)
-- [ ] Source française pour « Il y a un an » et ses conditions de réutilisation (étape 3)
-- [ ] Conditions d’accès aux données de vigilance Météo-France (étape 4)
-- [ ] Comptes Bluesky et Mastodon (étape 5)
+- [x] Vérification des flux des médias : Challenges remplace Les Échos
+- [x] Un port libre sur la machine Docker : 8787
+- [x] Source française pour « Il y a un an » : archives de franceinfo
+- [ ] Conditions générales de franceinfo : non relues
+- [x] Vigilance Météo-France : par MeteoAlarm, usage personnel seulement
+- [x] Comptes Bluesky et Mastodon : 8 comptes Bluesky
 
 ## 11. Premier message à donner à Claude Code
 > Lis PLAN.md. Pose-moi tes questions s’il reste un point bloquant, puis crée uniquement CLAUDE.md, CHANGELOG.md et le dossier docs/. Ne code rien avant ma validation.

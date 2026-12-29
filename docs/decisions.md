@@ -79,4 +79,6 @@ Les décisions du 29/12/2026 viennent de `PLAN.md`, version 6 ; c’est la date 
 | 29/12/2026 | Cinq nouveaux thèmes, placés après celui dont ils sont issus | Garde l’ordre et les masquages choisis |
 | 29/12/2026 | Thème par la rubrique puis par les mots ; dans le doute, rien ne bouge | Un sujet mal rangé gêne plus qu’un sujet resté dans France |
 | 29/12/2026 | Un repère « Une seule source », sans note de fiabilité | L’application ne vérifie pas les faits |
+| 29/12/2026 | README et mode d’emploi séparés de la documentation technique | Demande de l’utilisateur ; un document pour s’en servir, un autre pour s’y retrouver |
+| 29/12/2026 | Images de la documentation faites par un outil, avec des données inventées | Dépôt public ; refaites à l’identique à chaque version |
 | 29/12/2026 | Titres réels de la mesure gardés hors du dépôt | Dépôt public ; les tests utilisent des titres inventés |
