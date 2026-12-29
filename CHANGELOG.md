@@ -2,6 +2,14 @@
 
 ## [Non publié]
 
+## [0.4.1] - 29/12/2026
+
+### Corrigé
+- Écran vide au retour sur l’onglet Briefing depuis un autre onglet.
+
+### Ajouté
+- Écran de secours avec un bouton « Recharger » si l’affichage échoue.
+
 ## [0.4.0] - 29/12/2026
 
 ### Ajouté

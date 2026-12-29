@@ -72,7 +72,9 @@ export function App() {
   const [onglet, setOnglet] = useState<Onglet>('briefing');
   const [reglages, setReglages] = useState<Reglages | null>(null);
   const [choix, modifierChoix] = useChoix();
-  const [liste, setListe] = useState<Liste | null>(null);
+  const [recue, setListe] = useState<Liste & { pour: Onglet } | null>(null);
+  // Une liste n'est montrée que dans l'onglet qui l'a demandée : les données diffèrent d'un onglet à l'autre.
+  const liste = recue?.pour === onglet ? recue : null;
   const [briefing, setBriefing] = useState<Briefing | null>(null);
   const [alertes, setAlertes] = useState<Alertes | null>(null);
   const [jour, setJour] = useState<string | null>(null);
@@ -112,10 +114,10 @@ export function App() {
       if (depuis) {
         setListe((l) => {
           const connus = new Set(l?.evenements.map(cle));
-          return { total: recue.total, evenements: [...(l?.evenements ?? []), ...recue.evenements.filter((e) => !connus.has(cle(e)))] };
+          return { pour: onglet, total: recue.total, evenements: [...(l?.evenements ?? []), ...recue.evenements.filter((e) => !connus.has(cle(e)))] };
         });
       } else {
-        setListe(recue);
+        setListe({ ...recue, pour: onglet });
         setModifs({});
         chargeLe.current = Date.now();
       }

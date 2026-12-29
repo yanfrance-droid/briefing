@@ -106,6 +106,7 @@ Dates en millisecondes UTC.
 |---|---|
 | `App.tsx` | Navigation, listes, filtres, actions |
 | `Carte.tsx` | Carte d’un sujet, gestes et boutons |
+| `Secours.tsx` | Message et bouton « Recharger » si l’affichage échoue |
 | `Bandeau.tsx` | Alertes en haut des écrans |
 | `Briefing.tsx` | Écran du briefing |
 | `Detail.tsx` | Articles d’un sujet |
