@@ -8,10 +8,11 @@ import { local } from './calendrier.ts';
 import { config } from './config.ts';
 import { apercu, exporter, importer } from './echange.ts';
 import { ajouterFavori, chercher, detail, donnerAvis, lister, listerFavoris, marquerLus, retirerFavori, type Filtres } from './evenements.ts';
+import { journalTexte, noter, raison } from './journal.ts';
 import { lireArticle } from './lecture.ts';
 import { chercherCommunes } from './lieux.ts';
 import { Invalide, lireReglages, modifierReglages } from './reglages.ts';
-import { chemin, copier, etatDonnees, restaurer, sauvegarder, supprimer } from './sauvegarde.ts';
+import { chemin, copier, etatDonnees, restaurer, sauvegarder, supprimer, verifier } from './sauvegarde.ts';
 import { ajouterLocale, creerSource, essayerFlux, listerLocales, listerSources, modifierSource, supprimerSource } from './sources.ts';
 import { THEMES } from './themes.ts';
 
@@ -35,15 +36,6 @@ function lireIds(v: unknown): number[] {
 }
 
 const fait = { ok: true };
-
-function essayerCopie(action: () => void, message: string): void {
-  try {
-    action();
-  } catch (e) {
-    console.error('Sauvegarde :', (e as Error).message);
-    throw new Invalide(message);
-  }
-}
 
 const ROUTES: [string, RegExp, (a: Appel) => unknown][] = [
   ['GET', /^\/api\/version$/, () => ({ version: config.version })],
@@ -116,8 +108,8 @@ const ROUTES: [string, RegExp, (a: Appel) => unknown][] = [
   }],
   ['GET', /^\/api\/donnees$/, ({ base }) => etatDonnees(base)],
   ['POST', /^\/api\/sauvegarde$/, ({ base }) => {
-    essayerCopie(() => sauvegarder(base), 'La sauvegarde a échoué. Vérifier l’espace disque de la machine.');
-    return etatDonnees(base);
+    const detail = sauvegarder(base);
+    return { detail, etat: etatDonnees(base) };
   }],
   ['GET', /^\/api\/sauvegardes\/([\w-]+\.db)$/, async ({ nom, reponse }) => {
     const fichier = chemin(nom);
@@ -133,9 +125,18 @@ const ROUTES: [string, RegExp, (a: Appel) => unknown][] = [
     return etatDonnees(base);
   }],
   ['POST', /^\/api\/sauvegardes\/([\w-]+\.db)\/restaurer$/, ({ base, nom }) => {
-    chemin(nom);
-    essayerCopie(() => restaurer(base, nom), 'La restauration a échoué. Rien n’a été modifié.');
-    return { etat: etatDonnees(base), reglages: lireReglages(base) };
+    const detail = restaurer(base, nom);
+    return { detail, etat: etatDonnees(base), reglages: lireReglages(base) };
+  }],
+  ['POST', /^\/api\/sauvegardes\/([\w-]+\.db)\/verifier$/, ({ base, nom }) => {
+    const controle = verifier(nom);
+    return { controle, etat: etatDonnees(base) };
+  }],
+  ['GET', /^\/api\/journal$/, ({ reponse }) => {
+    reponse.writeHead(200, {
+      'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store',
+      'Content-Disposition': `attachment; filename="briefing-journal-${local(Date.now()).jour}.txt"`,
+    }).end(`\uFEFF${journalTexte()}`);
   }],
   ['GET', /^\/api\/export$/, ({ base, reponse }) => {
     reponse.setHeader('Content-Disposition', `attachment; filename="briefing-export-${local(Date.now()).jour}.json"`);
@@ -143,9 +144,18 @@ const ROUTES: [string, RegExp, (a: Appel) => unknown][] = [
   }],
   ['POST', /^\/api\/import\/essai$/, ({ base, corps }) => apercu(base, corps)],
   ['POST', /^\/api\/import$/, async ({ base, corps }) => {
-    apercu(base, corps);
-    essayerCopie(() => copier(base, 'avant-import.db'), 'La sauvegarde préalable a échoué. Import annulé, rien n’a été modifié.');
-    return { ...await importer(base, corps), reglages: lireReglages(base) };
+    try {
+      const a = apercu(base, corps);
+      copier(base, 'avant-import.db');
+      const { ecartees } = await importer(base, corps);
+      const detail = `Réglages remplacés ; ajouts : ${a.sources - ecartees.length} source(s), ${a.favoris} favori(s), ${a.avis} avis${
+        ecartees.length ? ` ; sources écartées, site sans réponse : ${ecartees.join(', ')}` : ''}`;
+      noter('import', true, detail);
+      return { detail, reglages: lireReglages(base), etat: etatDonnees(base) };
+    } catch (e) {
+      noter('import', false, raison(e));
+      throw e instanceof Invalide ? e : new Invalide(`${raison(e).replace(/^./, (c) => c.toUpperCase())}.`);
+    }
   }],
 ];
 

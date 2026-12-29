@@ -99,6 +99,7 @@ Dates en millisecondes UTC.
 | `doublons.ts` | Regroupement en événements |
 | `collecte.ts` | Collecte et enregistrement |
 | `sauvegarde.ts` | Sauvegardes : planification, contrôle, liste, restauration |
+| `journal.ts` | Journal des sauvegardes et messages d’échec compréhensibles |
 | `echange.ts` | Export et import |
 | `restaurer.ts` | Remplacement de la base, appelé par `restore.sh` |
 | `etat.ts` | État d’une source |
@@ -109,6 +110,7 @@ Dates en millisecondes UTC.
 | Fichier | Rôle |
 |---|---|
 | `App.tsx` | Navigation, listes, filtres, actions |
+| `Operation.tsx` | Fenêtre : question, attente, réussite ou échec |
 | `Carte.tsx` | Carte d’un sujet, gestes et boutons |
 | `Secours.tsx` | Message et bouton « Recharger » si l’affichage échoue |
 | `Bandeau.tsx` | Alertes en haut des écrans |
@@ -177,6 +179,9 @@ Limite connue : deux articles sur le même fait, mais écrits avec des mots trè
 - Copie complète par `VACUUM INTO`, sans arrêt, contrôlée avant d’être gardée. En cas d’échec : avertissement dans Paramètres et nouvel essai une heure plus tard.
 - Les copies sont sur le disque de la machine, hors du volume Docker.
 - Restauration dans l’application : la sauvegarde est copiée, mise au format actuel, puis chaque table est remplacée dans une seule transaction. L’état actuel est copié avant. Une collecte commencée avant la restauration n’écrit rien après.
+- Contrôle d’une sauvegarde : `integrity_check`, tables présentes, puis même nombre de lignes que la base. Résultat gardé dans `controles.json` ; un fichier modifié depuis est recontrôlé, un par minute.
+- Contrôle d’une restauration : chaque table est comparée à la sauvegarde avant de valider la transaction ; un écart annule tout.
+- `journal.log`, à côté des sauvegardes et non dans la base, pour survivre à une restauration. Une ligne : date, action, `ok` ou `echec`, détail, séparés par des tabulations. Environ 1 000 lignes gardées. Un journal impossible à écrire ne bloque jamais l’opération.
 - L’export contient réglages, sources, favoris et avis ; ni les articles, ni les déjà lus, ni les briefings passés.
 - À l’import, chaque champ est vérifié et une copie `avant-import.db` est faite. Les réglages sont remplacés ; le reste est ajouté sans doublon. Une source importée n’est jamais fiable et ne peut pas viser le réseau local.
 

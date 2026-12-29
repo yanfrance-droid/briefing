@@ -39,6 +39,7 @@ revenir() {
   docker compose stop briefing || true
   outil revenir || erreur "L'état précédent n'a pas pu être remis. Il est intact dans le volume, dossier avant-restauration."
   demarrer || erreur "Briefing ne redémarre pas. Voir : sudo docker logs briefing"
+  noter restauration echec "$CHOIX, par restore.sh : état précédent remis"
   erreur "Restauration annulée, Briefing fonctionne comme avant."
 }
 
@@ -47,13 +48,15 @@ main() {
   [ "$(id -u)" -eq 0 ] || erreur "À lancer en administrateur : sudo $DOSSIER/restore.sh"
   cd "$DOSSIER" 2>/dev/null || erreur "$DOSSIER est absent. Lancer d'abord install.sh."
   [ -f .env ] || erreur "Le fichier .env est absent. Lancer d'abord install.sh."
+  # shellcheck source=outils/nettoyage.sh
+  source outils/nettoyage.sh
   [ -d sauvegardes ] || erreur "Aucune sauvegarde dans $DOSSIER/sauvegardes."
 
   CHOIX="${1:-}"
   if [ -n "$CHOIX" ]; then CHOIX="$(basename "$CHOIX")"; else choisir; fi
   [ -f "sauvegardes/$CHOIX" ] || erreur "Sauvegarde introuvable : $CHOIX"
   echo "→ Vérification de $CHOIX"
-  outil verifier "$CHOIX" || erreur "Cette sauvegarde est inutilisable. Rien n'a été modifié."
+  outil verifier "$CHOIX" || { noter restauration echec "$CHOIX est inutilisable, rien n'a été modifié"; erreur "Cette sauvegarde est inutilisable. Rien n'a été modifié."; }
 
   echo "Briefing va revenir à l'état du $(date -r "sauvegardes/$CHOIX" '+%d/%m/%Y à %H:%M'). Ce qui a changé depuis sera retiré."
   read -r -p "Continuer ? [o/N] " reponse || true
@@ -79,7 +82,8 @@ main() {
   else
     outil garder || true
   fi
-  echo "✅ Briefing est restauré."
+  noter restauration ok "$CHOIX, par restore.sh"
+  echo "✅ Briefing est restauré et contrôlé."
 }
 
 main "$@"

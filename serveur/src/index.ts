@@ -6,7 +6,7 @@ import { collecterEcheances } from './collecte.ts';
 import { config, HEURE, JOUR, MINUTE } from './config.ts';
 import { preparerPasse } from './passe.ts';
 import { lireReglages } from './reglages.ts';
-import { sauvegarderSiBesoin } from './sauvegarde.ts';
+import { sauvegarderSiBesoin, verifierSuivante } from './sauvegarde.ts';
 import { creerServeur } from './serveur.ts';
 
 const base = ouvrirBase(config.base);
@@ -42,6 +42,7 @@ function officielles() {
 function sauvegarde() {
   try {
     sauvegarderSiBesoin(base);
+    verifierSuivante();
   } catch (e) {
     console.error('Sauvegarde :', (e as Error).message);
   }

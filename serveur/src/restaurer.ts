@@ -29,7 +29,7 @@ function revenir(): void {
 }
 
 const ACTIONS: Record<string, () => void> = {
-  verifier: () => verifierBase(fichier()),
+  verifier: () => console.log(`Contenu : ${verifierBase(fichier())}`),
   copier: () => {
     fichier();
     const actuelle = new DatabaseSync(base);
@@ -48,7 +48,7 @@ const ACTIONS: Record<string, () => void> = {
     for (const f of FICHIERS) if (existsSync(base + f)) renameSync(base + f, join(attente, basename(base) + f));
     try {
       copyFileSync(source, base);
-      verifierBase(base);
+      console.log(`Restauré et contrôlé : ${verifierBase(base)}`);
     } catch (e) {
       revenir();
       throw e;

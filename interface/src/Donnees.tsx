@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { api, lire, type ApercuImport, type EtatDonnees, type Origine, type Reglages, type SauvegardeVue } from './api.ts';
+import { api, lire, quand, type ApercuImport, type Controle, type EtatDonnees, type LigneJournal, type Origine, type Reglages, type SauvegardeVue } from './api.ts';
 import { Bascule, Bloc, Segments } from './Champs.tsx';
 import { Icone } from './icones.tsx';
+import { Operation, type Demande } from './Operation.tsx';
 
 const compte = (n: number, nom: string) => `${n} ${nom}${n > 1 ? 's' : ''}`;
 
@@ -38,80 +39,112 @@ function Planification({ reglages, modifier }: Pick<Props, 'reglages' | 'modifie
 
 function Sauvegardes({ reglages, modifier, signaler, importe }: Props) {
   const [etat, setEtat] = useState<EtatDonnees | null>(null);
-  const [enCours, setEnCours] = useState('');
   const [toutes, setToutes] = useState(false);
-  const [bilan, setBilan] = useState<{ texte: string; annuler?: string } | null>(null);
+  const [demande, setDemande] = useState<Demande | null>(null);
   const charger = () => lire<EtatDonnees>('donnees').then(setEtat, signaler);
   useEffect(() => {
     void charger();
     const minuterie = setInterval(() => document.visibilityState === 'visible' && lire<EtatDonnees>('donnees').then(setEtat, () => {}), 30_000);
     return () => clearInterval(minuterie);
   }, []);
-  const executer = async (nom: string, action: () => Promise<void>) => {
-    setEnCours(nom);
-    setBilan(null);
+  // Le journal et la liste changent aussi après un échec.
+  const envoyer = async <T extends { etat: EtatDonnees }>(methode: string, chemin: string): Promise<T> => {
     try {
-      await action();
+      const r = await api<T>(methode, chemin);
+      setEtat(r.etat);
+      return r;
     } catch (x) {
-      signaler(x);
-      await charger();
-    }
-    setEnCours('');
-  };
-  const sauvegarder = () => executer('nouvelle', async () => {
-    setEtat(await api<EtatDonnees>('POST', 'sauvegarde'));
-    setBilan({ texte: 'Sauvegarde terminée.' });
-  });
-  const restaurer = (nom: string, annulation = false) => executer(nom, async () => {
-    const r = await api<{ etat: EtatDonnees; reglages: Reglages }>('POST', `sauvegardes/${nom}/restaurer`);
-    setEtat(r.etat);
-    importe(r.reglages);
-    setBilan(annulation ? { texte: 'Restauration annulée.' }
-      : { texte: 'Restauration terminée.', annuler: r.etat.sauvegardes.find((s) => s.origine === 'restauration')?.nom });
-  });
-  const demander = (s: SauvegardeVue) => {
-    if (confirm(`Revenir à l’état du ${dateHeure(s.le)} ?\n\nCe qui a changé depuis sera remplacé. L’état actuel est copié avant, pour pouvoir annuler.`)) void restaurer(s.nom);
-  };
-  const supprimer = (s: SauvegardeVue) => {
-    if (confirm(`Supprimer définitivement la sauvegarde du ${dateHeure(s.le)} ?`)) {
-      void executer(s.nom, async () => setEtat(await api<EtatDonnees>('DELETE', `sauvegardes/${s.nom}`)));
+      void charger();
+      throw x;
     }
   };
+  type Fait = { detail: string; etat: EtatDonnees; reglages: Reglages };
+  const sauvegarder = () => setDemande({
+    titre: 'Sauvegarde', enCours: 'Sauvegarde en cours…', reussite: 'Sauvegarde réussie', echec: 'Échec de la sauvegarde',
+    action: async () => ({ detail: `Copie contrôlée : ${(await envoyer<Fait>('POST', 'sauvegarde')).detail}.` }),
+  });
+  const restauration = (nom: string, le: number, annulation = false): Demande => ({
+    titre: 'Restaurer cette sauvegarde ?', bouton: 'Restaurer',
+    ...(!annulation && { question: `Briefing reviendra à l’état du ${dateHeure(le)}. L’état actuel est copié avant, pour pouvoir annuler.` }),
+    enCours: 'Restauration en cours…', reussite: annulation ? 'Restauration annulée' : 'Restauration réussie', echec: 'Échec de la restauration',
+    action: async () => {
+      const r = await envoyer<Fait>('POST', `sauvegardes/${nom}/restaurer`).catch((x: Error) => {
+        // Sans réponse du serveur, le résultat est inconnu : ne pas affirmer que rien n'a changé.
+        throw new Error(x.message.startsWith('Serveur injoignable') ? `${x.message} Le journal dira si la restauration a eu lieu.`
+          : `${x.message} L’état d’avant est conservé.`);
+      });
+      importe(r.reglages);
+      const avant = r.etat.sauvegardes.find((s) => s.origine === 'restauration');
+      return { detail: `${r.detail}. Contenu contrôlé.`,
+        ...(!annulation && avant && { suite: { texte: 'Annuler la restauration', demande: restauration(avant.nom, avant.le, true) } }) };
+    },
+  });
+  const verifier = (s: SauvegardeVue) => setDemande({
+    titre: 'Vérification', enCours: 'Vérification en cours…', reussite: 'Sauvegarde en bon état', echec: 'Sauvegarde abîmée',
+    action: async () => {
+      const { controle } = await envoyer<{ controle: Controle; etat: EtatDonnees }>('POST', `sauvegardes/${s.nom}/verifier`);
+      if (!controle.ok) throw new Error(`Ne comptez pas sur cette copie : ${controle.detail}.`);
+      return { detail: `Elle contient ${controle.detail}.` };
+    },
+  });
+  const supprimer = (s: SauvegardeVue) => setDemande({
+    titre: 'Supprimer cette sauvegarde ?', question: `Celle du ${dateHeure(s.le)} sera effacée définitivement.`, bouton: 'Supprimer',
+    enCours: 'Suppression…', reussite: 'Sauvegarde supprimée', echec: 'Échec de la suppression',
+    action: async () => {
+      await envoyer('DELETE', `sauvegardes/${s.nom}`);
+      return { detail: `Celle du ${dateHeure(s.le)} a été effacée.` };
+    },
+  });
   const copies = etat?.sauvegardes ?? [];
   const derniere = copies.find((s) => s.origine === 'auto' || s.origine === 'manuelle');
   return <>
+    {demande && <Operation key={demande.reussite} demande={demande} fermer={() => setDemande(null)} enchainer={setDemande} />}
     <Bloc>
       <div className={`bilan-sauvegarde ${etat?.probleme ? 'erreur' : ''}`}><Icone nom={etat?.probleme ? 'alerte' : 'sauvegarde'} />
-        <p>{!etat ? 'Chargement…' : derniere ? <><b>Dernière sauvegarde</b><br />{dateHeure(derniere.le)}</> : <b>Aucune sauvegarde pour l’instant</b>}
+        <p>{!etat ? 'Chargement…' : derniere ? <><b>Dernière sauvegarde</b><br />{dateHeure(derniere.le)}{derniere.controle?.ok && ', contrôlée'}</> : <b>Aucune sauvegarde pour l’instant</b>}
           {etat?.probleme && <><br />{etat.probleme === 'echec' ? 'La dernière tentative a échoué. Vérifiez l’espace disque de la machine.' : 'La sauvegarde automatique a pris du retard.'}</>}</p></div>
-      <button className="primaire" disabled={enCours !== '' || !etat} onClick={() => void sauvegarder()}>{enCours === 'nouvelle' ? 'Sauvegarde…' : 'Sauvegarder maintenant'}</button>
-      {bilan && <p role="status">{bilan.texte}{bilan.annuler && <> <button className="lien" onClick={() => void restaurer(bilan.annuler!, true)}>Annuler</button></>}</p>}
+      <button className="primaire" disabled={!etat} onClick={sauvegarder}>Sauvegarder maintenant</button>
     </Bloc>
     <Planification reglages={reglages} modifier={modifier} />
     <Bloc titre="Mes sauvegardes" aide={copies.length ? `${copies.length} sur la machine, ${poids(copies.reduce((n, s) => n + s.taille, 0))}` : undefined}>
       {copies.length ? <div className="sources">{(toutes ? copies : copies.slice(0, VISIBLES)).map((s) => <details key={s.nom} name="sauvegardes">
-        <summary><span>{dateHeure(s.le)}<small>{ORIGINES[s.origine]} · {poids(s.taille)}</small></span><Icone nom="bas" /></summary>
+        <summary><span>{dateHeure(s.le)}<small>{ORIGINES[s.origine]} · {poids(s.taille)}</small></span>
+          <span className={`etat-source ${s.controle ? (s.controle.ok ? 'ordre' : 'panne') : ''}`}>{s.controle ? (s.controle.ok ? 'Vérifiée' : 'Abîmée') : 'À vérifier'}</span><Icone nom="bas" /></summary>
+        {s.controle && <p className={s.controle.ok ? 'discret' : 'erreur'}>{s.controle.ok ? 'Contenu' : 'Problème'} : {s.controle.detail}. Contrôlée {quand(s.controle.le)}.</p>}
         <div className="boutons">
-          <button className="secondaire" disabled={enCours !== ''} onClick={() => demander(s)}>{enCours === s.nom ? 'En cours…' : 'Restaurer'}</button>
+          <button className="secondaire" disabled={s.controle?.ok === false} onClick={() => setDemande(restauration(s.nom, s.le))}>Restaurer</button>
+          <button className="secondaire" onClick={() => verifier(s)}>Vérifier</button>
           <a className="secondaire" href={`/api/sauvegardes/${s.nom}`} download>Télécharger</a>
-          <button className="danger" disabled={enCours !== ''} onClick={() => supprimer(s)}>Supprimer</button></div></details>)}</div>
+          <button className="danger" onClick={() => supprimer(s)}>Supprimer</button></div></details>)}</div>
         : <p className="discret">Aucune pour l’instant.</p>}
       {copies.length > VISIBLES && <button className="lien" onClick={() => setToutes(!toutes)}>{toutes ? 'Afficher moins' : `Voir les ${copies.length} sauvegardes`}</button>}
       {etat && <p className="discret">Dossier : <code>{etat.dossier}</code>. Celles que vous faites vous-même sont gardées jusqu’à leur suppression.</p>}
-    </Bloc></>;
+    </Bloc>
+    <Journal lignes={etat?.journal ?? []} /></>;
+}
+
+function Journal({ lignes }: { lignes: LigneJournal[] }) {
+  const [tout, setTout] = useState(false);
+  return <Bloc titre="Journal" aide="Sauvegardes, restaurations, imports et mises à jour">
+    {lignes.length ? <ul className="journal">{(tout ? lignes : lignes.slice(0, VISIBLES)).map((l, i) => <li key={`${l.le}-${i}`}>
+      <span className={`temoin ${l.ok ? 'ordre' : 'panne'}`}><Icone nom={l.ok ? 'lu' : 'fermer'} /></span>
+      <p><b>{l.action} : {l.ok ? 'réussite' : 'échec'}</b><small>{dateHeure(l.le)}</small>{l.detail && <small>{l.detail}</small>}</p></li>)}</ul>
+      : <p className="discret">Rien pour l’instant.</p>}
+    {lignes.length > VISIBLES && <button className="lien" onClick={() => setTout(!tout)}>{tout ? 'Afficher moins' : 'Voir plus'}</button>}
+    {lignes.length > 0 && <a className="secondaire" href="/api/journal" download>Télécharger le journal</a>}
+  </Bloc>;
 }
 
 function Import({ signaler, importe }: { signaler: (x: unknown) => void; importe: (r: Reglages) => void }) {
   const [fichier, setFichier] = useState<{ contenu: unknown; apercu: ApercuImport } | null>(null);
   const [enCours, setEnCours] = useState(false);
-  const [bilan, setBilan] = useState('');
+  const [demande, setDemande] = useState<Demande | null>(null);
   const executer = async (action: () => Promise<void>) => {
     setEnCours(true);
     await action().catch(signaler);
     setEnCours(false);
   };
   const choisir = (f: File) => executer(async () => {
-    setBilan('');
     setFichier(null);
     let contenu: unknown;
     try {
@@ -121,11 +154,14 @@ function Import({ signaler, importe }: { signaler: (x: unknown) => void; importe
     }
     setFichier({ contenu, apercu: await api<ApercuImport>('POST', 'import/essai', contenu) });
   });
-  const importer = () => executer(async () => {
-    const r = await api<{ ecartees: string[]; reglages: Reglages }>('POST', 'import', fichier!.contenu);
-    setFichier(null);
-    setBilan(r.ecartees.length ? `Import terminé, sauf ces sources, dont le site ne répond pas : ${r.ecartees.join(', ')}.` : 'Import terminé.');
-    importe(r.reglages);
+  const importer = () => setDemande({
+    titre: 'Import', enCours: 'Import en cours…', reussite: 'Import réussi', echec: 'Échec de l’import',
+    action: async () => {
+      const r = await api<{ detail: string; reglages: Reglages }>('POST', 'import', fichier!.contenu);
+      setFichier(null);
+      importe(r.reglages);
+      return { detail: `${r.detail}.` };
+    },
   });
   const a = fichier?.apercu;
   return <>
@@ -135,7 +171,7 @@ function Import({ signaler, importe }: { signaler: (x: unknown) => void; importe
         <li>ajouter {compte(a.sources, 'source')}, {compte(a.favoris, 'favori')} et {a.avis} avis.</li></ul>
       {a.conservationReduite && <p className="erreur">Les articles de plus de {a.conservationReduite} jours seront supprimés : la durée de conservation de ce fichier est plus courte.</p>}
       <p className="discret">Une sauvegarde est faite juste avant.</p>
-      <button className="primaire" disabled={enCours} onClick={() => void importer()}>{enCours ? 'Import…' : 'Importer'}</button>
+      <button className="primaire" disabled={enCours} onClick={importer}>Importer</button>
       <button className="secondaire" disabled={enCours} onClick={() => setFichier(null)}>Annuler</button></div>
       : <label>Choisir un fichier exporté<small>Rien n’est modifié avant votre confirmation</small>
         <input type="file" accept=".json,application/json" disabled={enCours} onChange={(e) => {
@@ -143,7 +179,7 @@ function Import({ signaler, importe }: { signaler: (x: unknown) => void; importe
           e.target.value = '';
           if (f) void choisir(f);
         }} /></label>}
-    {bilan && <p role="status">{bilan}</p>}</>;
+    {demande && <Operation demande={demande} fermer={() => setDemande(null)} enchainer={setDemande} />}</>;
 }
 
 export function Donnees(p: Props) {

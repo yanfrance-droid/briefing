@@ -166,6 +166,25 @@ export interface SauvegardeVue {
   origine: Origine;
   le: number;
   taille: number;
+  /** null : pas encore contrôlée. */
+  controle: Controle | null;
+}
+
+/** Résultat du dernier contrôle d'une sauvegarde. */
+export interface Controle {
+  le: number;
+  ok: boolean;
+  detail: string;
+}
+
+export type ActionJournal = 'sauvegarde-auto' | 'sauvegarde-manuelle' | 'sauvegarde-mise-a-jour' | 'restauration' | 'verification'
+  | 'import' | 'suppression' | 'mise-a-jour';
+
+export interface LigneJournal {
+  le: number;
+  action: string;
+  ok: boolean;
+  detail: string;
 }
 
 export interface EtatDonnees {
@@ -173,6 +192,8 @@ export interface EtatDonnees {
   dossier: string;
   /** De la plus récente à la plus ancienne. */
   sauvegardes: SauvegardeVue[];
+  /** Dernières lignes, de la plus récente à la plus ancienne. */
+  journal: LigneJournal[];
   probleme: 'echec' | 'retard' | null;
 }
 

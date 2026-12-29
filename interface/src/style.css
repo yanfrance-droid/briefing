@@ -179,6 +179,24 @@ li + li > .reglage { border-top: 1px solid var(--trait) }
 .cote-a-cote, .boutons { display: flex; flex-wrap: wrap; gap: .75rem }
 .cote-a-cote > *, .boutons > * { flex: 1 1 8rem }
 .boutons { padding: .25rem 0 1rem }
+.operation { width: min(24rem, calc(100vw - 2rem)); margin: auto; padding: 1.5rem; border: 0; border-radius: 1.25rem; background: var(--surface); color: var(--encre); text-align: center }
+.operation[open] { display: grid; gap: .9rem; justify-items: center; animation: apparaitre .18s ease-out }
+.operation::backdrop { background: rgb(0 0 0 / .5) }
+.operation h2 { font-size: 1.25rem }
+.operation .boutons { width: 100%; padding: .25rem 0 0; flex-direction: row-reverse }
+.sceau { display: grid; place-items: center; width: 4rem; height: 4rem; border-radius: 50%; background: var(--accent-doux); color: var(--accent) }
+.sceau .icone { width: 2rem; height: 2rem }
+.sceau.reussite { background: var(--ordre); color: var(--surface) }
+.sceau.echec { background: var(--erreur); color: var(--surface) }
+.sceau.enCours .icone { animation: tourner 1s linear infinite }
+@keyframes apparaitre { from { opacity: 0; scale: .95 } }
+@keyframes tourner { to { rotate: 360deg } }
+.journal li { display: flex; gap: .75rem; padding: .75rem 0; border-top: 1px solid var(--trait) }
+.journal li:first-child { border-top: 0; padding-top: 0 }
+.journal p { min-width: 0; overflow-wrap: anywhere }
+.temoin { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; flex: none; color: var(--surface) }
+.temoin .icone { width: 1rem; height: 1rem }
+.temoin.ordre { background: var(--ordre) } .temoin.panne { background: var(--erreur) }
 .import { display: grid; gap: .75rem }
 .lien { color: var(--accent); font-weight: 600; min-height: 2.75rem; padding: 0; text-decoration: underline; text-underline-offset: .2em; justify-self: start }
 code { overflow-wrap: anywhere }

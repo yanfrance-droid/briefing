@@ -17,8 +17,10 @@ sauvegarder() {
   # Avec l'image actuelle, donc avant toute mise à jour. VACUUM INTO copie sans arrêter l'application.
   docker compose run --rm --no-deps -T -e "NOM=$nom" briefing node -e \
     'new (require("node:sqlite").DatabaseSync)(process.env.BRIEFING_BASE).prepare("VACUUM INTO ?").run("/sauvegardes/" + process.env.NOM)' \
-    || erreur "La sauvegarde a échoué. Mise à jour annulée, rien n'a été modifié."
-  [ -s "sauvegardes/$nom" ] || erreur "La sauvegarde a échoué. Mise à jour annulée."
+    || { noter sauvegarde-mise-a-jour echec "Mise à jour annulée, rien n'a été modifié"; erreur "La sauvegarde a échoué. Mise à jour annulée, rien n'a été modifié."; }
+  docker compose run --rm --no-deps -T briefing node serveur/src/restaurer.ts verifier "$nom" </dev/null \
+    || { noter sauvegarde-mise-a-jour echec "Copie abîmée, mise à jour annulée"; erreur "La sauvegarde est abîmée. Mise à jour annulée, rien n'a été modifié."; }
+  noter sauvegarde-mise-a-jour ok "$nom contrôlée"
   find sauvegardes -maxdepth 1 -name 'briefing-*.db' | sort -r | tail -n +$((SAUVEGARDES_GARDEES + 1)) \
     | while IFS= read -r ancienne; do rm -f -- "$ancienne"; done
 }
@@ -26,6 +28,7 @@ sauvegarder() {
 revenir() {
   echo "⚠️  Échec : retour à la version précédente."
   docker compose logs --tail 30 briefing || true
+  noter mise-a-jour echec "Retour à la version précédente"
   git reset --quiet --hard "$1"
   docker tag briefing:precedente briefing:local
   docker compose up -d --no-build --wait --wait-timeout 120 || erreur "L'ancienne version ne redémarre pas non plus."
@@ -67,6 +70,7 @@ main() {
   docker compose build --pull || revenir "$avant"
   docker compose up -d --wait --wait-timeout 120 || revenir "$avant"
   nettoyer
+  noter mise-a-jour ok "Version $(version) installée"
   echo "✅ Briefing est à jour (version $(version))."
 }
 

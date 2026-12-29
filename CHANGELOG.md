@@ -2,6 +2,20 @@
 
 ## [Non publié]
 
+## [0.6.2] - 29/12/2026
+
+### Ajouté
+- Fenêtre de résultat au centre de l’écran, « réussie » ou « échec » avec la raison, pour les sauvegardes, restaurations, vérifications, imports et suppressions.
+- Contrôle après chaque sauvegarde : fichier lisible, même nombre de lignes que l’application dans chaque table.
+- Contrôle après chaque restauration : contenu comparé à la sauvegarde ; au moindre écart, l’état d’avant est conservé.
+- État « Vérifiée », « Abîmée » ou « À vérifier » sur chaque sauvegarde, et bouton « Vérifier ». Une copie abîmée ne peut pas être restaurée.
+- Journal dans Paramètres → Sauvegarde, à télécharger, tenu aussi par `update.sh` et `restore.sh`.
+- 3 tests automatiques de plus, 59 au total.
+
+### Corrigé
+- Le résultat d’une restauration s’affichait en haut de la page, hors de l’écran.
+- `update.sh` contrôle le contenu de sa sauvegarde, et plus seulement sa présence.
+
 ## [0.6.1] - 29/12/2026
 
 ### Ajouté

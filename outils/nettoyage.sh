@@ -33,5 +33,11 @@ preparer_sauvegardes() {
   chmod 700 sauvegardes
 }
 
+# Ajoute une ligne au journal visible dans Paramètres. Usage : noter <action> <ok|echec> <détail>
+noter() {
+  printf '%s\t%s\t%s\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "$2" "$3" >> sauvegardes/journal.log || true
+  chown 1000:1000 sauvegardes/journal.log || true
+}
+
 # Version installée, lue dans package.json.
 version() { sed -n 's/^  "version": "\(.*\)",$/\1/p' package.json; }

@@ -67,3 +67,6 @@ Les décisions du 29/12/2026 viennent de `PLAN.md`, version 6 ; c’est la date 
 | 29/12/2026 | Restauration aussi depuis l’application ; `restore.sh` reste en secours | Demande de l’utilisateur ; remplace la décision précédente |
 | 29/12/2026 | Heure, fréquence et nombre de sauvegardes réglables | Demande de l’utilisateur |
 | 29/12/2026 | Paramètres : une liste et une page par réglage, au lieu de volets | Plus simple au pouce ; demande de l’utilisateur |
+| 29/12/2026 | Résultat de chaque sauvegarde et restauration dans une fenêtre à fermer | Demande de l’utilisateur ; l’ancien message passait inaperçu |
+| 29/12/2026 | Journal dans un fichier à côté des sauvegardes, pas dans la base | Une restauration l’effacerait |
+| 29/12/2026 | Restauration comparée à la sauvegarde avant d’être validée | Un écart ne laisse jamais l’application à moitié restaurée |
