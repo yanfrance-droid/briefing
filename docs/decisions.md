@@ -34,3 +34,11 @@ Les décisions du 29/12/2026 viennent de `PLAN.md`, version 6 ; c’est la date 
 | 29/12/2026 | Mise à jour précédée d’une sauvegarde, retour automatique à l’ancienne version en cas d’échec | Ne pas perdre les données ni le service |
 | 29/12/2026 | Nettoyage après chaque intervention, limité à ce que Briefing a créé | Regagner de l’espace sans toucher aux autres applications |
 | 29/12/2026 | Interface adaptée aussi au PC | Tests et usage sur PC |
+| 29/12/2026 | 👍 / 👎 et mots-clés réalisés à l’étape 2 | Étape non précisée dans le plan |
+| 29/12/2026 | Un sujet lu revient si 2 nouveaux médias en parlent, réglable | Signe simple d’une vraie évolution, sans IA |
+| 29/12/2026 | Période par défaut : dernières 24 heures | « Aujourd’hui » serait vide tôt le matin |
+| 29/12/2026 | Villes : annuaire officiel geo.api.gouv.fr | Gratuit, sans clé ; seul le nom cherché est envoyé |
+| 29/12/2026 | Sources locales : « ici » et France 3 | Un flux par département ou par région, vérifiés pour la métropole |
+| 29/12/2026 | Thème lu dans l’adresse de l’article pour les médias généralistes | Plus juste que le thème du flux |
+| 29/12/2026 | Trois présentations : téléphone, tablette, PC ; thèmes clair et sombre | Demande de l’utilisateur |
+| 29/12/2026 | React sans autre bibliothèque d’interface | Application légère |

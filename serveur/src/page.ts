@@ -1,6 +1,7 @@
 import { lireSources, type Base } from './base.ts';
 import { JOUR } from './config.ts';
-import { etatSource, type Etat } from './etat.ts';
+import { etatSource } from './etat.ts';
+import type { Etat } from './types.ts';
 
 const html = (t: unknown) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const format = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'short', timeStyle: 'short' });

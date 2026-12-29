@@ -1,6 +1,6 @@
 # Architecture
 
-État : serveur de collecte développé (étape 1), avec son installation Docker. Interface et API : étape 2.
+État : collecte (étape 1) et application (étape 2) développées.
 
 ## Vue d’ensemble
 ```
@@ -64,11 +64,23 @@ Dates en millisecondes UTC.
 | `articles` | Titre, chapô, adresse, dates, source, événement ; adresse unique |
 | `evenements` | Regroupe les articles sur un même fait |
 | `collectes` | Historique des collectes, conservé 30 jours |
+| `reglages` | Paramètres communs aux appareils |
+| `etats` | Sujets lus et heure de lecture |
+| `favoris` | Favoris avec leur copie ; un retrait est annulable pendant un jour |
+| `avis` | 👍 / 👎, avec thème et titre : ils survivent à la suppression des articles |
 
 ## Code du serveur (`serveur/src/`)
 | Fichier | Rôle |
 |---|---|
-| `index.ts` | Démarrage, planification, page de contrôle |
+| `index.ts` | Démarrage et planification |
+| `serveur.ts` | HTTP : interface, page de contrôle, protections |
+| `api.ts` | Adresses de l’API |
+| `evenements.ts` | Listes, tris, lus, favoris, avis |
+| `reglages.ts` | Lecture et contrôle des paramètres |
+| `sources.ts` | Gestion et test des sources |
+| `lieux.ts` | Recherche de ville, sources locales par département |
+| `themes.ts` | Thème d’un article d’après la rubrique de son adresse |
+| `types.ts` | Types partagés avec l’interface |
 | `config.ts` | Port, base, fréquences, durées |
 | `sources-depart.ts` | Liste ajoutée au premier démarrage |
 | `base.ts` | Schéma, transactions, purge |
@@ -77,8 +89,30 @@ Dates en millisecondes UTC.
 | `doublons.ts` | Regroupement en événements |
 | `collecte.ts` | Collecte et enregistrement |
 | `etat.ts` | État d’une source |
-| `page.ts` | Page de contrôle provisoire |
+| `page.ts` | Page de contrôle, sur `/controle` |
 | `collecte-unique.ts`, `verifier.ts` | Commandes de contrôle |
+
+## Interface (`interface/src/`)
+| Fichier | Rôle |
+|---|---|
+| `App.tsx` | Navigation, listes, filtres, actions |
+| `Carte.tsx` | Carte d’un sujet, gestes et boutons |
+| `Detail.tsx` | Articles d’un sujet |
+| `Parametres.tsx` | Paramètres |
+| `style.css` | Couleurs claires et sombres, trois présentations |
+
+- **Téléphone** : une colonne, commandes en bas.
+- **Tablette en portrait** (à partir de 640 px) : deux colonnes, commandes en bas.
+- **Tablette en paysage et PC** (à partir de 960 px) : menu à gauche, liste, détail à droite.
+
+La période et le tri sont propres à chaque appareil ; tout le reste est commun.
+
+## Tris
+- **Importance** : nombre de médias indépendants, bonus si une source est prioritaire ; la moitié du poids est perdue en 18 h.
+- **Intérêts** : importance, ajustée par les 👍 / 👎 (thème et mots du titre) et les mots favoris.
+
+## Protections
+L’application n’a pas de mot de passe. Le serveur refuse les demandes venues d’un autre site web, les noms de domaine extérieurs, et les flux situés sur le réseau local.
 
 ## Collecte
 - Toutes les 30 secondes, le serveur lance les sources arrivées à échéance : 5 minutes en priorité haute, 30 en normale ; 4 à la fois.

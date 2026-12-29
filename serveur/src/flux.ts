@@ -42,14 +42,23 @@ function lien(valeur: unknown): string {
   return '';
 }
 
-/** Lit un flux RSS 2.0, RDF ou Atom. Lève une erreur si le document n'est pas un flux. */
-export function lireFlux(xml: string, maintenant: number): ArticleRecu[] {
+function racineFlux(xml: string): Noeud {
   const doc = lecteur.parse(xml) as Noeud;
   const rss = doc.rss as Noeud | undefined;
   const rdf = doc['rdf:RDF'] as Noeud | undefined;
   const racine = (rss?.channel ?? rdf ?? doc.feed) as Noeud | undefined;
   if (racine === undefined) throw new Error('Le document reçu n’est pas un flux RSS ou Atom');
+  // Un canal vide est lu comme une chaîne de caractères.
+  return typeof racine === 'object' ? racine : {};
+}
 
+export function titreFlux(xml: string): string {
+  return texteSimple(texte(racineFlux(xml).title)).slice(0, 60);
+}
+
+/** Lit un flux RSS 2.0, RDF ou Atom. Lève une erreur si le document n'est pas un flux. */
+export function lireFlux(xml: string, maintenant: number): ArticleRecu[] {
+  const racine = racineFlux(xml);
   const articles: ArticleRecu[] = [];
   for (const e of (racine.item ?? racine.entry ?? []) as Noeud[]) {
     const url = adresseCanonique(lien(e.link));

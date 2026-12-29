@@ -32,7 +32,7 @@ Un article payant n’affiche que son titre et son chapô.
 | Thèmes | Activables ou masquables | 2 |
 | Tri | Par importance, date ou intérêts | 2 |
 | Dates | Aujourd’hui, hier, 7 jours, plage au choix | 2 |
-| Affinage | 👍 / 👎, mots-clés favoris ou exclus | À préciser |
+| Affinage | 👍 / 👎, mots-clés favoris ou exclus | 2 |
 
 ### Garder
 - **Déjà lus** (étape 2) : onglet séparé, conservé 90 jours
@@ -112,8 +112,8 @@ Aucun ne bloque l’étape 1.
 
 | Point | Avant l’étape |
 |---|---|
-| Étape de réalisation du mode lecture et de l’affinage (👍 / 👎, mots-clés), non attribués dans le plan | 2 |
-| Critère exact d’un sujet qui « évolue vraiment » (mention « Mis à jour ») | 2 |
+| Étape de réalisation du mode lecture, non attribuée dans le plan (étape 3 proposée) | 3 |
+| Sources locales d’outre-mer : aucun flux trouvé pour l’instant | 3 |
 | Source française pour « Il y a un an » et ses conditions de réutilisation | 3 |
 | Conditions d’accès aux données de vigilance Météo-France | 4 |
 | Liste des « sources fiables » comptées dans la règle d’urgence | 4 |

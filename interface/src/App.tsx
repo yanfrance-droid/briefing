@@ -1,0 +1,358 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { api, lire, THEMES, type Evenement, type EvenementDetail, type Liste, type Reglages, type Tri } from './api.ts';
+import { Carte, type Actions } from './Carte.tsx';
+import { Detail } from './Detail.tsx';
+import { Icone, type NomIcone } from './icones.tsx';
+import { Parametres } from './Parametres.tsx';
+
+type Onglet = 'fil' | 'favoris' | 'lus' | 'parametres';
+type Periode = '24h' | 'aujourdhui' | 'hier' | '7j' | 'plage';
+interface Choix { theme: string; tri: Tri; periode: Periode; du: string; au: string }
+interface Message { texte: string; annuler?: () => void }
+
+const ONGLETS: [Onglet, string, NomIcone][] = [
+  ['fil', 'Actualités', 'actualites'], ['favoris', 'Favoris', 'favori'], ['lus', 'Déjà lus', 'lu'], ['parametres', 'Paramètres', 'parametres'],
+];
+const PERIODES: [Periode, string][] = [
+  ['24h', 'Dernières 24 heures'], ['aujourdhui', 'Aujourd’hui'], ['hier', 'Hier'], ['7j', '7 derniers jours'], ['plage', 'Dates au choix'],
+];
+const TRIS: [Tri, string][] = [['importance', 'Importance'], ['date', 'Plus récents'], ['interets', 'Mes intérêts']];
+
+const jourIso = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+const CHOIX_DEPART: Choix = { theme: '', tri: 'importance', periode: '24h', du: jourIso(new Date()), au: jourIso(new Date()) };
+
+/** Début du jour, décalé en jours de calendrier (juste même au changement d'heure). */
+function minuit(decalage = 0, base = new Date()): number {
+  return new Date(base.getFullYear(), base.getMonth(), base.getDate() + decalage).getTime();
+}
+
+function requete(vue: 'fil' | 'lus', c: Choix): URLSearchParams {
+  const p = new URLSearchParams({ vue, tri: c.tri });
+  if (vue === 'lus') return p;
+  if (c.theme) p.set('theme', c.theme);
+  const jour = (iso: string) => new Date(`${iso}T00:00`);
+  const bornes: Record<Periode, [number, number?]> = {
+    '24h': [Date.now() - 86_400_000],
+    aujourdhui: [minuit()],
+    hier: [minuit(-1), minuit()],
+    '7j': [minuit(-6)],
+    plage: [minuit(0, jour(c.du)), minuit(1, jour(c.au))],
+  };
+  const [debut, fin] = bornes[c.periode];
+  p.set('debut', String(debut));
+  if (fin) p.set('fin', String(fin));
+  return p;
+}
+
+function useChoix() {
+  const [choix, setChoix] = useState<Choix>(() => {
+    try {
+      const c = { ...CHOIX_DEPART, ...JSON.parse(localStorage.getItem('choix') ?? '{}') };
+      // Des dates choisies un autre jour n'ont plus de sens au retour.
+      return c.periode === 'plage' ? { ...c, periode: '24h' } : { ...c, du: CHOIX_DEPART.du, au: CHOIX_DEPART.au };
+    } catch {
+      return CHOIX_DEPART;
+    }
+  });
+  const modifier = useCallback((m: Partial<Choix>) => setChoix((c) => {
+    const n = { ...c, ...m };
+    if (m.du && n.au < n.du) n.au = n.du;
+    if (m.au && n.au < n.du) n.du = n.au;
+    localStorage.setItem('choix', JSON.stringify(n));
+    return n;
+  }), []);
+  return [choix, modifier] as const;
+}
+
+const cle = (e: Evenement) => (e.id === null ? `f${e.favori}` : String(e.id));
+
+export function App() {
+  const [onglet, setOnglet] = useState<Onglet>('fil');
+  const [reglages, setReglages] = useState<Reglages | null>(null);
+  const [choix, modifierChoix] = useChoix();
+  const [liste, setListe] = useState<Liste | null>(null);
+  const [modifs, setModifs] = useState<Record<string, Partial<Evenement>>>({});
+  const [ouvert, setOuvert] = useState<Evenement | null>(null);
+  const [erreur, setErreur] = useState('');
+  const [message, setMessage] = useState<Message | null>(null);
+  const [enCours, setEnCours] = useState(false);
+  const feuille = useRef<HTMLDialogElement>(null);
+  const demande = useRef(0);
+  const chargeLe = useRef(0);
+
+  const signaler = useCallback((x: unknown) => setMessage({ texte: x instanceof Error ? x.message : String(x) }), []);
+
+  const charger = useCallback(async (depuis = 0) => {
+    if (onglet === 'parametres') return;
+    const numero = ++demande.current;
+    setEnCours(true);
+    if (!depuis) setErreur('');
+    try {
+      let recue: Liste;
+      if (onglet === 'favoris') {
+        const favoris = await lire<EvenementDetail[]>('favoris');
+        recue = { total: favoris.length, evenements: favoris };
+      } else {
+        const p = requete(onglet, choix);
+        p.set('depuis', String(depuis));
+        recue = await lire<Liste>(`evenements?${p}`);
+      }
+      // Une réponse arrivée après un changement de filtre est ignorée.
+      if (numero !== demande.current) return;
+      if (depuis) {
+        setListe((l) => {
+          const connus = new Set(l?.evenements.map(cle));
+          return { total: recue.total, evenements: [...(l?.evenements ?? []), ...recue.evenements.filter((e) => !connus.has(cle(e)))] };
+        });
+      } else {
+        setListe(recue);
+        setModifs({});
+        chargeLe.current = Date.now();
+      }
+    } catch (x) {
+      if (numero !== demande.current) return;
+      if (depuis) signaler(x);
+      else setErreur((x as Error).message);
+    } finally {
+      if (numero === demande.current) setEnCours(false);
+    }
+  }, [onglet, choix, signaler]);
+
+  useEffect(() => { lire<Reglages>('reglages').then(setReglages, (x: Error) => setErreur(x.message)); }, []);
+  useEffect(() => {
+    setListe(null);
+    scrollTo(0, 0);
+    void charger();
+  }, [charger]);
+
+  // Au retour dans l'application après 10 minutes, la liste est rafraîchie.
+  useEffect(() => {
+    const revenir = () => {
+      if (document.visibilityState === 'visible' && !ouvert && Date.now() - chargeLe.current > 600_000) void charger();
+    };
+    document.addEventListener('visibilitychange', revenir);
+    return () => document.removeEventListener('visibilitychange', revenir);
+  }, [charger, ouvert]);
+
+  useEffect(() => {
+    const racine = document.documentElement.dataset;
+    racine.apparence = reglages?.apparence ?? 'auto';
+    racine.taille = reglages?.tailleTexte ?? 'normal';
+  }, [reglages]);
+
+  useEffect(() => {
+    if (!message) return;
+    const minuterie = setTimeout(() => setMessage(null), 7000);
+    return () => clearTimeout(minuterie);
+  }, [message]);
+
+  // Le bouton « retour » du téléphone ferme le détail.
+  useEffect(() => {
+    const retour = () => setOuvert(null);
+    addEventListener('popstate', retour);
+    return () => removeEventListener('popstate', retour);
+  }, []);
+  const fermer = useCallback(() => {
+    if (history.state?.detail) history.back();
+    else setOuvert(null);
+  }, []);
+
+  const aJour = useCallback((e: Evenement): Evenement => ({ ...e, ...modifs[cle(e)] }), [modifs]);
+  const noter = useCallback((e: Evenement, m: Partial<Evenement>) =>
+    setModifs((tous) => ({ ...tous, [cle(e)]: { ...tous[cle(e)], ...m } })), []);
+
+  const actions = useMemo<Actions>(() => {
+    const marquer = async (e: Evenement, lu: boolean) => {
+      noter(e, { lu, misAJour: false });
+      try {
+        await api('POST', 'lus', { ids: [e.id], lu });
+        return true;
+      } catch (x) {
+        noter(e, { lu: e.lu, misAJour: e.misAJour });
+        signaler(x);
+        return false;
+      }
+    };
+    const retirer = async (e: Evenement, favori: number, retire: boolean) => {
+      noter(e, { favori: retire ? null : favori });
+      try {
+        await api('PATCH', `favoris/${favori}`, { retire });
+        if (retire) setMessage({ texte: 'Retiré des favoris', annuler: () => void retirer(e, favori, false) });
+      } catch (x) {
+        noter(e, { favori: retire ? favori : null });
+        signaler(x);
+      }
+    };
+    return {
+      ouvrir(e) {
+        if (history.state?.detail) history.replaceState({ detail: true }, '');
+        else history.pushState({ detail: true }, '');
+        setOuvert(e);
+        if (reglages?.luAuto && e.id !== null && !e.lu) void marquer(e, true);
+      },
+      async lu(e) {
+        if (await marquer(e, !e.lu)) {
+          setMessage({ texte: e.lu ? 'Marqué comme non lu' : 'Marqué comme lu', annuler: () => void marquer(e, e.lu) });
+        }
+      },
+      async favori(e) {
+        if (e.favori !== null) return retirer(e, e.favori, true);
+        try {
+          const { favori } = await api<{ favori: number }>('PUT', `evenements/${e.id}/favori`);
+          noter(e, { favori });
+          setMessage({ texte: 'Ajouté aux favoris', annuler: () => void retirer(e, favori, true) });
+        } catch (x) {
+          signaler(x);
+        }
+      },
+      async avis(e, valeur) {
+        const avis = e.avis === valeur ? 0 : valeur;
+        noter(e, { avis });
+        try {
+          await api('PUT', `evenements/${e.id}/avis`, { valeur: avis });
+        } catch (x) {
+          noter(e, { avis: e.avis });
+          signaler(x);
+        }
+      },
+    };
+  }, [noter, reglages?.luAuto, signaler]);
+
+  // Un sujet traité quitte la liste, sans déplacer les autres avant l'action.
+  const visibles = (liste?.evenements ?? []).map(aJour).filter((e) =>
+    (onglet === 'fil' ? !e.lu : onglet === 'lus' ? e.lu : e.favori !== null));
+  const partis = (liste?.evenements.length ?? 0) - visibles.length;
+  const detail = ouvert && aJour(ouvert);
+
+  const toutLu = async () => {
+    feuille.current?.close();
+    try {
+      const { ids } = await api<{ ids: number[] }>('POST', `lus/tout?${requete('fil', choix)}`);
+      await charger();
+      setMessage({
+        texte: `${ids.length} sujet${ids.length > 1 ? 's' : ''} marqué${ids.length > 1 ? 's' : ''} comme lu${ids.length > 1 ? 's' : ''}`,
+        annuler: () => void api('POST', 'lus', { ids, lu: false }).then(() => charger(), signaler),
+      });
+    } catch (x) {
+      signaler(x);
+    }
+  };
+
+  // Clavier sur PC : J et K pour circuler, L, F, Entrée et Échap.
+  useEffect(() => {
+    const touche = (ev: KeyboardEvent) => {
+      if (ev.ctrlKey || ev.metaKey || ev.altKey || feuille.current?.open) return;
+      if ((ev.target as HTMLElement).closest('input, select, textarea')) return;
+      const t = ev.key.toLowerCase();
+      if (t === 'escape' && ouvert) return fermer();
+      if (onglet === 'parametres') return;
+      const cartes = [...document.querySelectorAll<HTMLElement>('[data-carte]')];
+      const rang = cartes.indexOf(document.activeElement?.closest<HTMLElement>('[data-carte]') ?? null!);
+      if (t === 'j' || t === 'k') {
+        ev.preventDefault();
+        const suivante = cartes[Math.max(0, Math.min(cartes.length - 1, rang + (t === 'j' ? 1 : -1)))];
+        suivante?.querySelector<HTMLElement>('.titre')?.focus();
+        suivante?.scrollIntoView({ block: 'center' });
+        return;
+      }
+      const cible = rang >= 0 ? visibles.find((e) => cle(e) === cartes[rang]!.dataset.carte) : detail;
+      if (!cible) return;
+      if (t === 'l' && cible.id !== null) {
+        actions.lu(cible);
+        cartes[rang + 1]?.querySelector<HTMLElement>('.titre')?.focus();
+      }
+      if (t === 'f') actions.favori(cible);
+    };
+    addEventListener('keydown', touche);
+    return () => removeEventListener('keydown', touche);
+  });
+
+  const aller = (o: Onglet) => {
+    if (ouvert) fermer();
+    if (o === onglet) {
+      scrollTo({ top: 0, behavior: 'smooth' });
+      void charger();
+    }
+    setOnglet(o);
+  };
+
+  const themes = reglages?.themes.filter((t) => t.actif) ?? [];
+  const sansLieu = choix.theme === 'local' && reglages?.lieux.length === 0;
+  const reglette = (
+    <div className="reglette">
+      <label>Période<select value={choix.periode} onChange={(e) => modifierChoix({ periode: e.target.value as Periode })}>
+        {PERIODES.map(([v, nom]) => <option key={v} value={v}>{nom}</option>)}</select></label>
+      {choix.periode === 'plage' && <>
+        <label>Du<input type="date" value={choix.du} max={jourIso(new Date())} onChange={(e) => e.target.value && modifierChoix({ du: e.target.value })} /></label>
+        <label>Au<input type="date" value={choix.au} max={jourIso(new Date())} onChange={(e) => e.target.value && modifierChoix({ au: e.target.value })} /></label>
+      </>}
+      <label>Trier par<select value={choix.tri} onChange={(e) => modifierChoix({ tri: e.target.value as Tri })}>
+        {TRIS.map(([v, nom]) => <option key={v} value={v}>{nom}</option>)}</select></label>
+      <button className="secondaire" disabled={!visibles.length} onClick={() => void toutLu()}><Icone nom="lu" />Tout marquer comme lu</button>
+    </div>
+  );
+
+  return (
+    <div className="application" data-detail={!!detail} data-onglet={onglet}>
+      <div className="bas">
+        {onglet === 'fil' && (
+          <div className="themes" role="group" aria-label="Thèmes">
+            <button className="puce filtre" aria-label="Période et tri" onClick={() => feuille.current?.showModal()}><Icone nom="filtrer" /></button>
+            {[{ id: '', nom: 'Tout' }, ...themes.map((t) => ({ id: t.id, nom: THEMES[t.id]! }))].map((t) => (
+              <button key={t.id} className="puce" aria-pressed={choix.theme === t.id}
+                onClick={() => modifierChoix({ theme: t.id })}>{t.nom}</button>))}
+          </div>)}
+        <nav aria-label="Navigation principale">
+          <p className="marque">Briefing</p>
+          {ONGLETS.map(([id, nom, icone]) => (
+            <button key={id} aria-current={onglet === id ? 'page' : undefined} onClick={() => aller(id)}>
+              <Icone nom={icone} /><span>{nom}</span></button>))}
+        </nav>
+      </div>
+
+      <main>
+        {onglet === 'parametres' ? (reglages
+          ? <Parametres reglages={reglages} setReglages={setReglages} signaler={signaler} />
+          : <p className="etat">{erreur || 'Chargement…'}</p>) : <>
+          <header className="tete">
+            <h1>{ONGLETS.find(([id]) => id === onglet)![1]}</h1>
+            {liste && <p>{liste.total - partis} sujet{liste.total - partis > 1 ? 's' : ''}
+              {onglet === 'fil' && ` · ${PERIODES.find(([v]) => v === choix.periode)![1].toLowerCase()}`}</p>}
+            <button className="rond" aria-label="Actualiser" title="Actualiser" disabled={enCours} onClick={() => void charger()}><Icone nom="actualiser" /></button>
+          </header>
+          {onglet === 'fil' && <div className="reglette-pc">{reglette}</div>}
+          {sansLieu && <div className="etat"><h2>Choisissez votre ville</h2>
+            <p>L’actualité locale a besoin d’un lieu.</p>
+            <button className="primaire" onClick={() => aller('parametres')}>Ouvrir les paramètres</button></div>}
+          {erreur && <div className="etat" role="alert"><h2>Impossible de charger la liste</h2><p>{erreur}</p>
+            <button className="primaire" onClick={() => void charger()}>Réessayer</button></div>}
+          {!liste && !erreur && <p className="etat">Chargement…</p>}
+          <ul className="liste">
+            {visibles.map((e) => <Carte key={cle(e)} e={e} actions={actions} choisie={!!detail && cle(detail) === cle(e)} />)}
+          </ul>
+          {liste && !erreur && (visibles.length < liste.total - partis
+            ? <button className="secondaire large" disabled={enCours}
+                onClick={() => void charger(onglet === 'fil' ? visibles.length : liste.evenements.length)}>Afficher la suite</button>
+            : !sansLieu && <div className="etat">
+                <h2>{onglet === 'fil' ? 'Vous êtes à jour' : visibles.length ? 'C’est tout' : onglet === 'favoris' ? 'Aucun favori' : 'Aucun sujet lu'}</h2>
+                <p>{onglet === 'fil' ? 'Aucun autre sujet pour ces filtres.'
+                  : onglet === 'favoris' ? 'Glissez un sujet vers la gauche, ou touchez l’étoile, pour le garder ici.'
+                    : 'Glissez un sujet vers la droite, ou touchez « Lu », pour le ranger ici.'}</p></div>)}
+        </>}
+      </main>
+
+      {detail && <Detail key={cle(detail)} e={detail} actions={actions} fermer={fermer} />}
+
+      <dialog ref={feuille} className="feuille" aria-label="Période et tri"
+        onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}>
+        <div>{reglette}<button className="primaire large" onClick={() => feuille.current?.close()}>Voir les sujets</button></div>
+      </dialog>
+
+      <div className="message" role="status" data-visible={!!message}>
+        {message && <><span>{message.texte}</span>
+          {message.annuler && <button onClick={() => { message.annuler!(); setMessage(null); }}>Annuler</button>}
+          <button aria-label="Fermer" onClick={() => setMessage(null)}><Icone nom="fermer" /></button></>}
+      </div>
+    </div>
+  );
+}

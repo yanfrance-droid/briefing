@@ -1,0 +1,213 @@
+import { transaction, type Base } from './base.ts';
+import { HEURE } from './config.ts';
+import { mots } from './doublons.ts';
+import { Invalide, lireReglages } from './reglages.ts';
+import { themeArticle } from './themes.ts';
+import type { ArticleVu, Evenement, EvenementDetail, Liste, Reglages, Tri } from './types.ts';
+
+interface Ligne {
+  evenement: number;
+  titre: string;
+  chapo: string;
+  url: string;
+  publie_le: number;
+  collecte_le: number;
+  nom: string;
+  media: string;
+  theme: string;
+  priorite: 'haute' | 'normale';
+  fiable: number;
+}
+
+interface Suivi {
+  lus: Map<number, number>;
+  favoris: Map<number, number>;
+  avis: Map<number, -1 | 1>;
+}
+
+export interface Filtres {
+  vue: 'fil' | 'lus';
+  tri: Tri;
+  debut: number;
+  fin: number;
+  theme: string | null;
+}
+
+const COLONNES = `SELECT a.evenement_id AS evenement, a.titre, a.chapo, a.url, a.publie_le, a.collecte_le,
+  s.nom, s.media, s.theme, s.priorite, s.fiable FROM articles a JOIN sources s ON s.id = a.source_id`;
+
+function lireSuivi(base: Base): Suivi {
+  const carte = <V>(sql: string) => new Map(base.prepare(sql).all().map((l) => [Number(l.id), l.v as V]));
+  return {
+    lus: carte<number>('SELECT evenement_id AS id, lu_le AS v FROM etats'),
+    favoris: carte<number>('SELECT evenement_id AS id, id AS v FROM favoris WHERE evenement_id IS NOT NULL AND retire_le IS NULL'),
+    avis: carte<-1 | 1>('SELECT evenement_id AS id, valeur AS v FROM avis WHERE evenement_id IS NOT NULL'),
+  };
+}
+
+/** Cherche un mot ou une expression entière, sans tenir compte des accents ni du pluriel. */
+export function contient(texte: string, expression: string): boolean {
+  const simplifier = (t: string) => ` ${(t.replace(/œ/gi, 'oe').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+    .match(/[a-z0-9]+/g) ?? []).map((m) => (m.length > 3 ? m.replace(/[sx]$/, '') : m)).join(' ')} `;
+  const cherche = simplifier(expression);
+  return cherche.trim() !== '' && simplifier(texte).includes(cherche);
+}
+
+function themeEvenement(lignes: Ligne[], principal: Ligne): string {
+  const voix = new Map<string, number>();
+  for (const l of lignes) {
+    const t = themeArticle(l.url, l.theme);
+    voix.set(t, (voix.get(t) ?? 0) + 1);
+  }
+  const theme = themeArticle(principal.url, principal.theme);
+  return [...voix].reduce((m, v) => (v[1] > m[1] ? v : m), [theme, voix.get(theme)!] as [string, number])[0];
+}
+
+/** `lignes` : articles d'un même événement, du plus récent au plus ancien. */
+function resumer(id: number, lignes: Ligne[], suivi: Suivi, reglages: Reglages): Evenement {
+  const rang = (l: Ligne) => (l.chapo ? 4 : 0) + (l.priorite === 'haute' ? 2 : 0) + l.fiable;
+  const principal = lignes.reduce((m, l) => (rang(l) > rang(m) ? l : m));
+  const luLe = suivi.lus.get(id);
+  let misAJour = false;
+  if (luLe !== undefined) {
+    // Un sujet lu revient quand assez de nouveaux médias en parlent après la lecture.
+    const premiers = new Map<string, number>();
+    for (const l of lignes) premiers.set(l.media, Math.min(premiers.get(l.media) ?? Infinity, l.collecte_le));
+    misAJour = [...premiers.values()].filter((p) => p > luLe).length >= reglages.misAJour;
+  }
+  const texte = `${principal.titre} ${principal.chapo}`;
+  return {
+    id,
+    titre: principal.titre,
+    chapo: principal.chapo,
+    theme: themeEvenement(lignes, principal),
+    date: lignes[0]!.publie_le,
+    medias: [...new Map(lignes.map((l) => [l.media, l.nom])).values()],
+    nbArticles: lignes.length,
+    lu: luLe !== undefined && !misAJour,
+    misAJour,
+    favori: suivi.favoris.get(id) ?? null,
+    avis: suivi.avis.get(id) ?? 0,
+    motFavori: reglages.motsFavoris.find((m) => contient(texte, m)) ?? null,
+  };
+}
+
+type Gouts = { themes: Map<string, number>; mots: Map<string, number> };
+
+/** Goûts déduits des 👍 et 👎, entre -1 et 1 pour chaque thème et chaque mot. */
+function lireGouts(base: Base): Gouts {
+  const cumuls = { themes: new Map<string, number[]>(), mots: new Map<string, number[]>() };
+  const noter = (carte: Map<string, number[]>, cle: string, v: number) => carte.set(cle, [...(carte.get(cle) ?? []), v]);
+  for (const a of base.prepare('SELECT valeur, theme, titre FROM avis').all() as { valeur: number; theme: string; titre: string }[]) {
+    noter(cumuls.themes, a.theme, a.valeur);
+    for (const m of new Set(mots(a.titre))) noter(cumuls.mots, m, a.valeur);
+  }
+  // Un seul avis pèse peu ; plusieurs avis concordants pèsent davantage.
+  const moyenne = (carte: Map<string, number[]>, prudence: number) =>
+    new Map([...carte].map(([c, v]) => [c, v.reduce((s, x) => s + x, 0) / (v.length + prudence)]));
+  return { themes: moyenne(cumuls.themes, 3), mots: moyenne(cumuls.mots, 1) };
+}
+
+function interet(e: Evenement, gouts: Gouts): number {
+  const parMots = mots(e.titre).reduce((s, m) => s + (gouts.mots.get(m) ?? 0), 0);
+  const total = (gouts.themes.get(e.theme) ?? 0) + Math.max(-1, Math.min(1, parMots)) + (e.motFavori ? 1.5 : 0);
+  return 2 ** (2 * total);
+}
+
+/** Tous les événements correspondant aux filtres, triés. */
+export function chercher(base: Base, f: Filtres, maintenant = Date.now()): Evenement[] {
+  const reglages = lireReglages(base);
+  const suivi = lireSuivi(base);
+  const lignes = (f.vue === 'lus'
+    ? base.prepare(`${COLONNES} WHERE a.evenement_id IN (SELECT evenement_id FROM etats) ORDER BY a.publie_le DESC`).all()
+    : base.prepare(`${COLONNES} WHERE a.evenement_id IN (SELECT evenement_id FROM articles WHERE publie_le >= ? AND publie_le < ?)
+        ORDER BY a.publie_le DESC`).all(f.debut, f.fin)) as unknown as Ligne[];
+
+  const importance = new Map<number, number>();
+  const trouves: Evenement[] = [];
+  const masques = new Set(reglages.themes.filter((t) => !t.actif).map((t) => t.id));
+  for (const [id, groupe] of Map.groupBy(lignes, (l) => l.evenement)) {
+    const e = resumer(id, groupe, suivi, reglages);
+    if (f.theme && e.theme !== f.theme) continue;
+    if (f.vue === 'lus') {
+      if (e.lu) trouves.push(e);
+      continue;
+    }
+    if (e.lu || e.date < f.debut || e.date >= f.fin || masques.has(e.theme)) continue;
+    if (reglages.motsExclus.some((m) => contient(`${e.titre} ${e.chapo}`, m))) continue;
+    // Nombre de médias indépendants, priorité de la source, puis fraîcheur (moitié du poids perdue en 18 h).
+    const poids = e.medias.length + (groupe.some((l) => l.priorite === 'haute') ? 0.5 : 0);
+    importance.set(id, poids * 0.5 ** ((maintenant - e.date) / (18 * HEURE)));
+    trouves.push(e);
+  }
+
+  if (f.vue === 'lus') return trouves.sort((a, b) => suivi.lus.get(b.id!)! - suivi.lus.get(a.id!)!);
+  if (f.tri === 'date') return trouves.sort((a, b) => b.date - a.date);
+  const notes = new Map<Evenement, number>();
+  const gouts = f.tri === 'interets' ? lireGouts(base) : null;
+  for (const e of trouves) notes.set(e, importance.get(e.id!)! * (gouts ? interet(e, gouts) : 1));
+  return trouves.sort((a, b) => notes.get(b)! - notes.get(a)! || b.date - a.date);
+}
+
+export function lister(base: Base, f: Filtres, depuis: number, nombre: number): Liste {
+  const tous = chercher(base, f);
+  return { total: tous.length, evenements: tous.slice(depuis, depuis + nombre) };
+}
+
+export function detail(base: Base, id: number): EvenementDetail | null {
+  const lignes = base.prepare(`${COLONNES} WHERE a.evenement_id = ? ORDER BY a.publie_le DESC`).all(id) as unknown as Ligne[];
+  if (!lignes.length) return null;
+  const articles: ArticleVu[] = lignes.map((l) => (
+    { source: l.nom, media: l.media, titre: l.titre, chapo: l.chapo, url: l.url, publieLe: l.publie_le }));
+  return { ...resumer(id, lignes, lireSuivi(base), lireReglages(base)), articles };
+}
+
+function exiger(base: Base, id: number): EvenementDetail {
+  const e = detail(base, id);
+  if (!e) throw new Invalide('Ce sujet n’existe plus');
+  return e;
+}
+
+export function marquerLus(base: Base, ids: number[], lu: boolean, maintenant = Date.now()): void {
+  const requete = lu
+    ? base.prepare(`INSERT INTO etats (evenement_id, lu_le) SELECT id, ? FROM evenements WHERE id = ?
+        ON CONFLICT (evenement_id) DO UPDATE SET lu_le = excluded.lu_le`)
+    : base.prepare('DELETE FROM etats WHERE ? > 0 AND evenement_id = ?');
+  transaction(base, () => {
+    for (const id of ids) requete.run(maintenant, id);
+  });
+}
+
+/** Ajoute un favori avec sa propre copie, qui survit à la suppression des articles. */
+export function ajouterFavori(base: Base, id: number, maintenant = Date.now()): number {
+  const copie = JSON.stringify(exiger(base, id));
+  return Number(base.prepare(`INSERT INTO favoris (evenement_id, ajoute_le, copie) VALUES (?, ?, ?)
+    ON CONFLICT (evenement_id) DO UPDATE SET retire_le = NULL, copie = excluded.copie RETURNING id`).get(id, maintenant, copie)!.id);
+}
+
+/** Le retrait est réversible pendant un jour, pour le bouton Annuler. */
+export function retirerFavori(base: Base, favori: number, retire: boolean, maintenant = Date.now()): void {
+  base.prepare('UPDATE favoris SET retire_le = ? WHERE id = ?').run(retire ? maintenant : null, favori);
+}
+
+export function listerFavoris(base: Base): EvenementDetail[] {
+  const reglages = lireReglages(base);
+  const suivi = lireSuivi(base);
+  return base.prepare('SELECT id, evenement_id, copie FROM favoris WHERE retire_le IS NULL ORDER BY ajoute_le DESC').all()
+    .map((l) => {
+      const id = l.evenement_id as number | null;
+      const vivant = id === null ? null : base.prepare(`${COLONNES} WHERE a.evenement_id = ? ORDER BY a.publie_le DESC`).all(id) as unknown as Ligne[];
+      const copie = JSON.parse(String(l.copie)) as EvenementDetail;
+      const suite = vivant?.length ? resumer(id!, vivant, suivi, reglages) : { lu: false, misAJour: false, avis: 0 as const };
+      return { ...copie, id, favori: Number(l.id), lu: suite.lu, misAJour: suite.misAJour, avis: suite.avis };
+    });
+}
+
+export function donnerAvis(base: Base, id: number, valeur: -1 | 0 | 1, maintenant = Date.now()): void {
+  const e = exiger(base, id);
+  base.prepare('DELETE FROM avis WHERE evenement_id = ?').run(id);
+  if (valeur) {
+    base.prepare('INSERT INTO avis (evenement_id, valeur, le, theme, titre) VALUES (?, ?, ?, ?, ?)')
+      .run(id, valeur, maintenant, e.theme, e.titre);
+  }
+}

@@ -1,0 +1,46 @@
+import { useEffect, useRef, useState } from 'react';
+import { lire, quand, type Evenement, type EvenementDetail } from './api.ts';
+import { BoutonsAction, Entete, type Actions } from './Carte.tsx';
+import { Icone } from './icones.tsx';
+
+export function Detail({ e, actions, fermer }: { e: Evenement; actions: Actions; fermer: () => void }) {
+  // Un favori porte sa propre copie : rien à demander au serveur.
+  const copie = 'articles' in e ? (e as EvenementDetail).articles : null;
+  const [articles, setArticles] = useState(copie);
+  const [erreur, setErreur] = useState('');
+  const panneau = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    panneau.current?.focus({ preventScroll: true });
+    if (copie) return;
+    let actuel = true;
+    lire<EvenementDetail>(`evenements/${e.id}`).then(
+      (d) => actuel && setArticles(d.articles), (x: Error) => actuel && setErreur(x.message));
+    return () => { actuel = false; };
+  }, []);
+
+  return (
+    <section className="detail" ref={panneau} tabIndex={-1} aria-label="Détail du sujet">
+      <div className="detail-texte">
+        <Entete e={e} />
+        <h1>{e.titre}</h1>
+        {erreur && <p className="erreur" role="alert">{erreur}</p>}
+        {!articles && !erreur && <p className="discret">Chargement…</p>}
+        <ol className="articles">
+          {articles?.map((a) => (
+            <li key={a.url}>
+              <p className="entete"><b>{a.source}</b><span>{quand(a.publieLe)}</span></p>
+              {a.titre !== e.titre && <h2>{a.titre}</h2>}
+              {a.chapo ? <p>{a.chapo}</p> : <p className="discret">Ce média ne fournit pas de résumé.</p>}
+              <a href={a.url} target="_blank" rel="noreferrer">Ouvrir sur le site<Icone nom="externe" /></a>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <div className="detail-barre">
+        <button className="bouton-retour" onClick={fermer}><Icone nom="retour" />Retour</button>
+        <BoutonsAction e={e} actions={actions} />
+      </div>
+    </section>
+  );
+}

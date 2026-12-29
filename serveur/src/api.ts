@@ -1,0 +1,119 @@
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { Base } from './base.ts';
+import { ajouterFavori, chercher, detail, donnerAvis, lister, listerFavoris, marquerLus, retirerFavori, type Filtres } from './evenements.ts';
+import { chercherCommunes } from './lieux.ts';
+import { Invalide, lireReglages, modifierReglages } from './reglages.ts';
+import { ajouterLocale, creerSource, essayerFlux, listerLocales, listerSources, modifierSource, supprimerSource } from './sources.ts';
+import { THEMES } from './themes.ts';
+
+type Corps = Record<string, unknown>;
+interface Appel { base: Base; id: number; corps: Corps; params: URLSearchParams }
+
+function lireFiltres(p: URLSearchParams): Filtres {
+  const tri = p.get('tri') ?? 'importance';
+  const theme = p.get('theme');
+  const debut = Number(p.get('debut') ?? 0);
+  const fin = Number(p.get('fin') ?? Number.MAX_SAFE_INTEGER);
+  if (tri !== 'importance' && tri !== 'date' && tri !== 'interets') throw new Invalide('Tri inconnu');
+  if (theme && !THEMES.includes(theme)) throw new Invalide('Thème inconnu');
+  if (!Number.isSafeInteger(debut) || !Number.isSafeInteger(fin)) throw new Invalide('Dates incorrectes');
+  return { vue: p.get('vue') === 'lus' ? 'lus' : 'fil', tri, theme, debut, fin };
+}
+
+function lireIds(v: unknown): number[] {
+  if (!Array.isArray(v) || !v.every((i) => Number.isSafeInteger(i))) throw new Invalide('Liste incorrecte');
+  return v as number[];
+}
+
+const fait = { ok: true };
+
+const ROUTES: [string, RegExp, (a: Appel) => unknown][] = [
+  ['GET', /^\/api\/evenements$/, ({ base, params }) => {
+    const depuis = Number(params.get('depuis') ?? 0);
+    if (!Number.isSafeInteger(depuis) || depuis < 0) throw new Invalide('Page incorrecte');
+    return lister(base, lireFiltres(params), depuis, 30);
+  }],
+  ['GET', /^\/api\/evenements\/(\d+)$/, ({ base, id }) => detail(base, id)],
+  ['PUT', /^\/api\/evenements\/(\d+)\/favori$/, ({ base, id }) => ({ favori: ajouterFavori(base, id) })],
+  ['PUT', /^\/api\/evenements\/(\d+)\/avis$/, ({ base, id, corps }) => {
+    if (corps.valeur !== -1 && corps.valeur !== 0 && corps.valeur !== 1) throw new Invalide('Avis incorrect');
+    donnerAvis(base, id, corps.valeur);
+    return fait;
+  }],
+  ['POST', /^\/api\/lus$/, ({ base, corps }) => {
+    marquerLus(base, lireIds(corps.ids), corps.lu === true);
+    return fait;
+  }],
+  // Marque tout ce qui correspond aux filtres, même au-delà des sujets affichés.
+  ['POST', /^\/api\/lus\/tout$/, ({ base, params }) => {
+    const ids = chercher(base, { ...lireFiltres(params), vue: 'fil' }).map((e) => e.id!);
+    marquerLus(base, ids, true);
+    return { ids };
+  }],
+  ['GET', /^\/api\/favoris$/, ({ base }) => listerFavoris(base)],
+  ['PATCH', /^\/api\/favoris\/(\d+)$/, ({ base, id, corps }) => {
+    retirerFavori(base, id, corps.retire === true);
+    return fait;
+  }],
+  ['GET', /^\/api\/reglages$/, ({ base }) => lireReglages(base)],
+  ['PATCH', /^\/api\/reglages$/, ({ base, corps }) => modifierReglages(base, corps)],
+  ['GET', /^\/api\/communes$/, ({ params }) => {
+    const q = (params.get('q') ?? '').trim();
+    return q.length < 2 || q.length > 60 ? [] : chercherCommunes(q);
+  }],
+  ['GET', /^\/api\/sources$/, ({ base }) => listerSources(base)],
+  ['POST', /^\/api\/sources$/, async ({ base, corps }) => {
+    await creerSource(base, corps);
+    return listerSources(base);
+  }],
+  ['POST', /^\/api\/sources\/essai$/, ({ corps }) => essayerFlux(corps.url)],
+  ['PATCH', /^\/api\/sources\/(\d+)$/, ({ base, id, corps }) => {
+    modifierSource(base, id, corps);
+    return listerSources(base);
+  }],
+  ['DELETE', /^\/api\/sources\/(\d+)$/, ({ base, id }) => {
+    supprimerSource(base, id);
+    return listerSources(base);
+  }],
+  ['GET', /^\/api\/sources-locales$/, ({ base }) => listerLocales(base)],
+  ['POST', /^\/api\/sources-locales$/, async ({ base, corps }) => {
+    await ajouterLocale(base, corps.cle);
+    return listerLocales(base);
+  }],
+];
+
+async function lireCorps(requete: IncomingMessage): Promise<Corps> {
+  // Un site malveillant ne peut pas envoyer ce type de contenu sans l'accord du serveur, qui ne le donne jamais.
+  if (!/^application\/json\b/.test(requete.headers['content-type'] ?? '')) throw new Invalide('Format non accepté');
+  let texte = '';
+  for await (const m of requete.setEncoding('utf8')) {
+    texte += m;
+    if (texte.length > 200_000) throw new Invalide('Demande trop volumineuse');
+  }
+  try {
+    const corps = JSON.parse(texte || '{}');
+    if (corps && typeof corps === 'object' && !Array.isArray(corps)) return corps;
+  } catch { /* signalé ci-dessous */ }
+  throw new Invalide('Format non accepté');
+}
+
+export async function repondreApi(base: Base, requete: IncomingMessage, reponse: ServerResponse, url: URL): Promise<void> {
+  const envoyer = (code: number, contenu: unknown) => {
+    reponse.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
+      .end(JSON.stringify(contenu));
+  };
+  try {
+    for (const [methode, motif, action] of ROUTES) {
+      const trouve = motif.exec(url.pathname);
+      if (!trouve || methode !== requete.method) continue;
+      const corps = methode === 'GET' ? {} : await lireCorps(requete);
+      const resultat = await action({ base, id: Number(trouve[1]), corps, params: url.searchParams });
+      return resultat === null ? envoyer(404, { erreur: 'Ce sujet n’existe plus' }) : envoyer(200, resultat);
+    }
+    envoyer(404, { erreur: 'Adresse inconnue' });
+  } catch (e) {
+    if (e instanceof Invalide) return envoyer(400, { erreur: e.message });
+    console.error(e);
+    envoyer(500, { erreur: 'Le serveur a rencontré un problème' });
+  }
+}

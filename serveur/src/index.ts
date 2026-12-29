@@ -1,33 +1,22 @@
-import { createServer } from 'node:http';
+import { join } from 'node:path';
 import { ouvrirBase, purger } from './base.ts';
 import { collecterEcheances } from './collecte.ts';
-import { config, HEURE } from './config.ts';
-import { pageControle } from './page.ts';
+import { config, HEURE, JOUR } from './config.ts';
+import { lireReglages } from './reglages.ts';
+import { creerServeur } from './serveur.ts';
 
 const base = ouvrirBase(config.base);
-purger(base);
 
-const serveur = createServer((requete, reponse) => {
-  reponse.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'");
-  reponse.setHeader('X-Content-Type-Options', 'nosniff');
-  if (requete.method === 'GET' && requete.url === '/sante') {
-    reponse.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }).end('ok');
-    return;
-  }
-  if (requete.method !== 'GET' || requete.url !== '/') {
-    reponse.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Page introuvable');
-    return;
-  }
+function nettoyer() {
   try {
-    const page = pageControle(base);
-    reponse.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(page);
+    purger(base, Date.now(), lireReglages(base).conservation * JOUR);
   } catch (e) {
-    console.error(e);
-    reponse.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Erreur du serveur');
+    console.error('Purge :', e);
   }
-});
+}
 
 const collecter = () => void collecterEcheances(base).catch((e) => console.error('Collecte :', e));
+const serveur = creerServeur(base, join(import.meta.dirname, '../../dist'));
 
 // La collecte ne démarre que si le port est libre : jamais deux serveurs sur la même base.
 serveur.on('error', (e) => {
@@ -36,13 +25,8 @@ serveur.on('error', (e) => {
 });
 serveur.listen(config.port, config.hote, () => {
   console.log(`Briefing : http://${config.hote}:${config.port}`);
+  nettoyer();
   collecter();
   setInterval(collecter, 30_000);
-  setInterval(() => {
-    try {
-      purger(base);
-    } catch (e) {
-      console.error('Purge :', e);
-    }
-  }, 6 * HEURE);
+  setInterval(nettoyer, 6 * HEURE);
 });

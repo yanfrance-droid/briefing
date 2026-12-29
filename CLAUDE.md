@@ -17,7 +17,9 @@ Technique : Vite, React, TypeScript, Node, SQLite, Docker Compose.
 ## Commandes
 Node 24 minimum. TypeScript est exécuté directement par Node, sans compilation.
 - `npm install` : installer les dépendances
-- `npm start` : serveur, collecte continue et page de contrôle (http://127.0.0.1:8787)
+- `npm run build` : construire l’interface dans `dist/`, avant `npm start`
+- `npm start` : serveur, collecte et application (http://127.0.0.1:8787, contrôle sur `/controle`)
+- `npm run dev` : interface en développement (http://127.0.0.1:5173), à côté de `npm start`
 - `npm run collecte` : une seule collecte de toutes les sources
 - `npm test` : tests automatiques
 - `npm run types` : contrôle des types

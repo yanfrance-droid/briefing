@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { config } from './config.ts';
+import { config, JOUR } from './config.ts';
 import { sourcesDepart, type SourceDepart } from './sources-depart.ts';
 
 export type Base = DatabaseSync;
@@ -82,6 +82,29 @@ CREATE TABLE IF NOT EXISTS collectes (
   erreur TEXT
 ) STRICT;
 CREATE INDEX IF NOT EXISTS collectes_debut ON collectes(debut);
+CREATE TABLE IF NOT EXISTS reglages (
+  cle TEXT PRIMARY KEY,
+  valeur TEXT NOT NULL
+) STRICT;
+CREATE TABLE IF NOT EXISTS etats (
+  evenement_id INTEGER PRIMARY KEY REFERENCES evenements(id) ON DELETE CASCADE,
+  lu_le INTEGER NOT NULL
+) STRICT;
+CREATE TABLE IF NOT EXISTS favoris (
+  id INTEGER PRIMARY KEY,
+  evenement_id INTEGER UNIQUE REFERENCES evenements(id) ON DELETE SET NULL,
+  ajoute_le INTEGER NOT NULL,
+  retire_le INTEGER,
+  copie TEXT NOT NULL
+) STRICT;
+CREATE TABLE IF NOT EXISTS avis (
+  id INTEGER PRIMARY KEY,
+  evenement_id INTEGER UNIQUE REFERENCES evenements(id) ON DELETE SET NULL,
+  valeur INTEGER NOT NULL CHECK (valeur IN (-1, 1)),
+  le INTEGER NOT NULL,
+  theme TEXT NOT NULL,
+  titre TEXT NOT NULL
+) STRICT;
 `;
 
 export function ouvrirBase(chemin: string, depart: SourceDepart[] = sourcesDepart): Base {
@@ -90,12 +113,14 @@ export function ouvrirBase(chemin: string, depart: SourceDepart[] = sourcesDepar
   base.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON;');
   base.exec(SCHEMA);
   // Une source déjà présente n'est jamais réécrite : ses réglages appartiennent à l'utilisateur.
-  const ajout = base.prepare(`INSERT OR IGNORE INTO sources
-    (cle, nom, media, url, theme, priorite, fiable, delai_muet, ajoutee_le) VALUES (?,?,?,?,?,?,?,?,?)`);
-  for (const s of depart) {
-    ajout.run(s.cle, s.nom, s.media, s.url, s.theme, s.priorite, s.fiable ? 1 : 0, s.delaiMuet, Date.now());
-  }
+  for (const s of depart) ajouterSource(base, s);
   return base;
+}
+
+export function ajouterSource(base: Base, s: SourceDepart): void {
+  base.prepare(`INSERT OR IGNORE INTO sources
+    (cle, nom, media, url, theme, priorite, fiable, delai_muet, ajoutee_le) VALUES (?,?,?,?,?,?,?,?,?)`)
+    .run(s.cle, s.nom, s.media, s.url, s.theme, s.priorite, s.fiable ? 1 : 0, s.delaiMuet, Date.now());
 }
 
 export function transaction<T>(base: Base, action: () => T): T {
@@ -114,10 +139,11 @@ export function lireSources(base: Base): Source[] {
   return base.prepare('SELECT * FROM sources ORDER BY nom').all() as unknown as Source[];
 }
 
-export function purger(base: Base, maintenant = Date.now()): number {
+export function purger(base: Base, maintenant = Date.now(), conservation = config.conservation): number {
   return transaction(base, () => {
-    const { changes } = base.prepare('DELETE FROM articles WHERE publie_le < ?').run(maintenant - config.conservation);
+    const { changes } = base.prepare('DELETE FROM articles WHERE publie_le < ?').run(maintenant - conservation);
     base.exec('DELETE FROM evenements WHERE id NOT IN (SELECT evenement_id FROM articles)');
+    base.prepare('DELETE FROM favoris WHERE retire_le < ?').run(maintenant - JOUR);
     base.prepare('DELETE FROM collectes WHERE debut < ?').run(maintenant - config.conservationCollectes);
     return Number(changes);
   });

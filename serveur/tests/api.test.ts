@@ -1,0 +1,155 @@
+import assert from 'node:assert/strict';
+import { request } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { after, test } from 'node:test';
+import { lireSources, ouvrirBase, purger } from '../src/base.ts';
+import { enregistrer } from '../src/collecte.ts';
+import { HEURE, JOUR } from '../src/config.ts';
+import { contient } from '../src/evenements.ts';
+import { sourcesLocales } from '../src/lieux.ts';
+import { creerServeur, hoteAccepte } from '../src/serveur.ts';
+import { sourcesDepart } from '../src/sources-depart.ts';
+import { themeArticle } from '../src/themes.ts';
+import type { EvenementDetail, Liste, Reglages, SourceLocale, SourceVue } from '../src/types.ts';
+
+const base = ouvrirBase(':memory:');
+const serveur = creerServeur(base, 'dossier-absent');
+await new Promise<void>((ok) => serveur.listen(0, '127.0.0.1', ok));
+after(() => serveur.close());
+const port = (serveur.address() as AddressInfo).port;
+
+async function api<T = unknown>(methode: string, chemin: string, corps?: unknown): Promise<{ code: number; contenu: T }> {
+  const r = await fetch(`http://127.0.0.1:${port}/api/${chemin}`, methode === 'GET' ? {} : {
+    method: methode, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps ?? {}),
+  });
+  return { code: r.status, contenu: await r.json() as T };
+}
+
+let numero = 0;
+function publier(cle: string, titre: string, plus: { chapo?: string; dossier?: string; publieLe?: number; collecte?: number } = {}): number {
+  const source = lireSources(base).find((s) => s.cle === cle)!;
+  const url = `https://${cle}.fr/${plus.dossier ?? 'divers'}/${++numero}.html`;
+  const collecte = plus.collecte ?? Date.now() - HEURE;
+  enregistrer(base, source.id, [{ guid: url, url, titre, chapo: plus.chapo ?? '', publieLe: plus.publieLe ?? collecte }], collecte);
+  return Number(base.prepare('SELECT evenement_id AS e FROM articles WHERE url = ?').get(url)!.e);
+}
+const fil = async (p = '') => (await api<Liste>('GET', `evenements?vue=fil${p}`)).contenu.evenements;
+const lus = async () => (await api<Liste>('GET', 'evenements?vue=lus')).contenu.evenements;
+
+test('le parcours lu, annulation et retour « Mis à jour »', async () => {
+  const titre = 'Un séisme frappe la ville de Lisbonne au Portugal';
+  const id = publier('lemonde', titre, { dossier: 'international/article' });
+  assert.equal((await fil()).find((e) => e.id === id)?.theme, 'monde');
+
+  await api('POST', 'lus', { ids: [id], lu: true });
+  assert.ok(!(await fil()).some((e) => e.id === id));
+  assert.ok((await lus()).some((e) => e.id === id));
+  await api('POST', 'lus', { ids: [id], lu: false });
+  assert.ok((await fil()).some((e) => e.id === id));
+
+  await api('POST', 'lus', { ids: [id], lu: true });
+  const apres = Date.now() + 1000;
+  assert.equal(publier('rfi', titre, { collecte: apres, publieLe: Date.now() }), id);
+  assert.ok(!(await fil()).some((e) => e.id === id), 'un seul nouveau média ne suffit pas');
+  publier('lefigaro', titre, { collecte: apres, publieLe: Date.now() });
+  const revenu = (await fil()).find((e) => e.id === id);
+  assert.equal(revenu?.misAJour, true);
+  assert.equal(revenu?.medias.length, 3);
+  assert.ok(!(await lus()).some((e) => e.id === id));
+});
+
+test('un favori survit à la suppression des articles et son retrait s’annule', async () => {
+  const id = publier('next', 'Une nouvelle puce quantique dévoilée', { publieLe: Date.now() - 20 * JOUR });
+  const { favori } = (await api<{ favori: number }>('PUT', `evenements/${id}/favori`)).contenu;
+  purger(base, Date.now() + 75 * JOUR);
+  const lire = async () => (await api<EvenementDetail[]>('GET', 'favoris')).contenu;
+  const [f] = await lire();
+  assert.equal(f!.id, null);
+  assert.equal(f!.articles[0]!.titre, 'Une nouvelle puce quantique dévoilée');
+  await api('PATCH', `favoris/${favori}`, { retire: true });
+  assert.equal((await lire()).length, 0);
+  await api('PATCH', `favoris/${favori}`, { retire: false });
+  assert.equal((await lire()).length, 1);
+});
+
+test('les tris : importance, date, intérêts', async () => {
+  const collecte = Date.now() - 2 * HEURE;
+  const gros = publier('franceinfo', 'Grève massive des contrôleurs aériens à Orly', { collecte });
+  publier('lefigaro', 'Contrôleurs aériens : grève massive à Orly', { collecte });
+  const recent = publier('lequipe', 'Victoire surprise au marathon de Valence', { collecte: Date.now() - 60_000 });
+  const rang = async (tri: string, id: number) => (await fil(`&tri=${tri}`)).findIndex((e) => e.id === id);
+  assert.ok(await rang('importance', gros) < await rang('importance', recent));
+  assert.ok(await rang('date', recent) < await rang('date', gros));
+  assert.ok(await rang('interets', gros) < await rang('interets', recent));
+  await api('PUT', `evenements/${recent}/avis`, { valeur: 1 });
+  await api('PUT', `evenements/${gros}/avis`, { valeur: -1 });
+  assert.ok(await rang('interets', recent) < await rang('interets', gros));
+});
+
+test('dates, thèmes masqués et mots exclus filtrent la liste', async () => {
+  const id = publier('numerama', 'Le casque audio Zorglub est disponible', { publieLe: Date.now() - 3 * JOUR });
+  const present = async (p = '') => (await fil(p)).some((e) => e.id === id);
+  assert.equal(await present(), true);
+  assert.equal(await present(`&debut=${Date.now() - JOUR}`), false);
+  assert.equal(await present('&theme=tech'), true);
+  assert.equal(await present('&theme=sport'), false);
+  await api('PATCH', 'reglages', { motsExclus: ['ZORGLUB'] });
+  assert.equal(await present(), false);
+  await api('PATCH', 'reglages', { motsExclus: [], themes: [{ id: 'tech', actif: false }] });
+  assert.equal(await present(), false);
+  const { contenu } = await api<Reglages>('PATCH', 'reglages', { themes: [{ id: 'tech', actif: true }] });
+  assert.equal(contenu.themes[0]!.id, 'tech');
+  assert.equal(contenu.themes.length, 10);
+  assert.equal(await present(), true);
+});
+
+test('les réglages incorrects sont refusés', async () => {
+  for (const r of [{ conservation: 1 }, { inconnu: 1 }, { __proto__x: 1 }, { lieux: [{ nom: 1 }] }, { luAuto: 'oui' }]) {
+    assert.equal((await api('PATCH', 'reglages', r)).code, 400);
+  }
+});
+
+test('« tout marquer comme lu » respecte les filtres et s’annule', async () => {
+  const id = publier('lequipe', 'Finale de la coupe de curling samedi soir');
+  const autre = publier('futura', 'Une comète verte visible à l’œil nu');
+  const { ids } = (await api<{ ids: number[] }>('POST', 'lus/tout?theme=sport')).contenu;
+  assert.ok(ids.includes(id) && !ids.includes(autre));
+  await api('POST', 'lus', { ids, lu: false });
+  assert.ok((await fil()).some((e) => e.id === id));
+});
+
+test('sources : pause, protection et refus du réseau local', async () => {
+  const s = (await api<SourceVue[]>('GET', 'sources')).contenu[0]!;
+  const modifiees = (await api<SourceVue[]>('PATCH', `sources/${s.id}`, { active: false })).contenu;
+  assert.equal(modifiees.find((x) => x.id === s.id)!.etat, 'pause');
+  assert.equal((await api('DELETE', `sources/${s.id}`)).code, 400);
+  for (const url of ['http://127.0.0.1/x', 'http://192.168.0.1/rss', 'http://[::1]/', 'http://[::ffff:10.0.0.1]/', 'file:///etc/passwd', 'abc']) {
+    assert.equal((await api('POST', 'sources/essai', { url })).code, 400, url);
+  }
+});
+
+test('le lieu propose les sources locales de son département', async () => {
+  const lieu = { code: '35238', nom: 'Rennes', codePostal: '35000', departement: 'Ille-et-Vilaine', codeDepartement: '35', codeRegion: '53' };
+  assert.deepEqual((await api('GET', 'sources-locales')).contenu, []);
+  await api('PATCH', 'reglages', { lieux: [lieu] });
+  assert.deepEqual((await api<SourceLocale[]>('GET', 'sources-locales')).contenu.map((s) => s.nom), ['ici Armorique', 'France 3 Bretagne']);
+  assert.ok(!sourcesDepart.some((s) => s.theme === 'local'), 'aucun lieu dans la liste de départ');
+  assert.deepEqual(sourcesLocales({ ...lieu, codeDepartement: '974', codeRegion: '04' }), []);
+});
+
+test('les demandes venues d’un autre site sont refusées', async () => {
+  const r = await fetch(`http://127.0.0.1:${port}/api/lus`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: '{"ids":[1],"lu":true}' });
+  assert.equal(r.status, 400);
+  const code = await new Promise((ok) => request({ port, host: '127.0.0.1', path: '/api/reglages', headers: { Host: 'pirate.com' } }, (x) => { x.resume(); ok(x.statusCode); }).end());
+  assert.equal(code, 403);
+  assert.ok(hoteAccepte('192.168.0.59:8787') && hoteAccepte('serveur') && hoteAccepte('localhost:8787') && !hoteAccepte('192.168.0.59.pirate.com'));
+  assert.equal((await fetch(`http://127.0.0.1:${port}/..%2fpackage.json`)).status, 404);
+});
+
+test('rubriques et mots-clés', () => {
+  assert.equal(themeArticle('https://x.fr/societe/sante/titre-1.html', 'france'), 'sante');
+  assert.equal(themeArticle('https://x.fr/fr/am%C3%A9riques/titre', 'france'), 'monde');
+  assert.equal(themeArticle('https://x.fr/article/titre', 'monde'), 'monde');
+  assert.equal(themeArticle('https://x.fr/sport/titre', 'local'), 'local');
+  assert.ok(contient('Les hôpitaux de Paris', 'hopitaux') && contient('Un œuf', 'oeufs') && !contient('Parisien', 'Paris') && !contient('texte', '!'));
+});

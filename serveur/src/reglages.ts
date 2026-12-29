@@ -1,0 +1,77 @@
+import type { Base } from './base.ts';
+import { THEMES } from './themes.ts';
+import type { Lieu, Reglages } from './types.ts';
+
+export const DEFAUTS: Reglages = {
+  themes: THEMES.map((id) => ({ id, actif: true })),
+  motsFavoris: [],
+  motsExclus: [],
+  lieux: [],
+  tailleTexte: 'normal',
+  apparence: 'auto',
+  luAuto: false,
+  conservation: 90,
+  misAJour: 2,
+};
+
+/** Demande incorrecte : le message est montré à l'utilisateur. */
+export class Invalide extends Error {}
+
+const choix = <T>(valeurs: readonly T[]) => (v: unknown): T => {
+  if (!valeurs.includes(v as T)) throw new Invalide('Réglage incorrect');
+  return v as T;
+};
+
+function motsCles(v: unknown): string[] {
+  if (!Array.isArray(v) || v.length > 100) throw new Invalide('Trop de mots-clés');
+  const mots = v.map((m) => {
+    if (typeof m !== 'string' || m.length > 60) throw new Invalide('Mot-clé incorrect');
+    return m.trim().replace(/\s+/g, ' ');
+  }).filter((m) => /[\p{L}\p{N}]/u.test(m));
+  return [...new Set(mots)];
+}
+
+function themes(v: unknown): Reglages['themes'] {
+  if (!Array.isArray(v)) throw new Invalide('Thèmes incorrects');
+  const recus = v.filter((t) => THEMES.includes(t?.id)).map((t) => ({ id: String(t.id), actif: t.actif !== false }));
+  const uniques = [...new Map(recus.map((t) => [t.id, t])).values()];
+  // Un thème ajouté par une nouvelle version apparaît à la fin, actif.
+  return [...uniques, ...DEFAUTS.themes.filter((t) => !uniques.some((u) => u.id === t.id))];
+}
+
+function lieux(v: unknown): Lieu[] {
+  if (!Array.isArray(v) || v.length > 10) throw new Invalide('10 lieux au maximum');
+  const champs = ['code', 'nom', 'codePostal', 'departement', 'codeDepartement', 'codeRegion'] as const;
+  return v.map((l) => Object.fromEntries(champs.map((c) => {
+    if (typeof l?.[c] !== 'string' || l[c].length > 80) throw new Invalide('Lieu incorrect');
+    return [c, l[c]];
+  })) as unknown as Lieu);
+}
+
+const REGLES: { [C in keyof Reglages]: (v: unknown) => Reglages[C] } = {
+  themes,
+  motsFavoris: motsCles,
+  motsExclus: motsCles,
+  lieux,
+  tailleTexte: choix(['normal', 'grand', 'tres-grand'] as const),
+  apparence: choix(['auto', 'clair', 'sombre'] as const),
+  luAuto: choix([true, false]),
+  conservation: choix([45, 90, 180, 365]),
+  misAJour: choix([1, 2, 3, 5]),
+};
+
+export function lireReglages(base: Base): Reglages {
+  const lignes = base.prepare('SELECT cle, valeur FROM reglages').all() as { cle: string; valeur: string }[];
+  const lus = Object.fromEntries(lignes.map((l) => [l.cle, JSON.parse(l.valeur)])) as Partial<Reglages>;
+  return { ...DEFAUTS, ...lus, themes: themes(lus.themes ?? DEFAUTS.themes) };
+}
+
+export function modifierReglages(base: Base, demande: Record<string, unknown>): Reglages {
+  const valides = Object.entries(demande).map(([cle, valeur]) => {
+    if (!Object.hasOwn(REGLES, cle)) throw new Invalide('Réglage inconnu');
+    return [cle, JSON.stringify(REGLES[cle as keyof Reglages](valeur))] as const;
+  });
+  const ecrire = base.prepare('INSERT INTO reglages (cle, valeur) VALUES (?, ?) ON CONFLICT (cle) DO UPDATE SET valeur = excluded.valeur');
+  for (const [cle, valeur] of valides) ecrire.run(cle, valeur);
+  return lireReglages(base);
+}

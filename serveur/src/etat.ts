@@ -1,6 +1,5 @@
 import type { Source } from './base.ts';
-
-export type Etat = 'attente' | 'pause' | 'ordre' | 'panne' | 'muette';
+import type { Etat } from './types.ts';
 
 /** Nombre d'échecs de suite avant de signaler une panne (chaque échec compte déjà plusieurs essais). */
 export const ECHECS_PANNE = 3;

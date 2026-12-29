@@ -30,7 +30,7 @@ La fiabilité sera utilisée à l’étape 4 et reste ajustable.
 | L’Équipe | https://dwh.lequipe.fr/api/edito/rss?path=/ | Sport | Normale | Non |
 | franceinfo culture | https://www.franceinfo.fr/culture.rss | Culture | Normale | Oui |
 
-Les sources locales dépendent du lieu choisi dans les paramètres.
+Les sources locales dépendent du lieu choisi dans les paramètres : stations « ici » (42 zones) et France 3 (13 régions), listées dans `serveur/src/lieux.ts`. Outre-mer : pas de flux trouvé.
 
 Les Échos a été écarté : aucun flux accessible (erreurs 403 et 503). Challenges le remplace.
 
