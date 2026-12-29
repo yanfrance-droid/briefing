@@ -2,6 +2,7 @@ import { transaction, type Base } from './base.ts';
 import { HEURE } from './config.ts';
 import { mots } from './doublons.ts';
 import { Invalide, lireReglages } from './reglages.ts';
+import { reseauDe } from './reseaux.ts';
 import { themeArticle } from './themes.ts';
 import type { ArticleVu, Evenement, EvenementDetail, Liste, Reglages, Tri } from './types.ts';
 
@@ -13,6 +14,7 @@ interface Ligne {
   publie_le: number;
   collecte_le: number;
   nom: string;
+  source: string;
   media: string;
   theme: string;
   priorite: 'haute' | 'normale';
@@ -34,7 +36,8 @@ export interface Filtres {
 }
 
 const COLONNES = `SELECT a.evenement_id AS evenement, a.titre, a.chapo, a.url, a.publie_le, a.collecte_le,
-  s.nom, s.media, s.theme, s.priorite, s.fiable FROM articles a JOIN sources s ON s.id = a.source_id`;
+  s.nom, s.media, s.url AS source, s.priorite,
+  CASE WHEN s.theme IN ('france', 'monde') THEN coalesce(a.theme, s.theme) ELSE s.theme END AS theme, s.fiable FROM articles a JOIN sources s ON s.id = a.source_id`;
 
 function lireSuivi(base: Base): Suivi {
   const carte = <V>(sql: string) => new Map(base.prepare(sql).all().map((l) => [Number(l.id), l.v as V]));
@@ -66,9 +69,14 @@ function themeEvenement(lignes: Ligne[], principal: Ligne): string {
 /** Titres de rediffusion ou de direct : moins clairs pour présenter un sujet. */
 const SERVICE = /^(replay|(en )?direct|en images|vid[ée]os?|podcast)\b/i;
 
+function nomAffiche(l: Ligne): string {
+  const reseau = reseauDe(l.source);
+  return reseau ? `${l.nom} (${reseau})` : l.nom;
+}
+
 /** `lignes` : articles d'un même événement, du plus récent au plus ancien. */
 function resumer(id: number, lignes: Ligne[], suivi: Suivi, reglages: Reglages): Evenement {
-  const rang = (l: Ligne) => (SERVICE.test(l.titre) ? -8 : 0) + (l.chapo ? 4 : 0) + (l.priorite === 'haute' ? 2 : 0) + l.fiable;
+  const rang = (l: Ligne) => (SERVICE.test(l.titre) || reseauDe(l.source) ? -8 : 0) + (l.chapo ? 4 : 0) + (l.priorite === 'haute' ? 2 : 0) + l.fiable;
   const principal = lignes.reduce((m, l) => (rang(l) > rang(m) ? l : m));
   const luLe = suivi.lus.get(id);
   let misAJour = false;
@@ -85,7 +93,7 @@ function resumer(id: number, lignes: Ligne[], suivi: Suivi, reglages: Reglages):
     chapo: principal.chapo,
     theme: themeEvenement(lignes, principal),
     date: lignes[0]!.publie_le,
-    medias: [...new Map(lignes.map((l) => [l.media, l.nom])).values()],
+    medias: [...new Map(lignes.map((l) => [l.media, nomAffiche(l)])).values()],
     nbArticles: lignes.length,
     lu: luLe !== undefined && !misAJour,
     misAJour,
@@ -164,7 +172,7 @@ export function detail(base: Base, id: number): EvenementDetail | null {
   const lignes = base.prepare(`${COLONNES} WHERE a.evenement_id = ? ORDER BY a.publie_le DESC`).all(id) as unknown as Ligne[];
   if (!lignes.length) return null;
   const articles: ArticleVu[] = lignes.map((l) => (
-    { source: l.nom, media: l.media, titre: l.titre, chapo: l.chapo, url: l.url, publieLe: l.publie_le }));
+    { source: l.nom, reseau: reseauDe(l.source), media: l.media, titre: l.titre, chapo: l.chapo, url: l.url, publieLe: l.publie_le }));
   return { ...resumer(id, lignes, lireSuivi(base), lireReglages(base)), articles };
 }
 

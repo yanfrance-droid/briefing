@@ -53,3 +53,9 @@ Les décisions du 29/12/2026 viennent de `PLAN.md`, version 6 ; c’est la date 
 | 29/12/2026 | Crues par Vigicrues, complété par la vigilance de Météo-France | Service officiel, avec le nom des cours d’eau |
 | 29/12/2026 | Règle d’urgence : 3 médias fiables en 30 minutes et un mot grave | Sans mot grave, 2 bandeaux inutiles en 24 heures lors de la mesure |
 | 29/12/2026 | Bandeau pour l’orange et le rouge, simple ligne pour le jaune | Le jaune est fréquent et ne demande pas d’agir |
+| 29/12/2026 | 8 comptes Bluesky de départ, aucun compte Mastodon | Comptes officiels ou de presse, publics |
+| 29/12/2026 | Lecture par l’accès public de Bluesky et le RSS de Mastodon | Ni compte, ni clé, ni mot de passe |
+| 29/12/2026 | Seuls AFP et Mediapart comptent dans la règle d’urgence ; jamais un compte ajouté | Éviter les fausses alertes |
+| 29/12/2026 | Un message ne donne pas son titre à un sujet si un média en parle | Titres de presse plus lisibles |
+| 29/12/2026 | Étiquette « Idée reçue » conservée dans le titre | Sans elle, l’Insee semblerait affirmer l’idée qu’il corrige |
+| 29/12/2026 | X, Facebook, Instagram et tendances Bluesky écartés | Accès fermé ou payant ; tendances centrées sur les États-Unis |

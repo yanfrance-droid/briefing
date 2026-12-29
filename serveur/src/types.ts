@@ -5,6 +5,8 @@ export type Etat = 'attente' | 'pause' | 'ordre' | 'panne' | 'muette';
 
 export interface ArticleVu {
   source: string;
+  /** « Bluesky » ou « Mastodon » ; absent des favoris enregistrés avant la version 0.5.0. */
+  reseau?: string | null;
   media: string;
   titre: string;
   chapo: string;
@@ -125,6 +127,7 @@ export interface Lecture {
 
 export interface SourceVue {
   id: number;
+  reseau: string | null;
   nom: string;
   url: string;
   theme: string;

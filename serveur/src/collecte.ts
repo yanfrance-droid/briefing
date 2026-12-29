@@ -1,7 +1,8 @@
 import { lireSources, transaction, type Base, type Source } from './base.ts';
 import { config } from './config.ts';
 import { Regroupeur } from './doublons.ts';
-import { lireFlux, type ArticleRecu } from './flux.ts';
+import { lireContenu, type ArticleRecu } from './flux.ts';
+import { adresseCollecte } from './reseaux.ts';
 import { ErreurCollecte, telecharger } from './telechargement.ts';
 
 export interface Bilan {
@@ -18,7 +19,7 @@ export function enregistrer(base: Base, sourceId: number, recus: ArticleRecu[], 
     'SELECT id, source_id, titre, chapo FROM articles WHERE url = ? OR (source_id = ? AND guid = ?) LIMIT 1');
   const modifier = base.prepare('UPDATE articles SET titre = ?, chapo = ?, modifie_le = ? WHERE id = ?');
   const ajouter = base.prepare(`INSERT INTO articles
-    (source_id, evenement_id, guid, url, titre, chapo, publie_le, collecte_le) VALUES (?,?,?,?,?,?,?,?)`);
+    (source_id, evenement_id, guid, url, titre, chapo, publie_le, collecte_le, theme) VALUES (?,?,?,?,?,?,?,?,?)`);
   const { media } = base.prepare('SELECT media FROM sources WHERE id = ?').get(sourceId) as { media: string };
   let regroupeur: Regroupeur | undefined;
 
@@ -41,7 +42,7 @@ export function enregistrer(base: Base, sourceId: number, recus: ArticleRecu[], 
     regroupeur ??= new Regroupeur(base, recus);
     const evenement = regroupeur.trouver(a, media)
       ?? Number(base.prepare('INSERT INTO evenements (cree_le) VALUES (?)').run(maintenant).lastInsertRowid);
-    ajouter.run(sourceId, evenement, a.guid, a.url, a.titre, a.chapo, a.publieLe, maintenant);
+    ajouter.run(sourceId, evenement, a.guid, a.url, a.titre, a.chapo, a.publieLe, maintenant, a.theme ?? null);
     regroupeur.ajouter(a, media, evenement);
     bilan.nouveaux++;
   }
@@ -56,10 +57,10 @@ export async function collecterSource(base: Base, source: Source, charger: Telec
     (source_id, debut, duree, statut, essais, recus, nouveaux, modifies, ignores, erreur) VALUES (?,?,?,?,?,?,?,?,?,?)`);
   let essais = 1;
   try {
-    const r = await charger(source.url, { etag: source.etag, modifieHttp: source.modifie_http });
+    const r = await charger(adresseCollecte(source.url), { etag: source.etag, modifieHttp: source.modifie_http });
     essais = r.essais;
     const maintenant = Date.now();
-    const recus = r.inchange ? [] : lireFlux(r.xml, maintenant);
+    const recus = r.inchange ? [] : lireContenu(source.url, r.xml, maintenant);
     transaction(base, () => {
       const b = enregistrer(base, source.id, recus, maintenant);
       const dernier = recus.reduce((max, a) => Math.max(max, a.publieLe), source.dernier_article ?? 0) || null;

@@ -95,6 +95,7 @@ Dates en millisecondes UTC.
 | `base.ts` | Schéma, transactions, purge |
 | `telechargement.ts` | Requêtes HTTP, réessais, cache (304) |
 | `flux.ts`, `nettoyage.ts` | Lecture RSS et Atom, texte, dates, adresses |
+| `reseaux.ts` | Pages Bluesky et Mastodon : adresses, tri des messages, titre et résumé |
 | `doublons.ts` | Regroupement en événements |
 | `collecte.ts` | Collecte et enregistrement |
 | `etat.ts` | État d’une source |
@@ -151,6 +152,15 @@ L’application n’a pas de mot de passe. Le serveur refuse les demandes venues
 - Une coupure ou une erreur du serveur distant donne lieu à 3 nouveaux essais ; un refus (403, 404) n’est pas réessayé avant l’échéance suivante.
 - **En panne** : 3 collectes de suite en échec. **Muette** : aucun article récent dans le délai propre à la source.
 - Un article de plus de 30 jours à son arrivée est ignoré.
+
+## Bluesky et Mastodon
+- L’adresse de la page suffit. Bluesky est lu par son accès public, sans clé ; Mastodon par le flux RSS de la page.
+- Bluesky : réponses et partages écartés, ainsi que les comptes qui refusent la lecture sans connexion. Mastodon : le flux de la page est pris tel quel.
+- Messages sans information écartés par une liste d’expressions (vœux, recrutement, dons, invitations) et une longueur minimale. Le tri est imparfait : quelques messages promotionnels passent.
+- Titre : celui de l’article joint s’il y en a un, sinon la première phrase du message, coupée à 150 caractères au plus.
+- Dans un sujet, l’article d’un média est préféré au message pour le titre affiché.
+- Thème des comptes généralistes : les drapeaux du message indiquent France ou Monde.
+- Un compte ajouté n’est jamais fiable : il ne compte pas dans la règle d’urgence.
 
 ## Regroupement des doublons
 1. Même adresse, ou même identifiant dans le même flux : article déjà connu, mis à jour si le texte a changé.

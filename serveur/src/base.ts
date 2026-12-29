@@ -132,6 +132,8 @@ export function ouvrirBase(chemin: string, depart: SourceDepart[] = sourcesDepar
   const base = new DatabaseSync(chemin);
   base.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON;');
   base.exec(SCHEMA);
+  // Colonne ajoutée par la version 0.5.0.
+  if (!base.prepare("SELECT 1 FROM pragma_table_info('articles') WHERE name = 'theme'").get()) base.exec('ALTER TABLE articles ADD COLUMN theme TEXT');
   // Une source déjà présente n'est jamais réécrite : ses réglages appartiennent à l'utilisateur.
   for (const s of depart) ajouterSource(base, s);
   return base;

@@ -40,4 +40,12 @@ export const sourcesDepart: SourceDepart[] = [
   s('futura', 'Futura', 'futura', 'sciences', 'normale', false, 3 * JOUR, 'https://www.futura-sciences.com/rss/actualites.xml'),
   s('lequipe', 'L’Équipe', 'lequipe', 'sport', 'normale', false, JOUR, 'https://dwh.lequipe.fr/api/edito/rss?path=/'),
   s('franceinfo-culture', 'franceinfo culture', 'franceinfo', 'culture', 'normale', true, 3 * JOUR, 'https://www.franceinfo.fr/culture.rss'),
+  s('bsky-afp', 'AFP', 'afp', 'france', 'haute', true, JOUR, 'https://bsky.app/profile/afp.com'),
+  s('bsky-afp-factuel', 'AFP Factuel', 'afp', 'france', 'normale', false, 14 * JOUR, 'https://bsky.app/profile/factuel.afp.com'),
+  s('bsky-mediapart', 'Mediapart', 'mediapart', 'france', 'normale', true, 2 * JOUR, 'https://bsky.app/profile/mediapart.fr'),
+  s('bsky-meteofrance', 'Météo-France', 'meteofrance', 'france', 'normale', false, 14 * JOUR, 'https://bsky.app/profile/meteofrance.com'),
+  s('bsky-santepubliquefrance', 'Santé publique France', 'santepubliquefrance', 'sante', 'normale', false, 30 * JOUR, 'https://bsky.app/profile/santepubliquefrance.fr'),
+  s('bsky-cnrs', 'CNRS', 'cnrs', 'sciences', 'normale', false, 21 * JOUR, 'https://bsky.app/profile/cnrs.fr'),
+  s('bsky-insee', 'Insee', 'insee', 'economie', 'normale', false, 21 * JOUR, 'https://bsky.app/profile/insee.fr'),
+  s('bsky-anssi', 'ANSSI', 'anssi', 'tech', 'normale', false, 21 * JOUR, 'https://bsky.app/profile/anssi-fr.bsky.social'),
 ];

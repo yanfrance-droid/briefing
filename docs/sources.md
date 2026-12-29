@@ -36,6 +36,22 @@ Les Échos a été écarté : aucun flux accessible (erreurs 403 et 503). Challe
 
 Également testés et utilisables : BFM Économie, Le Monde Économie, Le Monde Culture, TICsanté, DSIH.
 
+## Comptes Bluesky de départ
+Vérifiés le 29/12/2026. Aucun compte Mastodon au départ.
+
+| Nom | Page | Thème | Priorité | Fiabilité |
+|---|---|---|---|---|
+| AFP | https://bsky.app/profile/afp.com | France et général | Haute | Oui |
+| AFP Factuel | https://bsky.app/profile/factuel.afp.com | France et général | Normale | Non |
+| Mediapart | https://bsky.app/profile/mediapart.fr | France et général | Normale | Oui |
+| Météo-France | https://bsky.app/profile/meteofrance.com | France et général | Normale | Non |
+| Santé publique France | https://bsky.app/profile/santepubliquefrance.fr | Santé | Normale | Non |
+| CNRS | https://bsky.app/profile/cnrs.fr | Sciences | Normale | Non |
+| Insee | https://bsky.app/profile/insee.fr | Économie | Normale | Non |
+| ANSSI | https://bsky.app/profile/anssi-fr.bsky.social | Tech | Normale | Non |
+
+Une page se copie depuis le navigateur : `https://bsky.app/profile/…` ou `https://serveur/@nom`. X, Facebook et Instagram ne sont pas pris en charge.
+
 ## Particularités constatées
 | Source | Constat | Conséquence pour la collecte |
 |---|---|---|
@@ -59,12 +75,11 @@ Les conditions d’utilisation des flux n’ont pas été relues média par méd
 | MeteoAlarm (relais de Météo-France) | Vigilance météo | 4 | Licence proche de CC BY 4.0, conditions supplémentaires pour une rediffusion : usage personnel seulement |
 | Vigicrues | Crues | 4 | Conditions générales d’utilisation |
 | Autres services publics | Alertes officielles | Non attribuée | Liste à établir |
-| Bluesky et Mastodon | Comptes fiables choisis à la main | 5 | Liste des comptes |
 
 ## Mode lecture (essais du 29/12/2026)
 - **Texte récupéré** : franceinfo, ici, RFI, Next, Numerama, Futura, ANSM, TICpharma (début seulement).
 - **Selon l’article** (certains payants ou en échec) : Le Figaro, L’Équipe, Challenges, Sciences et Avenir, France 24, HAS.
-- **Pas de lecture** : Le Monde, Libération, Courrier international (accès refusé), La Tribune (texte absent de la page).
+- **Pas de lecture** : Mediapart, Le Monde, Libération, Courrier international (accès refusé), La Tribune (texte absent de la page).
 
 ## Règles
 - Un média sans flux utilisable est remplacé.

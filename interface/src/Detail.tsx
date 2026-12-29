@@ -31,10 +31,10 @@ export function Detail({ e, actions, fermer }: { e: Evenement; actions: Actions;
         <ol className="articles">
           {articles?.map((a) => (
             <li key={a.url}>
-              <p className="entete"><b>{a.source}</b><span>{quand(a.publieLe)}</span></p>
+              <p className="entete"><b>{a.source}</b>{a.reseau && <span>{a.reseau}</span>}<span>{quand(a.publieLe)}</span></p>
               {a.titre !== e.titre && <h2>{a.titre}</h2>}
-              {a.chapo ? <p>{a.chapo}</p> : <p className="discret">Ce média ne fournit pas de résumé.</p>}
-              <Lire url={a.url} />
+              {a.chapo ? <p>{a.chapo}</p> : <p className="discret">{a.reseau ? 'Message sans autre texte.' : 'Ce média ne fournit pas de résumé.'}</p>}
+              <Lire url={a.url} message={!!a.reseau && /\/post\/|\/@[^/]+\/\d+$/.test(a.url)} />
             </li>
           ))}
         </ol>

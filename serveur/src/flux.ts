@@ -1,5 +1,7 @@
+import { decodeHTML } from 'entities';
 import { XMLParser } from 'fast-xml-parser';
 import { adresseCanonique, datePublication, nettoyerChapo, texteSimple } from './nettoyage.ts';
+import { decouper, lireBluesky, nomBluesky, reseauDe } from './reseaux.ts';
 
 export interface ArticleRecu {
   guid: string;
@@ -7,6 +9,8 @@ export interface ArticleRecu {
   titre: string;
   chapo: string;
   publieLe: number;
+  /** Thème propre à l'article, quand le message l'indique. */
+  theme?: string;
 }
 
 // Les entités sont décodées par nettoyage.ts, pas par le lecteur XML.
@@ -59,18 +63,32 @@ export function titreFlux(xml: string): string {
 /** Lit un flux RSS 2.0, RDF ou Atom. Lève une erreur si le document n'est pas un flux. */
 export function lireFlux(xml: string, maintenant: number): ArticleRecu[] {
   const racine = racineFlux(xml);
+  const mastodon = /^Mastodon/.test(texte(racine.generator));
   const articles: ArticleRecu[] = [];
   for (const e of (racine.item ?? racine.entry ?? []) as Noeud[]) {
     const url = adresseCanonique(lien(e.link));
-    const titre = texteSimple(texte(e.title));
+    let titre = texteSimple(texte(e.title));
+    let chapo = nettoyerChapo(texte(e.description ?? e.summary));
+    if (!titre && mastodon) {
+      // Un message n'a pas de titre : il est tiré de sa première phrase.
+      const message = decouper(decodeHTML(texte(e.description)).split(/<br\s*\/?>|<\/p>/i).map(texteSimple).join('\n'));
+      if (message) ({ titre, chapo } = message);
+    }
     if (!url || !titre) continue;
     articles.push({
       guid: texte(e.guid ?? e.id).trim() || url,
       url,
       titre,
-      chapo: nettoyerChapo(texte(e.description ?? e.summary)),
+      chapo,
       publieLe: datePublication(texte(e.pubDate ?? e['dc:date'] ?? e.published ?? e.updated), maintenant),
     });
   }
   return articles;
 }
+
+/** Lit ce qu'une source a répondu : flux RSS, Atom, Mastodon ou page Bluesky. */
+export const lireContenu = (url: string, contenu: string, maintenant: number): ArticleRecu[] =>
+  (reseauDe(url) === 'Bluesky' ? lireBluesky(contenu, maintenant) : lireFlux(contenu, maintenant));
+
+export const nomContenu = (url: string, contenu: string): string =>
+  (reseauDe(url) === 'Bluesky' ? nomBluesky(contenu) : titreFlux(contenu)).slice(0, 60);

@@ -180,12 +180,13 @@ export function chercherUrgences(base: Base, maintenant = Date.now()): void {
   const { alerteActu, motsUrgents } = lireReglages(base);
   const avant = lireSource<Alerte[]>(base, 'actu')?.contenu.filter((a) => a.fin! > maintenant) ?? [];
   if (!alerteActu) return garderSiChange(base, []);
-  const fiables = new Set(base.prepare('SELECT nom FROM sources WHERE fiable = 1').all().map((l) => String(l.nom)));
+  // Par adresse d'article et non par nom : une source ajoutée peut porter le nom d'un média fiable.
+  const fiable = base.prepare('SELECT 1 FROM articles a JOIN sources s ON s.id = a.source_id WHERE a.url = ? AND s.fiable = 1');
   const recents = chercher(base, { vue: 'fil', tri: 'date', theme: null, debut: maintenant - REGLES_ALERTE.dureeActu, fin: maintenant + HEURE }, maintenant)
     .filter((e) => e.medias.length >= REGLES_ALERTE.medias);
   const nouvelles = recents.flatMap((e): Alerte[] => {
     if (avant.some((a) => a.evenement === e.id)) return [];
-    const debut = devenuUrgent(detail(base, e.id!)!.articles.filter((a) => fiables.has(a.source)), motsUrgents);
+    const debut = devenuUrgent(detail(base, e.id!)!.articles.filter((a) => fiable.get(a.url)), motsUrgents);
     if (debut === null || debut + REGLES_ALERTE.dureeActu <= maintenant) return [];
     return [{
       cle: `actu:${e.id}`, type: 'actu', niveau: 3, titre: e.titre, lieu: '', detail: `${e.medias.length} médias en parlent`,

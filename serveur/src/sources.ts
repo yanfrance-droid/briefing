@@ -5,8 +5,9 @@ import { ajouterSource, lireSources, transaction, type Base, type Source } from 
 import { collecterSource } from './collecte.ts';
 import { JOUR } from './config.ts';
 import { etatSource } from './etat.ts';
-import { lireFlux, titreFlux } from './flux.ts';
+import { lireContenu, nomContenu } from './flux.ts';
 import { sourcesLocales } from './lieux.ts';
+import { adresseCollecte, lirePage, reseauDe } from './reseaux.ts';
 import { Invalide, lireReglages } from './reglages.ts';
 import { telecharger } from './telechargement.ts';
 import { THEMES } from './themes.ts';
@@ -36,12 +37,15 @@ export async function adressePublique(brute: unknown): Promise<string> {
 }
 
 export async function essayerFlux(brute: unknown): Promise<EssaiFlux & { url: string }> {
-  const url = await adressePublique(brute);
+  const page = lirePage(String(brute));
+  const url = await adressePublique(page?.url ?? brute);
   try {
-    const { xml } = await telecharger(url, { etag: null, modifieHttp: null }, { pauses: [1000], delai: 10_000 });
-    const articles = lireFlux(xml, Date.now());
-    return { url, nom: titreFlux(xml) || new URL(url).hostname, total: articles.length, titres: articles.slice(0, 3).map((a) => a.titre) };
+    const { xml } = await telecharger(adresseCollecte(url), { etag: null, modifieHttp: null }, { pauses: [1000], delai: 10_000 });
+    const articles = lireContenu(url, xml, Date.now());
+    return { url, nom: nomContenu(url, xml) || page?.compte || new URL(url).hostname, total: articles.length, titres: articles.slice(0, 3).map((a) => a.titre) };
   } catch (e) {
+    if (page) throw new Invalide(page.reseau === 'Bluesky' ? 'Page Bluesky introuvable ou fermée au public'
+      : 'Page introuvable. Seuls les flux RSS, Bluesky et Mastodon sont acceptés.');
     throw new Invalide(`Flux inutilisable : ${(e as Error).message}`);
   }
 }
@@ -62,9 +66,13 @@ export async function creerSource(base: Base, demande: Record<string, unknown>):
   const nom = nomValide(demande.nom);
   const { url } = await essayerFlux(demande.url);
   if (lireSources(base).some((s) => s.url === url)) throw new Invalide('Cette source est déjà dans la liste');
+  const page = lirePage(url);
+  const site = page?.compte ?? new URL(url).hostname.replace(/^www\./, '');
+  // La page d'un média déjà suivi ne compte pas comme un média de plus.
+  const media = lireSources(base).find((s) => s.media === site.split('.')[0])?.media ?? site;
   ajouterSource(base, {
-    cle: `perso-${randomUUID()}`, nom, media: new URL(url).hostname.replace(/^www\./, ''), url, theme,
-    priorite: 'normale', fiable: false, delaiMuet: 7 * JOUR,
+    cle: `perso-${randomUUID()}`, nom, media, url, theme,
+    priorite: 'normale', fiable: false, delaiMuet: (page ? 30 : 7) * JOUR,
   });
   await collecterSource(base, lireSources(base).find((s) => s.url === url)!);
 }
@@ -91,7 +99,7 @@ const supprimable = (s: Source) => /^(perso|local)-/.test(s.cle);
 
 export function listerSources(base: Base): SourceVue[] {
   return lireSources(base).map((s) => ({
-    id: s.id, nom: s.nom, url: s.url, theme: s.theme, priorite: s.priorite, active: s.active === 1, etat: etatSource(s),
+    id: s.id, nom: s.nom, url: s.url, reseau: reseauDe(s.url), theme: s.theme, priorite: s.priorite, active: s.active === 1, etat: etatSource(s),
     dernierSucces: s.dernier_succes, dernierArticle: s.dernier_article, erreur: s.derniere_erreur, supprimable: supprimable(s),
   }));
 }

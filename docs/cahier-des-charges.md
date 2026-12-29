@@ -114,4 +114,3 @@ Aucun ne bloque l’étape 1.
 |---|---|
 | Sources locales d’outre-mer : aucun flux trouvé pour l’instant | Non attribuée |
 | Conditions d’utilisation de franceinfo pour « Il y a un an » : `robots.txt` ne l’interdit pas, conditions générales non relues | Non attribuée |
-| Comptes Bluesky et Mastodon | 5 |

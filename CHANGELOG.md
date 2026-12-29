@@ -2,6 +2,18 @@
 
 ## [Non publié]
 
+## [0.5.0] - 29/12/2026
+
+### Ajouté
+- Étape 5 : les pages publiques Bluesky et Mastodon se suivent comme les autres sources, sans compte ni mot de passe.
+- 8 comptes de départ sur Bluesky : AFP, AFP Factuel, Mediapart, Météo-France, Santé publique France, CNRS, Insee, ANSSI.
+- Paramètres → Sources : coller l’adresse d’une page Bluesky ou Mastodon pour l’ajouter.
+- « Bluesky » ou « Mastodon » affiché à côté du nom.
+- 6 tests automatiques de plus, 48 au total.
+
+### Modifié
+- Règle d’urgence : une source ajoutée ne compte jamais, même si elle porte le nom d’un média fiable.
+
 ## [0.4.1] - 29/12/2026
 
 ### Corrigé

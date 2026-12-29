@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { api, type Lecture } from './api.ts';
 import { Icone } from './icones.tsx';
 
-/** Texte de l'article, chargé seulement à la demande. */
-export function Lire({ url }: { url: string }) {
+/** Texte de l'article, chargé seulement à la demande. Un message de réseau social est déjà affiché en entier. */
+export function Lire({ url, message = false }: { url: string; message?: boolean }) {
   const [lecture, setLecture] = useState<Lecture | null>(null);
   const [etat, setEtat] = useState<'ferme' | 'charge' | 'ouvert'>('ferme');
   const [erreur, setErreur] = useState('');
@@ -32,7 +32,7 @@ export function Lire({ url }: { url: string }) {
       {lecture.partiel && <p className="discret">Le site ne donne que le début de cet article.</p>}
     </div>}
     <p className="liens">
-      {!erreur && <button className="secondaire" disabled={etat === 'charge'} aria-expanded={etat === 'ouvert'} onClick={() => void basculer()}>
+      {!erreur && !message && <button className="secondaire" disabled={etat === 'charge'} aria-expanded={etat === 'ouvert'} onClick={() => void basculer()}>
         {etat === 'charge' ? 'Chargement…' : etat === 'ouvert' ? 'Replier' : 'Lire ici'}</button>}
       <a href={url} target="_blank" rel="noreferrer">Ouvrir sur le site<Icone nom="externe" /></a>
     </p>

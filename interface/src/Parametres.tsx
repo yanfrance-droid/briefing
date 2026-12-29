@@ -135,11 +135,11 @@ function NouvelleSource({ ajoutee, signaler }: { ajoutee: (s: SourceVue[]) => vo
   };
   return <form className="nouvelle" onSubmit={envoyer}>
     <h3>Ajouter une source</h3>
-    <label>Adresse du flux RSS<input type="url" required placeholder="https://" value={url}
+    <label>Adresse à suivre<small>Flux RSS, page Bluesky ou page Mastodon. Aucun compte à créer.</small><input type="url" required placeholder="https://" value={url}
       onChange={(e) => { setUrl(e.target.value); setEssai(null); }} /></label>
     {essai && <>
-      <p>{essai.total ? `Ce flux fonctionne : ${essai.total} articles.` : 'Ce flux répond, mais il est vide pour l’instant.'}</p>
-      <ul className="apercu">{essai.titres.map((t) => <li key={t}>{t}</li>)}</ul>
+      <p>{essai.total ? `Cette adresse fonctionne : ${essai.total} articles ou messages.` : 'Cette adresse répond, mais rien n’y est publié pour l’instant.'}</p>
+      <ul className="apercu">{essai.titres.map((t, i) => <li key={i}>{t}</li>)}</ul>
       <label>Nom<input required maxLength={60} value={nom} onChange={(e) => setNom(e.target.value)} /></label>
       <ChoixTheme valeur={theme} changer={setTheme} /></>}
     <button className={essai ? 'primaire' : 'secondaire'} disabled={enCours}>
@@ -155,7 +155,7 @@ function Sources({ sources, setSources, signaler }: { sources: SourceVue[]; setS
     }
   };
   return <><div className="sources">{sources.map((s) => <details key={s.id}>
-    <summary><span>{s.nom}<small>{THEMES[s.theme]}</small></span><span className={`etat-source ${s.etat}`}>{ETATS[s.etat]}</span></summary>
+    <summary><span>{s.nom}<small>{THEMES[s.theme]}{s.reseau && ` · ${s.reseau}`}</small></span><span className={`etat-source ${s.etat}`}>{ETATS[s.etat]}</span></summary>
     <div className="contenu">
       <p className="discret">Dernier article : {s.dernierArticle ? quand(s.dernierArticle) : 'aucun'}. Dernière réponse : {s.dernierSucces ? quand(s.dernierSucces) : 'aucune'}.</p>
       {s.erreur && <p className="erreur">Dernière erreur : {s.erreur}</p>}
