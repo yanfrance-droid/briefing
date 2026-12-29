@@ -89,12 +89,16 @@ export function lireReglages(base: Base): Reglages {
   return { ...DEFAUTS, ...lus, themes: themes(lus.themes ?? DEFAUTS.themes) };
 }
 
-export function modifierReglages(base: Base, demande: Record<string, unknown>): Reglages {
-  const valides = Object.entries(demande).map(([cle, valeur]) => {
+export function validerReglages(demande: Record<string, unknown>): Partial<Reglages> {
+  return Object.fromEntries(Object.entries(demande).map(([cle, valeur]) => {
     if (!Object.hasOwn(REGLES, cle)) throw new Invalide('Réglage inconnu');
-    return [cle, JSON.stringify(REGLES[cle as keyof Reglages](valeur))] as const;
-  });
+    return [cle, REGLES[cle as keyof Reglages](valeur)];
+  }));
+}
+
+export function modifierReglages(base: Base, demande: Record<string, unknown>): Reglages {
+  const valides = Object.entries(validerReglages(demande));
   const ecrire = base.prepare('INSERT INTO reglages (cle, valeur) VALUES (?, ?) ON CONFLICT (cle) DO UPDATE SET valeur = excluded.valeur');
-  for (const [cle, valeur] of valides) ecrire.run(cle, valeur);
+  for (const [cle, valeur] of valides) ecrire.run(cle, JSON.stringify(valeur));
   return lireReglages(base);
 }

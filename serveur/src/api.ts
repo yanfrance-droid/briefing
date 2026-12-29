@@ -2,16 +2,19 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { creerTest, lireAlertes, masquer } from './alertes.ts';
 import type { Base } from './base.ts';
 import { lireBriefing } from './briefing.ts';
+import { local } from './calendrier.ts';
 import { config } from './config.ts';
+import { apercu, exporter, importer } from './echange.ts';
 import { ajouterFavori, chercher, detail, donnerAvis, lister, listerFavoris, marquerLus, retirerFavori, type Filtres } from './evenements.ts';
 import { lireArticle } from './lecture.ts';
 import { chercherCommunes } from './lieux.ts';
 import { Invalide, lireReglages, modifierReglages } from './reglages.ts';
+import { copier, etatDonnees, sauvegarder } from './sauvegarde.ts';
 import { ajouterLocale, creerSource, essayerFlux, listerLocales, listerSources, modifierSource, supprimerSource } from './sources.ts';
 import { THEMES } from './themes.ts';
 
 type Corps = Record<string, unknown>;
-interface Appel { base: Base; id: number; corps: Corps; params: URLSearchParams }
+interface Appel { base: Base; id: number; corps: Corps; params: URLSearchParams; reponse: ServerResponse }
 
 function lireFiltres(p: URLSearchParams): Filtres {
   const tri = p.get('tri') ?? 'importance';
@@ -30,6 +33,15 @@ function lireIds(v: unknown): number[] {
 }
 
 const fait = { ok: true };
+
+function essayerCopie(action: () => void, message: string): void {
+  try {
+    action();
+  } catch (e) {
+    console.error('Sauvegarde :', (e as Error).message);
+    throw new Invalide(message);
+  }
+}
 
 const ROUTES: [string, RegExp, (a: Appel) => unknown][] = [
   ['GET', /^\/api\/version$/, () => ({ version: config.version })],
@@ -100,15 +112,30 @@ const ROUTES: [string, RegExp, (a: Appel) => unknown][] = [
     await ajouterLocale(base, corps.cle);
     return listerLocales(base);
   }],
+  ['GET', /^\/api\/donnees$/, () => etatDonnees()],
+  ['POST', /^\/api\/sauvegarde$/, ({ base }) => {
+    essayerCopie(() => sauvegarder(base), 'La sauvegarde a échoué. Vérifier l’espace disque de la machine.');
+    return etatDonnees();
+  }],
+  ['GET', /^\/api\/export$/, ({ base, reponse }) => {
+    reponse.setHeader('Content-Disposition', `attachment; filename="briefing-export-${local(Date.now()).jour}.json"`);
+    return exporter(base);
+  }],
+  ['POST', /^\/api\/import\/essai$/, ({ base, corps }) => apercu(base, corps)],
+  ['POST', /^\/api\/import$/, async ({ base, corps }) => {
+    apercu(base, corps);
+    essayerCopie(() => copier(base, 'avant-import.db'), 'La sauvegarde préalable a échoué. Import annulé, rien n’a été modifié.');
+    return { ...await importer(base, corps), reglages: lireReglages(base) };
+  }],
 ];
 
-async function lireCorps(requete: IncomingMessage): Promise<Corps> {
+async function lireCorps(requete: IncomingMessage, max: number): Promise<Corps> {
   // Un site malveillant ne peut pas envoyer ce type de contenu sans l'accord du serveur, qui ne le donne jamais.
   if (!/^application\/json\b/.test(requete.headers['content-type'] ?? '')) throw new Invalide('Format non accepté');
   let texte = '';
   for await (const m of requete.setEncoding('utf8')) {
     texte += m;
-    if (texte.length > 200_000) throw new Invalide('Demande trop volumineuse');
+    if (texte.length > max) throw new Invalide('Demande trop volumineuse');
   }
   try {
     const corps = JSON.parse(texte || '{}');
@@ -126,8 +153,8 @@ export async function repondreApi(base: Base, requete: IncomingMessage, reponse:
     for (const [methode, motif, action] of ROUTES) {
       const trouve = motif.exec(url.pathname);
       if (!trouve || methode !== requete.method) continue;
-      const corps = methode === 'GET' ? {} : await lireCorps(requete);
-      const resultat = await action({ base, id: Number(trouve[1]), corps, params: url.searchParams });
+      const corps = methode === 'GET' ? {} : await lireCorps(requete, url.pathname.startsWith('/api/import') ? 50_000_000 : 200_000);
+      const resultat = await action({ base, id: Number(trouve[1]), corps, params: url.searchParams, reponse });
       return resultat === null ? envoyer(404, { erreur: 'Ce sujet n’existe plus' }) : envoyer(200, resultat);
     }
     envoyer(404, { erreur: 'Adresse inconnue' });

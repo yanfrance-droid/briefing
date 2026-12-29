@@ -15,7 +15,7 @@ COPY --from=construction /app/package.json ./
 COPY --from=construction /app/node_modules ./node_modules
 COPY --from=construction /app/dist ./dist
 COPY serveur/src ./serveur/src
-RUN mkdir /donnees && chown node:node /donnees
+RUN mkdir /donnees /sauvegardes && chown node:node /donnees /sauvegardes
 USER node
 EXPOSE 8787
 CMD ["node", "serveur/src/index.ts"]

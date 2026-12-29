@@ -26,5 +26,12 @@ nettoyer() {
   echo "  Espace libre : $(df -h "$PWD" | awk 'NR == 2 { print $4 }')"
 }
 
+# Dossier des sauvegardes, lisible et modifiable par le seul utilisateur du conteneur.
+preparer_sauvegardes() {
+  mkdir -p sauvegardes
+  chown 1000:1000 sauvegardes
+  chmod 700 sauvegardes
+}
+
 # Version installée, lue dans package.json.
 version() { sed -n 's/^  "version": "\(.*\)",$/\1/p' package.json; }

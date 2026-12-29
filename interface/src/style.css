@@ -43,6 +43,7 @@ small { display: block; font-size: .85rem; color: var(--discret); font-weight: 4
 .primaire { background: var(--accent); color: var(--sur-accent) }
 .secondaire { background: var(--creux) }
 .danger { color: var(--erreur); background: var(--creux) }
+a.secondaire { color: inherit; text-decoration: none }
 .large { width: 100% }
 .rond { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; color: var(--discret); flex: none }
 .rond[aria-pressed="true"] { color: var(--accent) }
@@ -155,6 +156,8 @@ input:not([type="checkbox"]), select { width: 100%; min-width: 0; min-height: 3r
 .message span { padding: .6rem 0 }
 .message button { min-height: 3rem; padding: 0 .8rem; font-weight: 700; text-decoration: underline; text-underline-offset: .2em; display: grid; place-items: center }
 
+.groupe { margin: 1.25rem 0 1.5rem }
+.groupe > h2 { font-size: .95rem; color: var(--discret); margin: 0 1rem .5rem }
 .rubrique { background: var(--surface); border-radius: 1rem; margin-bottom: .75rem }
 summary { display: flex; align-items: center; gap: .75rem; min-height: 3.5rem; padding: .5rem 1rem; cursor: pointer; list-style: none; border-radius: 1rem }
 summary::-webkit-details-marker { display: none }

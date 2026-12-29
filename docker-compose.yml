@@ -14,9 +14,12 @@ services:
       BRIEFING_HOTE: 0.0.0.0
       BRIEFING_PORT: "8787"
       BRIEFING_BASE: /donnees/briefing.db
+      BRIEFING_SAUVEGARDES: /sauvegardes
       BRIEFING_FUSEAU: ${BRIEFING_FUSEAU:-Europe/Paris}
     volumes:
       - donnees:/donnees
+      # Sur le disque de la machine, hors du volume : une sauvegarde survit à sa perte.
+      - ./sauvegardes:/sauvegardes
     read_only: true
     tmpfs:
       - /tmp

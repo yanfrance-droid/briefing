@@ -87,6 +87,7 @@ main() {
     echo "BRIEFING_PORT=$port" >> .env
   fi
   chmod 600 .env
+  preparer_sauvegardes
 
   echo "→ Construction et démarrage sur le port $port"
   retenir_cache

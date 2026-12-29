@@ -59,3 +59,8 @@ Les décisions du 29/12/2026 viennent de `PLAN.md`, version 6 ; c’est la date 
 | 29/12/2026 | Un message ne donne pas son titre à un sujet si un média en parle | Titres de presse plus lisibles |
 | 29/12/2026 | Étiquette « Idée reçue » conservée dans le titre | Sans elle, l’Insee semblerait affirmer l’idée qu’il corrige |
 | 29/12/2026 | X, Facebook, Instagram et tendances Bluesky écartés | Accès fermé ou payant ; tendances centrées sur les États-Unis |
+| 29/12/2026 | Sauvegarde chaque nuit, 7 gardées, dans `/opt/briefing/sauvegardes` | Survivre à la perte du volume sans remplir le disque |
+| 29/12/2026 | Pas d’envoi vers un cloud ou une autre machine | Demanderait un compte et un mot de passe ; l’export couvre ce besoin |
+| 29/12/2026 | Restauration complète par `restore.sh`, pas depuis l’application | L’application doit être arrêtée ; évite une fausse manœuvre au pouce |
+| 29/12/2026 | Un import remplace les réglages et complète le reste | Rien n’est perdu parmi les favoris et sources déjà présents |
+| 29/12/2026 | Paramètres en 4 groupes, Sauvegarde dans sa propre rubrique | Demande de l’utilisateur : des paramètres bien rangés |

@@ -6,6 +6,7 @@ import { collecterEcheances } from './collecte.ts';
 import { config, HEURE, JOUR, MINUTE } from './config.ts';
 import { preparerPasse } from './passe.ts';
 import { lireReglages } from './reglages.ts';
+import { sauvegarderSiBesoin } from './sauvegarde.ts';
 import { creerServeur } from './serveur.ts';
 
 const base = ouvrirBase(config.base);
@@ -38,6 +39,13 @@ function officielles() {
   derniereAlerte = { lieux, le: Date.now() };
   actualiserOfficielles(base).catch((e) => console.error('Alertes :', e.message));
 }
+function sauvegarde() {
+  try {
+    sauvegarderSiBesoin(base);
+  } catch (e) {
+    console.error('Sauvegarde :', (e as Error).message);
+  }
+}
 const passe = () => void preparerPasse(base).catch((e) => console.error('Il y a un an :', e.message));
 const serveur = creerServeur(base, join(import.meta.dirname, '../../dist'));
 
@@ -52,6 +60,8 @@ serveur.listen(config.port, config.hote, () => {
   void collecter();
   passe();
   officielles();
+  sauvegarde();
+  setInterval(sauvegarde, 5 * MINUTE);
   setInterval(officielles, 15_000);
   setInterval(passe, 5 * MINUTE);
   setInterval(collecter, 30_000);

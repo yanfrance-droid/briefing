@@ -152,3 +152,20 @@ export interface EssaiFlux {
   total: number;
   titres: string[];
 }
+
+export interface EtatDonnees {
+  derniere: number | null;
+  nombre: number;
+  taille: number;
+  probleme: 'echec' | 'retard' | null;
+}
+
+/** Ce qu'un import ajouterait. */
+export interface ApercuImport {
+  exporteLe: number;
+  sources: number;
+  favoris: number;
+  avis: number;
+  /** Durée en jours, si l'import raccourcit la conservation actuelle. */
+  conservationReduite: number | null;
+}

@@ -2,6 +2,19 @@
 
 ## [Non publié]
 
+## [0.6.0] - 29/12/2026
+
+### Ajouté
+- Étape 6 : sauvegarde automatique chaque nuit dans `/opt/briefing/sauvegardes`, 7 gardées, rattrapée au redémarrage si la machine était éteinte.
+- Paramètres → Sauvegarde : date de la dernière sauvegarde, avertissement en cas de problème, « Sauvegarder maintenant ».
+- Export des réglages, sources, favoris et 👍 / 👎 dans un fichier ; import avec aperçu, confirmation et sauvegarde préalable.
+- `restore.sh` : retour complet à une sauvegarde, état actuel copié avant et remis en cas d’échec.
+- 5 tests automatiques de plus, 53 au total.
+
+### Modifié
+- Paramètres rangés en 4 groupes : Contenu, Briefing et alertes, Affichage, Mes données.
+- « Données » devient « Conservation ».
+
 ## [0.5.0] - 29/12/2026
 
 ### Ajouté

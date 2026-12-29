@@ -54,7 +54,8 @@ Accès par une roue dentée. Réglages enregistrés sur le serveur, donc communs
 | Mots-clés | Favoris et exclus | Vide |
 | Lecture | Taille du texte, mode sombre, passage automatique en « lu » à l’ouverture | Automatique désactivé |
 | IA | Moteur, dépense du mois, plafond | Aucun moteur |
-| Données | Durée de conservation, export des favoris et des réglages | 90 jours |
+| Conservation | Durée de conservation des articles | 90 jours |
+| Sauvegarde | Sauvegarde, export et import | Chaque nuit |
 | Avancé | Fréquence de collecte, règle d’urgence | Voir « Règles de fonctionnement » |
 
 **Lieu**
