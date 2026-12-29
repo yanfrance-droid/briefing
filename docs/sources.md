@@ -1,0 +1,68 @@
+# Sources
+
+Flux testés le 29/12/2026 depuis le PC de développement : les 20 flux ci-dessous fonctionnent. La liste utilisée au premier démarrage est dans `serveur/src/sources-depart.ts`.
+
+La fiabilité sera utilisée à l’étape 4 et reste ajustable.
+- Priorité haute : collecte toutes les 5 minutes ; normale : toutes les 30 minutes.
+- Fiabilité « Oui » : la source compte dans la règle d’urgence (3 sources en 30 minutes).
+
+## Médias de départ
+| Nom | Adresse du flux | Thème | Priorité | Fiabilité |
+|---|---|---|---|---|
+| franceinfo | https://www.franceinfo.fr/titres.rss | France et général | Haute | Oui |
+| Le Monde (en continu) | https://www.lemonde.fr/rss/en_continu.xml | France et général | Haute | Oui |
+| Le Figaro (flash) | https://www.lefigaro.fr/rss/figaro_flash-actu.xml | France et général | Haute | Oui |
+| Libération | https://www.liberation.fr/arc/outboundfeeds/rss-all/?outputType=xml | France et général | Normale | Oui |
+| France 24 | https://www.france24.com/fr/rss | Monde | Haute | Oui |
+| RFI | https://www.rfi.fr/fr/rss | Monde | Haute | Oui |
+| Courrier international | https://www.courrierinternational.com/feed/all/rss.xml | Monde | Normale | Non |
+| La Tribune | https://www.latribune.fr/rss/homepage | Économie | Normale | Oui |
+| Challenges | https://www.challenges.fr/rss.xml | Économie | Normale | Non |
+| Next | https://next.ink/feed/free | Tech | Normale | Non |
+| Numerama | https://www.numerama.com/feed/ | Tech | Normale | Non |
+| ANSM (actualités) | https://ansm.sante.fr/rss/actualites | Santé | Normale | Oui |
+| ANSM (sécurité) | https://ansm.sante.fr/rss/informations_securite | Matériel médical | Normale | Oui |
+| HAS (recommandations) | https://www.has-sante.fr/feed/Rss2.jsp?id=p_3081452 | Santé | Normale | Oui |
+| HAS (dispositifs médicaux) | https://www.has-sante.fr/feed/Rss2.jsp?id=p_3081446 | Matériel médical | Normale | Oui |
+| TICpharma | https://www.ticpharma.com/FluxRSS | Santé | Normale | Non |
+| Sciences et Avenir | https://www.sciencesetavenir.fr/rss.xml | Sciences | Normale | Non |
+| Futura | https://www.futura-sciences.com/rss/actualites.xml | Sciences | Normale | Non |
+| L’Équipe | https://dwh.lequipe.fr/api/edito/rss?path=/ | Sport | Normale | Non |
+| franceinfo culture | https://www.franceinfo.fr/culture.rss | Culture | Normale | Oui |
+
+Les sources locales dépendent du lieu choisi dans les paramètres.
+
+Les Échos a été écarté : aucun flux accessible (erreurs 403 et 503). Challenges le remplace.
+
+Également testés et utilisables : BFM Économie, Le Monde Économie, Le Monde Culture, TICsanté, DSIH.
+
+## Particularités constatées
+| Source | Constat | Conséquence pour la collecte |
+|---|---|---|
+| HAS | Connexion coupée environ une fois sur deux ou plus | Réessayer avant de signaler une panne |
+| HAS | Entrées très anciennes mêlées aux récentes | Ignorer les articles trop anciens |
+| ANSM | Le flux ne contient que les publications du jour | Collecter plusieurs fois par jour ; un flux vide n’est pas une panne |
+| ANSM (actualités) | Le chapô se limite à « Publié le… » | Afficher le titre seul |
+| Sciences et Avenir | Un article daté du lendemain | Ramener une date future à l’heure de collecte |
+| Futura, Challenges | Date dans un bloc CDATA | Le lecteur de flux doit le gérer |
+| TICpharma | Quelques articles par semaine | Délai « flux muet » propre à chaque source |
+| franceinfo, La Tribune, Next, Numerama, Futura, L’Équipe | Répondent « inchangé » (304) | Éviter de retélécharger le flux |
+
+Presque tous les flux ne donnent qu’un chapô, de 200 à 400 caractères environ : assez pour 3 lignes. Next et Numerama incluent aussi du contenu plus long.
+
+Les conditions d’utilisation des flux n’ont pas été relues média par média.
+
+## Autres sources
+| Nom | Usage | Étape | À vérifier |
+|---|---|---|---|
+| Portail d’actualités de Wikipédia en anglais | « Il y a un an », première année | 3 | Conditions de réutilisation |
+| Source française à choisir | « Il y a un an », prioritaire sur la source anglaise | 3 | Choix et conditions de réutilisation |
+| Vigilance Météo-France | Alertes officielles | 4 | Conditions d’accès |
+| Services publics | Alertes officielles | 4 | Liste à établir |
+| Bluesky et Mastodon | Comptes fiables choisis à la main | 5 | Liste des comptes |
+
+## Règles
+- Un média sans flux utilisable est remplacé.
+- Un article payant n’affiche que son titre et son chapô ; aucun contournement de paywall.
+- Des médias qui reprennent la même dépêche comptent pour une seule source.
+- Aucune source n’est retirée sans validation.

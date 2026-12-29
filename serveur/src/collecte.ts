@@ -1,0 +1,105 @@
+import { lireSources, transaction, type Base, type Source } from './base.ts';
+import { config } from './config.ts';
+import { Regroupeur } from './doublons.ts';
+import { lireFlux, type ArticleRecu } from './flux.ts';
+import { ErreurCollecte, telecharger } from './telechargement.ts';
+
+export interface Bilan {
+  recus: number;
+  nouveaux: number;
+  modifies: number;
+  ignores: number;
+}
+
+/** Enregistre les articles d'un flux. À appeler dans une transaction. */
+export function enregistrer(base: Base, sourceId: number, recus: ArticleRecu[], maintenant: number): Bilan {
+  const bilan: Bilan = { recus: recus.length, nouveaux: 0, modifies: 0, ignores: 0 };
+  const chercher = base.prepare(
+    'SELECT id, source_id, titre, chapo FROM articles WHERE url = ? OR (source_id = ? AND guid = ?) LIMIT 1');
+  const modifier = base.prepare('UPDATE articles SET titre = ?, chapo = ?, modifie_le = ? WHERE id = ?');
+  const ajouter = base.prepare(`INSERT INTO articles
+    (source_id, evenement_id, guid, url, titre, chapo, publie_le, collecte_le) VALUES (?,?,?,?,?,?,?,?)`);
+  const { media } = base.prepare('SELECT media FROM sources WHERE id = ?').get(sourceId) as { media: string };
+  let regroupeur: Regroupeur | undefined;
+
+  // Du plus ancien au plus récent : l'événement naît avec le premier article paru.
+  for (const a of recus.toSorted((x, y) => x.publieLe - y.publieLe)) {
+    const connu = chercher.get(a.url, sourceId, a.guid) as
+      { id: number; source_id: number; titre: string; chapo: string } | undefined;
+    if (connu) {
+      // Seul le flux d'origine peut modifier l'article, sinon deux flux se corrigeraient sans fin.
+      if (connu.source_id === sourceId && (connu.titre !== a.titre || connu.chapo !== a.chapo)) {
+        modifier.run(a.titre, a.chapo, maintenant, connu.id);
+        bilan.modifies++;
+      }
+      continue;
+    }
+    if (a.publieLe < maintenant - config.ageMaxArrivee) {
+      bilan.ignores++;
+      continue;
+    }
+    regroupeur ??= new Regroupeur(base, recus);
+    const evenement = regroupeur.trouver(a, media)
+      ?? Number(base.prepare('INSERT INTO evenements (cree_le) VALUES (?)').run(maintenant).lastInsertRowid);
+    ajouter.run(sourceId, evenement, a.guid, a.url, a.titre, a.chapo, a.publieLe, maintenant);
+    regroupeur.ajouter(a, media, evenement);
+    bilan.nouveaux++;
+  }
+  return bilan;
+}
+
+type Telecharger = typeof telecharger;
+
+export async function collecterSource(base: Base, source: Source, charger: Telecharger = telecharger): Promise<void> {
+  const debut = Date.now();
+  const journal = base.prepare(`INSERT INTO collectes
+    (source_id, debut, duree, statut, essais, recus, nouveaux, modifies, ignores, erreur) VALUES (?,?,?,?,?,?,?,?,?,?)`);
+  let essais = 1;
+  try {
+    const r = await charger(source.url, { etag: source.etag, modifieHttp: source.modifie_http });
+    essais = r.essais;
+    const maintenant = Date.now();
+    const recus = r.inchange ? [] : lireFlux(r.xml, maintenant);
+    transaction(base, () => {
+      const b = enregistrer(base, source.id, recus, maintenant);
+      const dernier = recus.reduce((max, a) => Math.max(max, a.publieLe), source.dernier_article ?? 0) || null;
+      base.prepare(`UPDATE sources SET etag = ?, modifie_http = ?, derniere_tentative = ?, dernier_succes = ?,
+        dernier_article = ?, echecs = 0, derniere_erreur = NULL WHERE id = ?`)
+        .run(r.etag, r.modifieHttp, debut, maintenant, dernier, source.id);
+      journal.run(source.id, debut, maintenant - debut, r.inchange ? 'inchange' : 'ok', essais,
+        b.recus, b.nouveaux, b.modifies, b.ignores, null);
+    });
+  } catch (e) {
+    if (e instanceof ErreurCollecte) essais = e.essais;
+    const message = e instanceof Error ? e.message : String(e);
+    transaction(base, () => {
+      base.prepare('UPDATE sources SET derniere_tentative = ?, echecs = echecs + 1, derniere_erreur = ? WHERE id = ?')
+        .run(debut, message, source.id);
+      journal.run(source.id, debut, Date.now() - debut, 'erreur', essais, 0, 0, 0, 0, message);
+    });
+  }
+}
+
+const enCours = new Set<number>();
+
+/** Collecte les sources arrivées à échéance (toutes si `forcer`). Un échec n'arrête pas les autres. */
+export async function collecterEcheances(base: Base, forcer = false, charger: Telecharger = telecharger): Promise<number> {
+  const maintenant = Date.now();
+  const file = lireSources(base).filter((s) => s.active && !enCours.has(s.id)
+    && (forcer || (s.derniere_tentative ?? 0) + config.frequence[s.priorite] <= maintenant));
+  for (const s of file) enCours.add(s.id);
+  const total = file.length;
+  const ouvrier = async () => {
+    for (let s = file.shift(); s; s = file.shift()) {
+      try {
+        await collecterSource(base, s, charger);
+      } catch (e) {
+        console.error(`Collecte de ${s.nom} :`, e);
+      } finally {
+        enCours.delete(s.id);
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: config.collectesSimultanees }, ouvrier));
+  return total;
+}

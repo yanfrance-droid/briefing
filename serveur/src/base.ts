@@ -1,0 +1,124 @@
+import { mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { config } from './config.ts';
+import { sourcesDepart, type SourceDepart } from './sources-depart.ts';
+
+export type Base = DatabaseSync;
+
+export interface Source {
+  id: number;
+  cle: string;
+  nom: string;
+  media: string;
+  url: string;
+  theme: string;
+  priorite: 'haute' | 'normale';
+  fiable: number;
+  active: number;
+  delai_muet: number;
+  ajoutee_le: number;
+  etag: string | null;
+  modifie_http: string | null;
+  derniere_tentative: number | null;
+  dernier_succes: number | null;
+  dernier_article: number | null;
+  echecs: number;
+  derniere_erreur: string | null;
+}
+
+// Toutes les dates sont en millisecondes UTC.
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS sources (
+  id INTEGER PRIMARY KEY,
+  cle TEXT NOT NULL UNIQUE,
+  nom TEXT NOT NULL,
+  media TEXT NOT NULL,
+  url TEXT NOT NULL,
+  theme TEXT NOT NULL,
+  priorite TEXT NOT NULL CHECK (priorite IN ('haute', 'normale')),
+  fiable INTEGER NOT NULL,
+  active INTEGER NOT NULL DEFAULT 1,
+  delai_muet INTEGER NOT NULL,
+  ajoutee_le INTEGER NOT NULL,
+  etag TEXT,
+  modifie_http TEXT,
+  derniere_tentative INTEGER,
+  dernier_succes INTEGER,
+  dernier_article INTEGER,
+  echecs INTEGER NOT NULL DEFAULT 0,
+  derniere_erreur TEXT
+) STRICT;
+CREATE TABLE IF NOT EXISTS evenements (
+  id INTEGER PRIMARY KEY,
+  cree_le INTEGER NOT NULL
+) STRICT;
+CREATE TABLE IF NOT EXISTS articles (
+  id INTEGER PRIMARY KEY,
+  source_id INTEGER NOT NULL REFERENCES sources(id),
+  evenement_id INTEGER NOT NULL REFERENCES evenements(id),
+  guid TEXT NOT NULL,
+  url TEXT NOT NULL UNIQUE,
+  titre TEXT NOT NULL,
+  chapo TEXT NOT NULL,
+  publie_le INTEGER NOT NULL,
+  collecte_le INTEGER NOT NULL,
+  modifie_le INTEGER,
+  UNIQUE (source_id, guid)
+) STRICT;
+CREATE INDEX IF NOT EXISTS articles_publie ON articles(publie_le);
+CREATE INDEX IF NOT EXISTS articles_evenement ON articles(evenement_id);
+CREATE TABLE IF NOT EXISTS collectes (
+  id INTEGER PRIMARY KEY,
+  source_id INTEGER NOT NULL REFERENCES sources(id),
+  debut INTEGER NOT NULL,
+  duree INTEGER NOT NULL,
+  statut TEXT NOT NULL CHECK (statut IN ('ok', 'inchange', 'erreur')),
+  essais INTEGER NOT NULL,
+  recus INTEGER NOT NULL DEFAULT 0,
+  nouveaux INTEGER NOT NULL DEFAULT 0,
+  modifies INTEGER NOT NULL DEFAULT 0,
+  ignores INTEGER NOT NULL DEFAULT 0,
+  erreur TEXT
+) STRICT;
+CREATE INDEX IF NOT EXISTS collectes_debut ON collectes(debut);
+`;
+
+export function ouvrirBase(chemin: string, depart: SourceDepart[] = sourcesDepart): Base {
+  if (chemin !== ':memory:') mkdirSync(dirname(chemin), { recursive: true });
+  const base = new DatabaseSync(chemin);
+  base.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON;');
+  base.exec(SCHEMA);
+  // Une source déjà présente n'est jamais réécrite : ses réglages appartiennent à l'utilisateur.
+  const ajout = base.prepare(`INSERT OR IGNORE INTO sources
+    (cle, nom, media, url, theme, priorite, fiable, delai_muet, ajoutee_le) VALUES (?,?,?,?,?,?,?,?,?)`);
+  for (const s of depart) {
+    ajout.run(s.cle, s.nom, s.media, s.url, s.theme, s.priorite, s.fiable ? 1 : 0, s.delaiMuet, Date.now());
+  }
+  return base;
+}
+
+export function transaction<T>(base: Base, action: () => T): T {
+  base.exec('BEGIN IMMEDIATE');
+  try {
+    const resultat = action();
+    base.exec('COMMIT');
+    return resultat;
+  } catch (e) {
+    base.exec('ROLLBACK');
+    throw e;
+  }
+}
+
+export function lireSources(base: Base): Source[] {
+  return base.prepare('SELECT * FROM sources ORDER BY nom').all() as unknown as Source[];
+}
+
+export function purger(base: Base, maintenant = Date.now()): number {
+  return transaction(base, () => {
+    const { changes } = base.prepare('DELETE FROM articles WHERE publie_le < ?').run(maintenant - config.conservation);
+    base.exec('DELETE FROM evenements WHERE id NOT IN (SELECT evenement_id FROM articles)');
+    base.prepare('DELETE FROM collectes WHERE debut < ?').run(maintenant - config.conservationCollectes);
+    return Number(changes);
+  });
+}

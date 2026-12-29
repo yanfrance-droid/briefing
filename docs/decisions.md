@@ -1,0 +1,36 @@
+# Décisions
+
+Une ligne par choix, la plus récente en bas. Une décision annulée reste dans le tableau, avec un renvoi vers celle qui la remplace.
+
+Les décisions du 29/12/2026 viennent de `PLAN.md`, version 6 ; c’est la date de cette version. « — » : raison non précisée dans le plan.
+
+| Date | Choix | Raison |
+|---|---|---|
+| 29/12/2026 | Nom : Briefing | — |
+| 29/12/2026 | Passage en « lu » manuel, automatique en option | — |
+| 29/12/2026 | « Déjà lus » conservés 90 jours | — |
+| 29/12/2026 | « Il y a un an » : monde et France | — |
+| 29/12/2026 | Ville et département réglables dans les paramètres | Aucun lieu écrit dans le code |
+| 29/12/2026 | Pas de notifications sur le téléphone en version 1 | Reportées à la version 2 |
+| 29/12/2026 | Installation dans Docker, accès par adresse IP locale et port, Tailscale inchangé | Même fonctionnement que les autres applis |
+| 29/12/2026 | Pas d’adresse `.ts.net` ni de HTTPS, donc pas de mode hors ligne | Le mode hors ligne exigerait le HTTPS |
+| 29/12/2026 | Heure du briefing réglable, 5 h par défaut | — |
+| 29/12/2026 | Liste de médias de départ, ajustée à l’usage | Retirer les sources jamais lues ou mal notées, après validation |
+| 29/12/2026 | Pas d’IA locale | Ressources insuffisantes |
+| 29/12/2026 | Aucun moteur IA par défaut | Coût de 0 € |
+| 29/12/2026 | X exclu | Payant |
+| 29/12/2026 | Challenges remplace Les Échos | Flux des Échos refusé (403, 503) |
+| 29/12/2026 | Ajout de franceinfo culture | Aucun média pour le thème culture |
+| 29/12/2026 | TypeScript exécuté directement par Node 24, sans compilation | Moins d’outils et d’étapes |
+| 29/12/2026 | SQLite intégré à Node (`node:sqlite`) | Aucun module à compiler, image Docker plus légère |
+| 29/12/2026 | Deux dépendances seulement : `fast-xml-parser` et `entities` | Limiter la maintenance |
+| 29/12/2026 | Doublons par mots communs pondérés, seuils 0,26 / 0,45 / 0,18 | Fonctionne sans IA ; seuils réglés sur 601 vrais articles |
+| 29/12/2026 | Seuil plus strict au sein d’un même média | Les programmes TV de L’Équipe et les fiches de la HAS se regroupaient à tort |
+| 29/12/2026 | Deux flux d’un même média comptent pour une seule source | Ne pas fausser l’importance ni l’urgence |
+| 29/12/2026 | Articles de plus de 30 jours ignorés à l’arrivée | La HAS mêle des fiches anciennes aux récentes |
+| 29/12/2026 | Page de contrôle limitée au PC (`127.0.0.1`) | Provisoire, remplacée par l’interface à l’étape 2 |
+| 29/12/2026 | Test de 24 h et installation Docker avancés avant l’étape 2, sur la machine Docker | Le PC ne reste pas allumé |
+| 29/12/2026 | Installation dans `/opt/briefing`, par `install.sh` et `update.sh` | Demande de l’utilisateur |
+| 29/12/2026 | Mise à jour précédée d’une sauvegarde, retour automatique à l’ancienne version en cas d’échec | Ne pas perdre les données ni le service |
+| 29/12/2026 | Nettoyage après chaque intervention, limité à ce que Briefing a créé | Regagner de l’espace sans toucher aux autres applications |
+| 29/12/2026 | Interface adaptée aussi au PC | Tests et usage sur PC |

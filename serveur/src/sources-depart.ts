@@ -1,0 +1,43 @@
+import { HEURE, JOUR } from './config.ts';
+
+export interface SourceDepart {
+  cle: string;
+  nom: string;
+  /** Deux flux d'un même média comptent pour une seule source indépendante. */
+  media: string;
+  url: string;
+  theme: string;
+  priorite: 'haute' | 'normale';
+  fiable: boolean;
+  /** Sans article plus récent que ce délai, le flux est signalé muet. */
+  delaiMuet: number;
+}
+
+const s = (
+  cle: string, nom: string, media: string, theme: string,
+  priorite: 'haute' | 'normale', fiable: boolean, delaiMuet: number, url: string,
+): SourceDepart => ({ cle, nom, media, theme, priorite, fiable, delaiMuet, url });
+
+/** Liste ajoutée au premier démarrage ; voir docs/sources.md. */
+export const sourcesDepart: SourceDepart[] = [
+  s('franceinfo', 'franceinfo', 'franceinfo', 'france', 'haute', true, 12 * HEURE, 'https://www.franceinfo.fr/titres.rss'),
+  s('lemonde', 'Le Monde', 'lemonde', 'france', 'haute', true, 12 * HEURE, 'https://www.lemonde.fr/rss/en_continu.xml'),
+  s('lefigaro', 'Le Figaro', 'lefigaro', 'france', 'haute', true, 12 * HEURE, 'https://www.lefigaro.fr/rss/figaro_flash-actu.xml'),
+  s('liberation', 'Libération', 'liberation', 'france', 'normale', true, JOUR, 'https://www.liberation.fr/arc/outboundfeeds/rss-all/?outputType=xml'),
+  s('france24', 'France 24', 'france24', 'monde', 'haute', true, 12 * HEURE, 'https://www.france24.com/fr/rss'),
+  s('rfi', 'RFI', 'rfi', 'monde', 'haute', true, 12 * HEURE, 'https://www.rfi.fr/fr/rss'),
+  s('courrier', 'Courrier international', 'courrier', 'monde', 'normale', false, 2 * JOUR, 'https://www.courrierinternational.com/feed/all/rss.xml'),
+  s('latribune', 'La Tribune', 'latribune', 'economie', 'normale', true, 2 * JOUR, 'https://www.latribune.fr/rss/homepage'),
+  s('challenges', 'Challenges', 'challenges', 'economie', 'normale', false, 2 * JOUR, 'https://www.challenges.fr/rss.xml'),
+  s('next', 'Next', 'next', 'tech', 'normale', false, 4 * JOUR, 'https://next.ink/feed/free'),
+  s('numerama', 'Numerama', 'numerama', 'tech', 'normale', false, 2 * JOUR, 'https://www.numerama.com/feed/'),
+  s('ansm-actualites', 'ANSM (actualités)', 'ansm', 'sante', 'normale', true, 10 * JOUR, 'https://ansm.sante.fr/rss/actualites'),
+  s('ansm-securite', 'ANSM (sécurité)', 'ansm', 'materiel-medical', 'normale', true, 10 * JOUR, 'https://ansm.sante.fr/rss/informations_securite'),
+  s('has-recommandations', 'HAS (recommandations)', 'has', 'sante', 'normale', true, 45 * JOUR, 'https://www.has-sante.fr/feed/Rss2.jsp?id=p_3081452'),
+  s('has-dispositifs', 'HAS (dispositifs médicaux)', 'has', 'materiel-medical', 'normale', true, 45 * JOUR, 'https://www.has-sante.fr/feed/Rss2.jsp?id=p_3081446'),
+  s('ticpharma', 'TICpharma', 'ticpharma', 'sante', 'normale', false, 21 * JOUR, 'https://www.ticpharma.com/FluxRSS'),
+  s('sciencesetavenir', 'Sciences et Avenir', 'sciencesetavenir', 'sciences', 'normale', false, 3 * JOUR, 'https://www.sciencesetavenir.fr/rss.xml'),
+  s('futura', 'Futura', 'futura', 'sciences', 'normale', false, 3 * JOUR, 'https://www.futura-sciences.com/rss/actualites.xml'),
+  s('lequipe', 'L’Équipe', 'lequipe', 'sport', 'normale', false, JOUR, 'https://dwh.lequipe.fr/api/edito/rss?path=/'),
+  s('franceinfo-culture', 'franceinfo culture', 'franceinfo', 'culture', 'normale', true, 3 * JOUR, 'https://www.franceinfo.fr/culture.rss'),
+];

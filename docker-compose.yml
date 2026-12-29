@@ -1,0 +1,40 @@
+name: briefing
+
+services:
+  briefing:
+    container_name: briefing
+    image: briefing:local
+    build: .
+    restart: unless-stopped
+    init: true
+    ports:
+      # À gauche, le port de la machine, choisi dans .env ; à droite, le port interne, fixe.
+      - "${BRIEFING_PORT:?BRIEFING_PORT manque dans .env, lancer install.sh}:8787"
+    environment:
+      BRIEFING_HOTE: 0.0.0.0
+      BRIEFING_PORT: "8787"
+      BRIEFING_BASE: /donnees/briefing.db
+    volumes:
+      - donnees:/donnees
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8787/sante').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
+
+volumes:
+  donnees:
+    name: briefing-donnees

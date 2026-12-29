@@ -1,0 +1,24 @@
+{
+  "name": "briefing",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node serveur/src/index.ts",
+    "collecte": "node serveur/src/collecte-unique.ts",
+    "verifier": "node serveur/src/verifier.ts",
+    "test": "node --test \"serveur/tests/*.test.ts\"",
+    "types": "tsc"
+  },
+  "dependencies": {
+    "entities": "^9.0.0",
+    "fast-xml-parser": "^5.12.2"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^7.1.2"
+  }
+}

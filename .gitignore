@@ -1,0 +1,6 @@
+node_modules/
+donnees/
+dist/
+.env
+*.log
+sauvegardes/
