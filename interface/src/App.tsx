@@ -318,6 +318,7 @@ export function App() {
   const aller = (o: Onglet) => {
     if (ouvert) fermer();
     if (o === onglet) {
+      if (history.state?.reglage) history.back();
       scrollTo({ top: 0, behavior: 'smooth' });
       void charger();
     }

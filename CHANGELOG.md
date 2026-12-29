@@ -2,6 +2,19 @@
 
 ## [Non publié]
 
+## [0.6.1] - 29/12/2026
+
+### Ajouté
+- Sauvegarde automatique réglable : active ou non, chaque jour ou chaque semaine, heure, nombre gardé.
+- Liste des sauvegardes avec date, origine, taille et dossier ; chacune se restaure, se télécharge ou se supprime.
+- Restauration depuis l’application, sans l’arrêter, avec un bouton « Annuler ».
+- 3 tests automatiques de plus, 56 au total.
+
+### Modifié
+- Paramètres refaits : une liste courte avec des icônes, une page par réglage ; sur PC, liste et réglage côte à côte.
+- « Lieu » devient « Ma ville » ; l’ajout d’une source passe en haut de la page Sources.
+- Une sauvegarde manuelle ne remplace plus celle du jour et reste jusqu’à sa suppression.
+
 ## [0.6.0] - 29/12/2026
 
 ### Ajouté

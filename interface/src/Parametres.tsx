@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { api, lire, quand, THEMES, type Alertes, type EssaiFlux, type Etat, type Lieu, type Reglages, type SourceLocale, type SourceVue } from './api.ts';
+import { Bascule, Bloc, Segments } from './Champs.tsx';
 import { Donnees } from './Donnees.tsx';
-import { Icone } from './icones.tsx';
+import { Icone, type NomIcone } from './icones.tsx';
 
 interface Props {
   reglages: Reglages;
@@ -15,28 +16,60 @@ const ETATS: Record<Etat, string> = {
   attente: 'En attente', pause: 'En pause', ordre: 'En ordre', panne: 'En panne', muette: 'Aucun article récent',
 };
 
-function Rubrique({ titre, resume, ouverte, children }: { titre: string; resume?: string; ouverte?: boolean; children: ReactNode }) {
-  // Ouverture de départ seulement : choisir une ville ne doit pas refermer la rubrique.
-  const [depart] = useState(ouverte);
-  return <details className="rubrique" open={depart}>
-    <summary><span>{titre}</span>{resume && <small>{resume}</small>}<Icone nom="bas" /></summary>
-    <div className="contenu">{children}</div></details>;
-}
+interface PageReglage { titre: string; icone: NomIcone; resume?: string; contenu: ReactNode }
 
-function Groupe({ titre, children }: { titre: string; children: ReactNode }) {
-  return <section className="groupe"><h2>{titre}</h2>{children}</section>;
-}
+const LARGE = matchMedia('(min-width: 60rem)');
 
-function Bascule({ nom, aide, valeur, changer }: { nom: string; aide?: string; valeur: boolean; changer: (v: boolean) => void }) {
-  return <label className="bascule"><span>{nom}{aide && <small>{aide}</small>}</span>
-    <input type="checkbox" role="switch" checked={valeur} onChange={(e) => changer(e.target.checked)} /></label>;
-}
+/** Sur téléphone et tablette : une liste, puis une page par réglage. Sur PC : la liste et la page côte à côte. */
+function Navigation({ groupes, pied }: { groupes: [string, PageReglage[]][]; pied: ReactNode }) {
+  const [titre, setTitre] = useState<string | null>(null);
+  const [large, setLarge] = useState(LARGE.matches);
+  const defilement = useRef(0);
+  const entete = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    const mesurer = () => setLarge(LARGE.matches);
+    // Le bouton « retour » du téléphone revient à la liste.
+    const retour = () => setTitre(history.state?.reglage ?? null);
+    LARGE.addEventListener('change', mesurer);
+    addEventListener('popstate', retour);
+    return () => {
+      LARGE.removeEventListener('change', mesurer);
+      removeEventListener('popstate', retour);
+      if (history.state?.reglage) history.back();
+    };
+  }, []);
+  useLayoutEffect(() => {
+    if (LARGE.matches) return;
+    scrollTo(0, titre ? 0 : defilement.current);
+    if (titre) entete.current?.focus({ preventScroll: true });
+  }, [titre]);
+  const ouvrir = (t: string) => {
+    if (!large) {
+      defilement.current = scrollY;
+      history.pushState({ reglage: t }, '');
+    }
+    setTitre(t);
+  };
+  const fermer = () => (history.state?.reglage ? history.back() : setTitre(null));
+  const pages = groupes.flatMap(([, p]) => p);
+  const page = pages.find((p) => p.titre === titre) ?? (large ? pages[0] : undefined);
 
-function Segments<T extends string | number>({ nom, options, valeur, changer }: {
-  nom: string; options: [T, string][]; valeur: T; changer: (v: T) => void;
-}) {
-  return <fieldset className="segments"><legend>{nom}</legend><div>{options.map(([v, texte]) => (
-    <button key={v} type="button" aria-pressed={v === valeur} onClick={() => changer(v)}>{texte}</button>))}</div></fieldset>;
+  return <div className="parametres">
+    {(large || !page) && <div className="reglages-liste">
+      <header className="tete"><h1>Paramètres</h1><p>Enregistrés aussitôt, sur tous vos appareils</p></header>
+      {groupes.map(([nom, contenu]) => <section key={nom} className="groupe"><h2>{nom}</h2>
+        <ul>{contenu.map((p) => <li key={p.titre}>
+          <button className="reglage" aria-current={large && p === page ? 'page' : undefined} onClick={() => ouvrir(p.titre)}>
+            <span className="pastille"><Icone nom={p.icone} /></span><b>{p.titre}</b>
+            {p.resume && <small>{p.resume}</small>}<Icone nom="suite" /></button></li>)}</ul></section>)}
+      {pied}
+    </div>}
+    {page && <div className="reglages-page" key={page.titre}>
+      <header>{!large && <button className="bouton-retour" onClick={fermer}><Icone nom="retour" />Paramètres</button>}
+        <h1 ref={entete} tabIndex={-1}>{page.titre}</h1></header>
+      {page.contenu}
+    </div>}
+  </div>;
 }
 
 function MotsCles({ nom, aide, mots, changer }: { nom: string; aide: string; mots: string[]; changer: (m: string[]) => void }) {
@@ -139,7 +172,6 @@ function NouvelleSource({ ajoutee, signaler }: { ajoutee: (s: SourceVue[]) => vo
     });
   };
   return <form className="nouvelle" onSubmit={envoyer}>
-    <h3>Ajouter une source</h3>
     <label>Adresse à suivre<small>Flux RSS, page Bluesky ou page Mastodon. Aucun compte à créer.</small><input type="url" required placeholder="https://" value={url}
       onChange={(e) => { setUrl(e.target.value); setEssai(null); }} /></label>
     {essai && <>
@@ -159,7 +191,8 @@ function Sources({ sources, setSources, signaler }: { sources: SourceVue[]; setS
       api<SourceVue[]>('DELETE', `sources/${s.id}`).then(setSources, signaler);
     }
   };
-  return <><div className="sources">{sources.map((s) => <details key={s.id}>
+  return <><Bloc titre="Ajouter une source"><NouvelleSource ajoutee={setSources} signaler={signaler} /></Bloc>
+    <Bloc titre="Sources suivies" aide="Touchez une source pour la régler"><div className="sources">{sources.map((s) => <details key={s.id}>
     <summary><span>{s.nom}<small>{THEMES[s.theme]}{s.reseau && ` · ${s.reseau}`}</small></span><span className={`etat-source ${s.etat}`}>{ETATS[s.etat]}</span></summary>
     <div className="contenu">
       <p className="discret">Dernier article : {s.dernierArticle ? quand(s.dernierArticle) : 'aucun'}. Dernière réponse : {s.dernierSucces ? quand(s.dernierSucces) : 'aucune'}.</p>
@@ -169,8 +202,7 @@ function Sources({ sources, setSources, signaler }: { sources: SourceVue[]; setS
         changer={(v) => void modifier(s, { priorite: v ? 'haute' : 'normale' })} />
       <ChoixTheme valeur={s.theme} changer={(theme) => void modifier(s, { theme })} />
       {s.supprimable && <button className="danger" onClick={() => supprimer(s)}>Supprimer cette source</button>}
-    </div></details>)}</div>
-    <NouvelleSource ajoutee={setSources} signaler={signaler} /></>;
+    </div></details>)}</div></Bloc></>;
 }
 
 export function Parametres({ reglages, setReglages, signaler, alertes, testerAlerte }: Props) {
@@ -203,76 +235,107 @@ export function Parametres({ reglages, setReglages, signaler, alertes, testerAle
   const actives = [reglages.alerteMeteo, reglages.alerteCrues, reglages.alerteActu].filter(Boolean).length;
   const verifie = (nom: string, le: number | null) => `${nom} ${le ? quand(le) : 'pas encore'}`;
 
-  return <div className="parametres">
-    <header className="tete"><h1>Paramètres</h1><p>Enregistrés aussitôt, sur tous vos appareils</p></header>
-    <Groupe titre="Contenu">
-      <Rubrique titre="Thèmes" resume={masques ? `${masques} masqué${masques > 1 ? 's' : ''}` : 'Tous affichés'}>
-        <ul className="lignes">{reglages.themes.map((t, i) => <li key={t.id}>
-          <button className="rond" aria-label={`Monter ${THEMES[t.id]}`} disabled={i === 0} onClick={() => deplacer(i, i - 1)}><Icone nom="haut" /></button>
-          <button className="rond" aria-label={`Descendre ${THEMES[t.id]}`} disabled={i === reglages.themes.length - 1} onClick={() => deplacer(i, i + 1)}><Icone nom="bas" /></button>
-          <Bascule nom={THEMES[t.id]!} valeur={t.actif}
-            changer={(actif) => void modifier({ themes: reglages.themes.map((x) => (x.id === t.id ? { ...x, actif } : x)) })} /></li>)}</ul>
-      </Rubrique>
-      <Rubrique titre="Mots-clés" resume={`${reglages.motsFavoris.length + reglages.motsExclus.length || 'Aucun'}`}>
-        <MotsCles nom="Mots favoris" aide="Ces sujets remontent dans le tri « Mes intérêts »" mots={reglages.motsFavoris} changer={(motsFavoris) => void modifier({ motsFavoris })} />
-        <MotsCles nom="Mots exclus" aide="Ces sujets n’apparaissent plus" mots={reglages.motsExclus} changer={(motsExclus) => void modifier({ motsExclus })} />
-      </Rubrique>
-      <Rubrique titre="Sources" resume={defauts ? `${defauts} à vérifier` : `${sources.length}, toutes suivies`}>
-        <Sources sources={sources} setSources={setSources} signaler={signaler} />
-      </Rubrique>
-      <Rubrique titre="Lieu" resume={reglages.lieux.map((l) => l.nom).join(', ') || 'À choisir'}>
-        <Lieux reglages={reglages} modifier={modifier} signaler={signaler} sourcesModifiees={chargerSources} />
-      </Rubrique>
-    </Groupe>
-    <Groupe titre="Briefing et alertes">
-      <Rubrique titre="Briefing" resume={`${reglages.nbSujets} sujets, ${reglages.heureSemaine.replace(':', ' h ')}`}>
-        <Segments nom="Nombre de sujets au maximum" valeur={reglages.nbSujets} changer={(nbSujets) => void modifier({ nbSujets })}
-          options={[[5, '5'], [8, '8'], [10, '10']]} />
-        <label>Prêt en semaine à<input type="time" value={reglages.heureSemaine} onChange={(e) => e.target.value && void modifier({ heureSemaine: e.target.value })} /></label>
-        <label>Prêt le week-end à<input type="time" value={reglages.heureWeekend} onChange={(e) => e.target.value && void modifier({ heureWeekend: e.target.value })} /></label>
-        <Bascule nom="Il y a un an" aide="Faits marquants du même jour, après le briefing" valeur={reglages.unAn} changer={(unAn) => void modifier({ unAn })} />
-        <p className="discret">Ces choix s’appliquent au prochain briefing.</p>
-      </Rubrique>
-      <Rubrique titre="Alertes" resume={actives === 3 ? 'Toutes actives' : actives ? `${actives} sur 3` : 'Coupées'}>
-        {reglages.lieux.length === 0 && <p className="discret">Choisissez votre ville dans « Lieu » pour recevoir les vigilances de votre département.</p>}
-        <Bascule nom="Vigilance météo" aide="Météo-France, pour vos départements" valeur={reglages.alerteMeteo} changer={(alerteMeteo) => void modifier({ alerteMeteo })} />
-        <Bascule nom="Crues" aide="Vigicrues, pour vos départements" valeur={reglages.alerteCrues} changer={(alerteCrues) => void modifier({ alerteCrues })} />
-        <Bascule nom="Grosses actualités" aide="Un sujet grave publié par 3 médias fiables en 30 minutes" valeur={reglages.alerteActu} changer={(alerteActu) => void modifier({ alerteActu })} />
-        {reglages.alerteActu && <MotsCles nom="Mots graves" aide="Un sujet n’est urgent que si ses titres contiennent l’un de ces mots" mots={reglages.motsUrgents} changer={(motsUrgents) => void modifier({ motsUrgents })} />}
-        <button className="secondaire" onClick={testerAlerte}>Afficher une alerte de test</button>
-        {alertes?.verifieLe && <p className="discret">Dernière vérification : {[
-          (reglages.alerteMeteo || reglages.alerteCrues) && verifie('météo', alertes.verifieLe.meteo),
-          reglages.alerteCrues && verifie('crues', alertes.verifieLe.crues)].filter(Boolean).join(', ') || 'coupée'}.</p>}
-        <p className="discret">Le bandeau n’apparaît que dans l’application. En cas de danger, suivez les consignes officielles et FR-Alert.</p>
-      </Rubrique>
-    </Groupe>
-    <Groupe titre="Affichage">
-      <Rubrique titre="Lecture" resume="Texte, couleurs, déjà lus">
-        <Segments nom="Taille du texte" valeur={reglages.tailleTexte} changer={(tailleTexte) => void modifier({ tailleTexte })}
-          options={[['normal', 'Normale'], ['grand', 'Grande'], ['tres-grand', 'Très grande']]} />
-        <Segments nom="Apparence" valeur={reglages.apparence} changer={(apparence) => void modifier({ apparence })}
-          options={[['auto', 'Automatique'], ['clair', 'Claire'], ['sombre', 'Sombre']]} />
-        <Bascule nom="Marquer comme lu à l’ouverture" valeur={reglages.luAuto} changer={(luAuto) => void modifier({ luAuto })} />
-        <Segments nom="Un sujet lu revient quand de nouveaux médias en parlent" valeur={reglages.misAJour}
-          changer={(misAJour) => void modifier({ misAJour })} options={[[1, '1 média'], [2, '2'], [3, '3'], [5, '5']]} />
-      </Rubrique>
-      <Rubrique titre="Mettre sur l’écran d’accueil">
-        <p><b>iPhone, iPad :</b> dans Safari, touchez Partager, puis « Sur l’écran d’accueil ».</p>
-        <p><b>Android :</b> dans Chrome, touchez ⋮, puis « Ajouter à l’écran d’accueil ».</p>
-        <p><b>PC :</b> au clavier, J et K pour circuler, Entrée pour ouvrir, L pour lu, F pour favori, Échap pour fermer.</p>
-      </Rubrique>
-    </Groupe>
-    <Groupe titre="Mes données">
-      <Rubrique titre="Sauvegarde" resume="Copie, export, import">
-        <Donnees signaler={signaler} importe={(r) => { setReglages(r); chargerSources(); }} />
-      </Rubrique>
-      <Rubrique titre="Conservation" resume={`${reglages.conservation} jours`}>
-        <Segments nom="Durée de conservation des articles et des déjà lus" valeur={reglages.conservation} changer={(conservation) => {
-          if (conservation > reglages.conservation || confirm(`Les articles de plus de ${conservation} jours seront supprimés définitivement. Continuer ?`)) void modifier({ conservation });
-        }} options={[[45, '45 jours'], [90, '90'], [180, '180'], [365, '365']]} />
-        <p className="discret">Les favoris sont gardés sans limite.</p>
-      </Rubrique>
-    </Groupe>
-    {version && <p className="etat version">Briefing, version {version}</p>}
-  </div>;
+  const groupes: [string, PageReglage[]][] = [
+    ['Mes actualités', [
+      {
+        titre: 'Thèmes', icone: 'theme', resume: masques ? `${masques} masqué${masques > 1 ? 's' : ''}` : 'Tous affichés',
+        contenu: <Bloc>
+          <ul className="lignes">{reglages.themes.map((t, i) => <li key={t.id}>
+            <button className="rond" aria-label={`Monter ${THEMES[t.id]}`} disabled={i === 0} onClick={() => deplacer(i, i - 1)}><Icone nom="haut" /></button>
+            <button className="rond" aria-label={`Descendre ${THEMES[t.id]}`} disabled={i === reglages.themes.length - 1} onClick={() => deplacer(i, i + 1)}><Icone nom="bas" /></button>
+            <Bascule nom={THEMES[t.id]!} valeur={t.actif}
+              changer={(actif) => void modifier({ themes: reglages.themes.map((x) => (x.id === t.id ? { ...x, actif } : x)) })} /></li>)}</ul>
+        </Bloc>,
+      },
+      {
+        titre: 'Mots-clés', icone: 'mots', resume: `${reglages.motsFavoris.length + reglages.motsExclus.length || 'Aucun'}`,
+        contenu: <Bloc>
+          <MotsCles nom="Mots favoris" aide="Ces sujets remontent dans le tri « Mes intérêts »" mots={reglages.motsFavoris} changer={(motsFavoris) => void modifier({ motsFavoris })} />
+          <MotsCles nom="Mots exclus" aide="Ces sujets n’apparaissent plus" mots={reglages.motsExclus} changer={(motsExclus) => void modifier({ motsExclus })} />
+        </Bloc>,
+      },
+      {
+        titre: 'Sources', icone: 'source', resume: defauts ? `${defauts} à vérifier` : `${sources.length}, toutes suivies`,
+        contenu: <>
+          <Sources sources={sources} setSources={setSources} signaler={signaler} />
+        </>,
+      },
+      {
+        titre: 'Ma ville', icone: 'lieu', resume: reglages.lieux.map((l) => l.nom).join(', ') || 'À choisir',
+        contenu: <Bloc>
+          <Lieux reglages={reglages} modifier={modifier} signaler={signaler} sourcesModifiees={chargerSources} />
+        </Bloc>,
+      },
+    ]],
+    ['Briefing et alertes', [
+      {
+        titre: 'Briefing', icone: 'briefing', resume: `${reglages.nbSujets} sujets, ${reglages.heureSemaine.replace(':', ' h ')}`,
+        contenu: <Bloc>
+          <Segments nom="Nombre de sujets au maximum" valeur={reglages.nbSujets} changer={(nbSujets) => void modifier({ nbSujets })}
+            options={[[5, '5'], [8, '8'], [10, '10']]} />
+          <label>Prêt en semaine à<input type="time" value={reglages.heureSemaine} onChange={(e) => e.target.value && void modifier({ heureSemaine: e.target.value })} /></label>
+          <label>Prêt le week-end à<input type="time" value={reglages.heureWeekend} onChange={(e) => e.target.value && void modifier({ heureWeekend: e.target.value })} /></label>
+          <Bascule nom="Il y a un an" aide="Faits marquants du même jour, après le briefing" valeur={reglages.unAn} changer={(unAn) => void modifier({ unAn })} />
+          <p className="discret">Ces choix s’appliquent au prochain briefing.</p>
+        </Bloc>,
+      },
+      {
+        titre: 'Alertes', icone: 'cloche', resume: actives === 3 ? 'Toutes actives' : actives ? `${actives} sur 3` : 'Coupées',
+        contenu: <Bloc>
+          {reglages.lieux.length === 0 && <p className="discret">Choisissez votre ville dans « Ma ville » pour recevoir les vigilances de votre département.</p>}
+          <Bascule nom="Vigilance météo" aide="Météo-France, pour vos départements" valeur={reglages.alerteMeteo} changer={(alerteMeteo) => void modifier({ alerteMeteo })} />
+          <Bascule nom="Crues" aide="Vigicrues, pour vos départements" valeur={reglages.alerteCrues} changer={(alerteCrues) => void modifier({ alerteCrues })} />
+          <Bascule nom="Grosses actualités" aide="Un sujet grave publié par 3 médias fiables en 30 minutes" valeur={reglages.alerteActu} changer={(alerteActu) => void modifier({ alerteActu })} />
+          {reglages.alerteActu && <MotsCles nom="Mots graves" aide="Un sujet n’est urgent que si ses titres contiennent l’un de ces mots" mots={reglages.motsUrgents} changer={(motsUrgents) => void modifier({ motsUrgents })} />}
+          <button className="secondaire" onClick={testerAlerte}>Afficher une alerte de test</button>
+          {alertes?.verifieLe && <p className="discret">Dernière vérification : {[
+            (reglages.alerteMeteo || reglages.alerteCrues) && verifie('météo', alertes.verifieLe.meteo),
+            reglages.alerteCrues && verifie('crues', alertes.verifieLe.crues)].filter(Boolean).join(', ') || 'coupée'}.</p>}
+          <p className="discret">Le bandeau n’apparaît que dans l’application. En cas de danger, suivez les consignes officielles et FR-Alert.</p>
+        </Bloc>,
+      },
+    ]],
+    ['Affichage et lecture', [
+      {
+        titre: 'Apparence et lecture', icone: 'texte', resume: { auto: 'Automatique', clair: 'Claire', sombre: 'Sombre' }[reglages.apparence],
+        contenu: <Bloc>
+          <Segments nom="Taille du texte" valeur={reglages.tailleTexte} changer={(tailleTexte) => void modifier({ tailleTexte })}
+            options={[['normal', 'Normale'], ['grand', 'Grande'], ['tres-grand', 'Très grande']]} />
+          <Segments nom="Apparence" valeur={reglages.apparence} changer={(apparence) => void modifier({ apparence })}
+            options={[['auto', 'Automatique'], ['clair', 'Claire'], ['sombre', 'Sombre']]} />
+          <Bascule nom="Marquer comme lu à l’ouverture" valeur={reglages.luAuto} changer={(luAuto) => void modifier({ luAuto })} />
+          <Segments nom="Un sujet lu revient quand de nouveaux médias en parlent" valeur={reglages.misAJour}
+            changer={(misAJour) => void modifier({ misAJour })} options={[[1, '1 média'], [2, '2'], [3, '3'], [5, '5']]} />
+        </Bloc>,
+      },
+    ]],
+    ['Mes données', [
+      {
+        titre: 'Sauvegarde', icone: 'sauvegarde', resume: reglages.sauvegardeAuto ? `${reglages.sauvegardeFrequence === 'jour' ? 'Chaque jour' : 'Chaque semaine'}, ${reglages.sauvegardeHeure.replace(':', ' h ')}` : 'Manuelle',
+        contenu: <>
+          <Donnees reglages={reglages} modifier={modifier} signaler={signaler} importe={(r) => { setReglages(r); chargerSources(); }} />
+        </>,
+      },
+      {
+        titre: 'Conservation', icone: 'duree', resume: `${reglages.conservation} jours`,
+        contenu: <Bloc>
+          <Segments nom="Durée de conservation des articles et des déjà lus" valeur={reglages.conservation} changer={(conservation) => {
+            if (conservation > reglages.conservation || confirm(`Les articles de plus de ${conservation} jours seront supprimés définitivement. Continuer ?`)) void modifier({ conservation });
+          }} options={[[45, '45 jours'], [90, '90'], [180, '180'], [365, '365']]} />
+          <p className="discret">Les favoris sont gardés sans limite.</p>
+        </Bloc>,
+      },
+    ]],
+    ['Aide', [
+      {
+        titre: 'Installer sur l’appareil', icone: 'telephone',
+        contenu: <Bloc>
+          <p><b>iPhone, iPad :</b> dans Safari, touchez Partager, puis « Sur l’écran d’accueil ».</p>
+          <p><b>Android :</b> dans Chrome, touchez ⋮, puis « Ajouter à l’écran d’accueil ».</p>
+          <p><b>PC :</b> au clavier, J et K pour circuler, Entrée pour ouvrir, L pour lu, F pour favori, Échap pour fermer.</p>
+        </Bloc>,
+      },
+    ]],
+  ];
+  return <Navigation groupes={groupes} pied={version && <p className="etat version">Briefing, version {version}</p>} />;
 }

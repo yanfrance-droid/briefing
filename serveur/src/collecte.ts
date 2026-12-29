@@ -1,4 +1,4 @@
-import { lireSources, transaction, type Base, type Source } from './base.ts';
+import { generation, lireSources, transaction, type Base, type Source } from './base.ts';
 import { config } from './config.ts';
 import { Regroupeur } from './doublons.ts';
 import { lireContenu, type ArticleRecu } from './flux.ts';
@@ -55,9 +55,11 @@ export async function collecterSource(base: Base, source: Source, charger: Telec
   const debut = Date.now();
   const journal = base.prepare(`INSERT INTO collectes
     (source_id, debut, duree, statut, essais, recus, nouveaux, modifies, ignores, erreur) VALUES (?,?,?,?,?,?,?,?,?,?)`);
+  const { numero } = generation;
   let essais = 1;
   try {
     const r = await charger(adresseCollecte(source.url), { etag: source.etag, modifieHttp: source.modifie_http });
+    if (numero !== generation.numero) return;
     essais = r.essais;
     const maintenant = Date.now();
     const recus = r.inchange ? [] : lireContenu(source.url, r.xml, maintenant);
@@ -71,6 +73,7 @@ export async function collecterSource(base: Base, source: Source, charger: Telec
         b.recus, b.nouveaux, b.modifies, b.ignores, null);
     });
   } catch (e) {
+    if (numero !== generation.numero) return;
     if (e instanceof ErreurCollecte) essais = e.essais;
     const message = e instanceof Error ? e.message : String(e);
     transaction(base, () => {

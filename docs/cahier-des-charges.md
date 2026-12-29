@@ -55,7 +55,7 @@ Accès par une roue dentée. Réglages enregistrés sur le serveur, donc communs
 | Lecture | Taille du texte, mode sombre, passage automatique en « lu » à l’ouverture | Automatique désactivé |
 | IA | Moteur, dépense du mois, plafond | Aucun moteur |
 | Conservation | Durée de conservation des articles | 90 jours |
-| Sauvegarde | Sauvegarde, export et import | Chaque nuit |
+| Sauvegarde | Fréquence, heure, nombre gardé, restauration, téléchargement, export et import | Chaque jour à 3 h 30, 7 gardées |
 | Avancé | Fréquence de collecte, règle d’urgence | Voir « Règles de fonctionnement » |
 
 **Lieu**

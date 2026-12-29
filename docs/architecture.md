@@ -98,7 +98,7 @@ Dates en millisecondes UTC.
 | `reseaux.ts` | Pages Bluesky et Mastodon : adresses, tri des messages, titre et résumé |
 | `doublons.ts` | Regroupement en événements |
 | `collecte.ts` | Collecte et enregistrement |
-| `sauvegarde.ts` | Sauvegarde quotidienne et contrôle des copies |
+| `sauvegarde.ts` | Sauvegardes : planification, contrôle, liste, restauration |
 | `echange.ts` | Export et import |
 | `restaurer.ts` | Remplacement de la base, appelé par `restore.sh` |
 | `etat.ts` | État d’une source |
@@ -173,8 +173,10 @@ L’application n’a pas de mot de passe. Le serveur refuse les demandes venues
 Limite connue : deux articles sur le même fait, mais écrits avec des mots très différents, peuvent rester séparés.
 
 ## Sauvegarde, export et import
-- Chaque jour après 3 h 30, copie complète par `VACUUM INTO`, sans arrêt, contrôlée avant de remplacer la précédente. En cas d’échec : avertissement dans Paramètres et nouvel essai une heure plus tard.
+- Chaque minute, le serveur compare la dernière sauvegarde automatique au dernier moment prévu par les réglages ; un moment manqué est donc rattrapé.
+- Copie complète par `VACUUM INTO`, sans arrêt, contrôlée avant d’être gardée. En cas d’échec : avertissement dans Paramètres et nouvel essai une heure plus tard.
 - Les copies sont sur le disque de la machine, hors du volume Docker.
+- Restauration dans l’application : la sauvegarde est copiée, mise au format actuel, puis chaque table est remplacée dans une seule transaction. L’état actuel est copié avant. Une collecte commencée avant la restauration n’écrit rien après.
 - L’export contient réglages, sources, favoris et avis ; ni les articles, ni les déjà lus, ni les briefings passés.
 - À l’import, chaque champ est vérifié et une copie `avant-import.db` est faite. Les réglages sont remplacés ; le reste est ajouté sans doublon. Une source importée n’est jamais fiable et ne peut pas viser le réseau local.
 

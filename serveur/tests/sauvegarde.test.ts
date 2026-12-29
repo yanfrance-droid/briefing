@@ -3,14 +3,15 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { after, test } from 'node:test';
 import { lireSources, ouvrirBase, type Base } from '../src/base.ts';
-import { enregistrer } from '../src/collecte.ts';
-import { HEURE, JOUR } from '../src/config.ts';
+import { collecterSource, enregistrer } from '../src/collecte.ts';
+import { JOUR } from '../src/config.ts';
 import { apercu, exporter, importer } from '../src/echange.ts';
 import { ajouterFavori, donnerAvis, listerFavoris, retirerFavori } from '../src/evenements.ts';
 import { lireReglages, modifierReglages } from '../src/reglages.ts';
-import { etatDonnees, sauvegarderSiBesoin, verifierBase } from '../src/sauvegarde.ts';
+import { etatDonnees, lister, restaurer, sauvegarder, sauvegarderSiBesoin, supprimer } from '../src/sauvegarde.ts';
 
 const dossier = mkdtempSync(join(tmpdir(), 'briefing-'));
 after(() => rmSync(dossier, { recursive: true, force: true }));
@@ -33,23 +34,102 @@ function remplie(): Base {
   return base;
 }
 
-test('une sauvegarde par jour, 7 gardées, état affiché', () => {
+const noms = (d: string) => lister(d).map((s) => s.nom).sort();
+
+test('sauvegarde automatique : heure, fréquence, nombre gardé et état', () => {
   const d = join(dossier, 'auto');
   const base = remplie();
-  assert.equal(sauvegarderSiBesoin(base, Date.parse('2026-12-20T01:00:00Z'), d), false, 'pas avant 3 h 30');
-  assert.equal(etatDonnees(MIDI, d).derniere, null);
-  for (let j = 0; j < 9; j++) assert.equal(sauvegarderSiBesoin(base, MIDI + j * JOUR, d), true);
-  assert.equal(sauvegarderSiBesoin(base, MIDI + 8 * JOUR + HEURE, d), false, 'déjà faite aujourd’hui');
-  assert.deepEqual(readdirSync(d), [22, 23, 24, 25, 26, 27, 28].map((j) => `auto-2026-12-${j}.db`));
-  verifierBase(join(d, 'auto-2026-12-28.db'));
-  assert.equal(etatDonnees(Date.now(), d).probleme, null);
-  assert.equal(etatDonnees(Date.now() + 2 * JOUR, d).probleme, 'retard');
+  modifierReglages(base, { sauvegardesGardees: 3 });
+  const a = (iso: string) => sauvegarderSiBesoin(base, Date.parse(iso), d);
+  assert.equal(a('2026-12-20T12:00:00Z'), true, 'aucune copie : faite aussitôt');
+  assert.equal(a('2026-12-21T02:29:00Z'), false, 'avant 3 h 30, heure de Paris');
+  assert.equal(a('2026-12-21T02:30:00Z'), true);
+  assert.equal(a('2026-12-21T20:00:00Z'), false);
+  modifierReglages(base, { sauvegardeHeure: '22:15' });
+  assert.equal(a('2026-12-21T21:14:00Z'), false);
+  assert.equal(a('2026-12-21T21:15:00Z'), true, 'nouvelle heure prise en compte le jour même');
+  assert.equal(a('2026-12-22T21:15:00Z'), true);
+  assert.deepEqual(noms(d), ['auto-2026-12-21-0330.db', 'auto-2026-12-21-2215.db', 'auto-2026-12-22-2215.db']);
 
+  // Le 22/12/2026 est un mardi.
+  modifierReglages(base, { sauvegardeFrequence: 'semaine', sauvegardeJour: 4, sauvegardeHeure: '08:00' });
+  assert.equal(a('2026-12-24T06:59:00Z'), false);
+  assert.equal(a('2026-12-24T07:00:00Z'), true);
+  assert.equal(a('2026-12-30T12:00:00Z'), false);
+  assert.equal(a('2027-01-02T12:00:00Z'), true, 'jeudi manqué, rattrapé');
+  modifierReglages(base, { sauvegardeAuto: false });
+  assert.equal(a('2027-03-01T12:00:00Z'), false);
+  assert.equal(etatDonnees(base, Date.now() + 30 * JOUR, d).probleme, null);
+
+  modifierReglages(base, { sauvegardeAuto: true });
+  assert.equal(etatDonnees(base, Date.now(), d).probleme, null);
+  assert.equal(etatDonnees(base, Date.now() + 9 * JOUR, d).probleme, 'retard');
   writeFileSync(join(dossier, 'bloque'), '');
   assert.throws(() => sauvegarderSiBesoin(base, MIDI, join(dossier, 'bloque')));
-  assert.equal(etatDonnees(Date.now(), d).probleme, 'echec');
-  assert.equal(sauvegarderSiBesoin(base, MIDI + 10 * JOUR, d), true);
-  assert.equal(etatDonnees(Date.now(), d).probleme, null);
+  assert.equal(etatDonnees(base, Date.now(), d).probleme, 'echec');
+  assert.equal(a('2027-03-01T12:00:00Z'), true);
+  assert.equal(etatDonnees(base, Date.now(), d).probleme, null);
+});
+
+test('les sauvegardes manuelles restent, et se suppriment une par une', () => {
+  const d = join(dossier, 'manuelles');
+  const base = remplie();
+  for (let i = 0; i < 5; i++) sauvegarder(base, MIDI + i * 1000, d);
+  sauvegarderSiBesoin(base, MIDI, d);
+  assert.equal(lister(d).filter((s) => s.origine === 'manuelle').length, 5);
+  supprimer('manuelle-20261220-130001.db', d);
+  assert.equal(lister(d).length, 5);
+  writeFileSync(join(dossier, 'secret.db'), 'x');
+  for (const nom of ['../secret.db', 'absente.db', '']) assert.throws(() => supprimer(nom, d), /n’existe plus/);
+  assert.ok(existsSync(join(dossier, 'secret.db')));
+});
+
+test('restauration depuis l’application : tout revient, et s’annule', async () => {
+  const d = join(dossier, 'appli');
+  const base = remplie();
+  const contenu = () => JSON.stringify([exporter(base, 0), base.prepare('SELECT id, titre, evenement_id FROM articles ORDER BY id').all()]);
+  const avant = contenu();
+  sauvegarder(base, MIDI, d);
+  modifierReglages(base, { motsFavoris: ['autre'] });
+  publier(base, 'https://rfi.fr/3', 'Un nouveau musée ouvre ses portes à Lyon');
+  base.exec('DELETE FROM favoris');
+  const apres = contenu();
+
+  // Une collecte partie avant la restauration ne doit rien écrire après.
+  let repondre = () => {};
+  const attente = new Promise<void>((ok) => { repondre = ok; });
+  const rfi = lireSources(base).find((s) => s.cle === 'rfi')!;
+  const collecte = collecterSource(base, rfi, async () => {
+    await attente;
+    return { inchange: false, xml: '<rss><channel><item><title>Article arrivé trop tard</title><link>https://rfi.fr/9</link></item></channel></rss>', etag: 'x', modifieHttp: null, essais: 1 };
+  });
+  restaurer(base, 'manuelle-20261220-130000.db', MIDI + 5000, d);
+  repondre();
+  await collecte;
+  assert.equal(contenu(), avant);
+  assert.equal(base.prepare('PRAGMA foreign_keys').get()!.foreign_keys, 1);
+  assert.deepEqual(base.prepare('PRAGMA foreign_key_check').all(), []);
+  assert.deepEqual(noms(d), ['avant-restauration-20261220-130005.db', 'manuelle-20261220-130000.db']);
+  assert.deepEqual(readdirSync(d).filter((f) => f.includes('tmp')), []);
+
+  restaurer(base, 'avant-restauration-20261220-130005.db', MIDI + 9000, d);
+  assert.equal(contenu(), apres);
+  writeFileSync(join(d, 'manuelle-1.db'), 'x'.repeat(5000));
+  assert.throws(() => restaurer(base, 'manuelle-1.db', MIDI, d));
+  assert.equal(contenu(), apres);
+});
+
+test('une sauvegarde d’une ancienne version se restaure', () => {
+  const d = join(dossier, 'ancienne');
+  const base = remplie();
+  sauvegarder(base, MIDI, d);
+  const vieille = new DatabaseSync(join(d, 'manuelle-20261220-130000.db'));
+  vieille.exec('ALTER TABLE articles DROP COLUMN theme; DROP TABLE alertes_masquees');
+  vieille.close();
+  modifierReglages(base, { motsFavoris: ['autre'] });
+  restaurer(base, 'manuelle-20261220-130000.db', MIDI, d);
+  assert.deepEqual(lireReglages(base).motsFavoris, ['espace']);
+  publier(base, 'https://rfi.fr/4', 'Les abeilles reviennent dans les villes');
 });
 
 test('la restauration remplace la base, et sait revenir en arrière', () => {
@@ -69,7 +149,7 @@ test('la restauration remplace la base, et sait revenir en arrière', () => {
   modifierReglages(base, { motsFavoris: ['après'] });
   base.close();
 
-  outil('remplacer', 'auto-2026-12-20.db');
+  outil('remplacer', 'auto-2026-12-20-1300.db');
   assert.deepEqual(mots(), ['avant']);
   outil('revenir');
   assert.deepEqual(mots(), ['après']);

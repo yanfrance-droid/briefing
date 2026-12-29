@@ -66,6 +66,12 @@ export interface Reglages {
   alerteCrues: boolean;
   alerteActu: boolean;
   motsUrgents: string[];
+  sauvegardeAuto: boolean;
+  sauvegardeHeure: string;
+  sauvegardeFrequence: 'jour' | 'semaine';
+  /** 0 : dimanche ; utilisé seulement si la fréquence est la semaine. */
+  sauvegardeJour: number;
+  sauvegardesGardees: number;
 }
 
 /** 1 : jaune, 2 : orange, 3 : rouge. */
@@ -153,10 +159,20 @@ export interface EssaiFlux {
   titres: string[];
 }
 
-export interface EtatDonnees {
-  derniere: number | null;
-  nombre: number;
+export type Origine = 'auto' | 'manuelle' | 'mise-a-jour' | 'import' | 'restauration' | 'autre';
+
+export interface SauvegardeVue {
+  nom: string;
+  origine: Origine;
+  le: number;
   taille: number;
+}
+
+export interface EtatDonnees {
+  /** Emplacement tel que vu sur la machine. */
+  dossier: string;
+  /** De la plus récente à la plus ancienne. */
+  sauvegardes: SauvegardeVue[];
   probleme: 'echec' | 'retard' | null;
 }
 

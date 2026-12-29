@@ -64,3 +64,6 @@ Les décisions du 29/12/2026 viennent de `PLAN.md`, version 6 ; c’est la date 
 | 29/12/2026 | Restauration complète par `restore.sh`, pas depuis l’application | L’application doit être arrêtée ; évite une fausse manœuvre au pouce |
 | 29/12/2026 | Un import remplace les réglages et complète le reste | Rien n’est perdu parmi les favoris et sources déjà présents |
 | 29/12/2026 | Paramètres en 4 groupes, Sauvegarde dans sa propre rubrique | Demande de l’utilisateur : des paramètres bien rangés |
+| 29/12/2026 | Restauration aussi depuis l’application ; `restore.sh` reste en secours | Demande de l’utilisateur ; remplace la décision précédente |
+| 29/12/2026 | Heure, fréquence et nombre de sauvegardes réglables | Demande de l’utilisateur |
+| 29/12/2026 | Paramètres : une liste et une page par réglage, au lieu de volets | Plus simple au pouce ; demande de l’utilisateur |

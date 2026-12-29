@@ -61,7 +61,7 @@ serveur.listen(config.port, config.hote, () => {
   passe();
   officielles();
   sauvegarde();
-  setInterval(sauvegarde, 5 * MINUTE);
+  setInterval(sauvegarde, MINUTE);
   setInterval(officielles, 15_000);
   setInterval(passe, 5 * MINUTE);
   setInterval(collecter, 30_000);

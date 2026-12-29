@@ -1,4 +1,6 @@
+import { createReadStream, statSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { pipeline } from 'node:stream/promises';
 import { creerTest, lireAlertes, masquer } from './alertes.ts';
 import type { Base } from './base.ts';
 import { lireBriefing } from './briefing.ts';
@@ -9,12 +11,12 @@ import { ajouterFavori, chercher, detail, donnerAvis, lister, listerFavoris, mar
 import { lireArticle } from './lecture.ts';
 import { chercherCommunes } from './lieux.ts';
 import { Invalide, lireReglages, modifierReglages } from './reglages.ts';
-import { copier, etatDonnees, sauvegarder } from './sauvegarde.ts';
+import { chemin, copier, etatDonnees, restaurer, sauvegarder, supprimer } from './sauvegarde.ts';
 import { ajouterLocale, creerSource, essayerFlux, listerLocales, listerSources, modifierSource, supprimerSource } from './sources.ts';
 import { THEMES } from './themes.ts';
 
 type Corps = Record<string, unknown>;
-interface Appel { base: Base; id: number; corps: Corps; params: URLSearchParams; reponse: ServerResponse }
+interface Appel { base: Base; id: number; nom: string; corps: Corps; params: URLSearchParams; reponse: ServerResponse }
 
 function lireFiltres(p: URLSearchParams): Filtres {
   const tri = p.get('tri') ?? 'importance';
@@ -112,10 +114,28 @@ const ROUTES: [string, RegExp, (a: Appel) => unknown][] = [
     await ajouterLocale(base, corps.cle);
     return listerLocales(base);
   }],
-  ['GET', /^\/api\/donnees$/, () => etatDonnees()],
+  ['GET', /^\/api\/donnees$/, ({ base }) => etatDonnees(base)],
   ['POST', /^\/api\/sauvegarde$/, ({ base }) => {
     essayerCopie(() => sauvegarder(base), 'La sauvegarde a échoué. Vérifier l’espace disque de la machine.');
-    return etatDonnees();
+    return etatDonnees(base);
+  }],
+  ['GET', /^\/api\/sauvegardes\/([\w-]+\.db)$/, async ({ nom, reponse }) => {
+    const fichier = chemin(nom);
+    reponse.writeHead(200, {
+      'Content-Type': 'application/octet-stream', 'Content-Length': statSync(fichier).size,
+      'Content-Disposition': `attachment; filename="${nom}"`, 'Cache-Control': 'no-store',
+    });
+    // Un téléchargement interrompu par l'utilisateur n'est pas une panne.
+    await pipeline(createReadStream(fichier), reponse).catch(() => reponse.destroy());
+  }],
+  ['DELETE', /^\/api\/sauvegardes\/([\w-]+\.db)$/, ({ base, nom }) => {
+    supprimer(nom);
+    return etatDonnees(base);
+  }],
+  ['POST', /^\/api\/sauvegardes\/([\w-]+\.db)\/restaurer$/, ({ base, nom }) => {
+    chemin(nom);
+    essayerCopie(() => restaurer(base, nom), 'La restauration a échoué. Rien n’a été modifié.');
+    return { etat: etatDonnees(base), reglages: lireReglages(base) };
   }],
   ['GET', /^\/api\/export$/, ({ base, reponse }) => {
     reponse.setHeader('Content-Disposition', `attachment; filename="briefing-export-${local(Date.now()).jour}.json"`);
@@ -154,7 +174,8 @@ export async function repondreApi(base: Base, requete: IncomingMessage, reponse:
       const trouve = motif.exec(url.pathname);
       if (!trouve || methode !== requete.method) continue;
       const corps = methode === 'GET' ? {} : await lireCorps(requete, url.pathname.startsWith('/api/import') ? 50_000_000 : 200_000);
-      const resultat = await action({ base, id: Number(trouve[1]), corps, params: url.searchParams, reponse });
+      const resultat = await action({ base, id: Number(trouve[1]), nom: trouve[1] ?? '', corps, params: url.searchParams, reponse });
+      if (reponse.headersSent) return;
       return resultat === null ? envoyer(404, { erreur: 'Ce sujet n’existe plus' }) : envoyer(200, resultat);
     }
     envoyer(404, { erreur: 'Adresse inconnue' });

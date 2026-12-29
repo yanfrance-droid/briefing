@@ -13,6 +13,7 @@ demarrer() { docker compose up -d --no-build --wait --wait-timeout 120; }
 decrire() {
   case "$1" in
     auto-*) echo "automatique" ;;
+    manuelle-*) echo "manuelle" ;;
     avant-import*) echo "avant un import" ;;
     avant-restauration-*) echo "avant une restauration" ;;
     *) echo "avant une mise à jour" ;;

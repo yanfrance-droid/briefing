@@ -15,6 +15,8 @@ services:
       BRIEFING_PORT: "8787"
       BRIEFING_BASE: /donnees/briefing.db
       BRIEFING_SAUVEGARDES: /sauvegardes
+      # Emplacement réel, pour l'affichage dans Paramètres.
+      BRIEFING_SAUVEGARDES_MACHINE: ${PWD:-/opt/briefing}/sauvegardes
       BRIEFING_FUSEAU: ${BRIEFING_FUSEAU:-Europe/Paris}
     volumes:
       - donnees:/donnees
