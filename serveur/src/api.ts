@@ -1,6 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Base } from './base.ts';
+import { lireBriefing } from './briefing.ts';
 import { ajouterFavori, chercher, detail, donnerAvis, lister, listerFavoris, marquerLus, retirerFavori, type Filtres } from './evenements.ts';
+import { lireArticle } from './lecture.ts';
 import { chercherCommunes } from './lieux.ts';
 import { Invalide, lireReglages, modifierReglages } from './reglages.ts';
 import { ajouterLocale, creerSource, essayerFlux, listerLocales, listerSources, modifierSource, supprimerSource } from './sources.ts';
@@ -28,6 +30,12 @@ function lireIds(v: unknown): number[] {
 const fait = { ok: true };
 
 const ROUTES: [string, RegExp, (a: Appel) => unknown][] = [
+  ['GET', /^\/api\/briefing$/, ({ base, params }) => {
+    const jour = params.get('jour');
+    if (jour && !/^\d{4}-\d\d-\d\d$/.test(jour)) throw new Invalide('Date incorrecte');
+    return { briefing: lireBriefing(base, jour) };
+  }],
+  ['POST', /^\/api\/lecture$/, ({ base, corps }) => lireArticle(base, corps.url)],
   ['GET', /^\/api\/evenements$/, ({ base, params }) => {
     const depuis = Number(params.get('depuis') ?? 0);
     if (!Number.isSafeInteger(depuis) || depuis < 0) throw new Invalide('Page incorrecte');

@@ -56,6 +56,44 @@ export interface Reglages {
   luAuto: boolean;
   conservation: number;
   misAJour: number;
+  nbSujets: number;
+  heureSemaine: string;
+  heureWeekend: string;
+  unAn: boolean;
+}
+
+export interface SujetBriefing extends EvenementDetail {
+  /** Choisi en partie grâce aux 👍. */
+  gout: boolean;
+  /** Ajouté après la préparation. */
+  nouveau: boolean;
+}
+
+export interface FaitPasse {
+  titre: string;
+  url: string;
+  zone: 'monde' | 'france';
+}
+
+export interface Briefing {
+  jour: string;
+  prepareLe: number;
+  sujets: SujetBriefing[];
+  precedent: string | null;
+  suivant: string | null;
+  unAn: { jour: string; source: string; faits: FaitPasse[] } | null;
+}
+
+export interface Bloc {
+  type: 'titre' | 'texte' | 'liste' | 'citation';
+  texte: string;
+}
+
+export interface Lecture {
+  blocs: Bloc[];
+  minutes: number;
+  /** Le site ne donne que le début. */
+  partiel: boolean;
 }
 
 export interface SourceVue {

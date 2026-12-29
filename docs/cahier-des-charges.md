@@ -21,7 +21,7 @@ Source : `PLAN.md`, version 6 du 29/12/2026. Ce document dit **ce que fait** l�
 | Il y a un an | 3 à 5 faits du même jour l’année précédente, monde et France, après « Tu es à jour » | 3 |
 | Pourquoi je vois ça | Raison affichée sur chaque sujet (« 5 sources, thème santé ») | 3 |
 | Urgent | Bandeau rouge en haut de l’application | 4 |
-| Détail | Chapô du média, mode lecture pour les articles en accès libre, résumé IA si un moteur est activé | À préciser |
+| Détail | Chapô du média, mode lecture pour les articles en accès libre, résumé IA si un moteur est activé | 3 (résumé IA : 7) |
 
 Un article payant n’affiche que son titre et son chapô.
 
@@ -112,9 +112,8 @@ Aucun ne bloque l’étape 1.
 
 | Point | Avant l’étape |
 |---|---|
-| Étape de réalisation du mode lecture, non attribuée dans le plan (étape 3 proposée) | 3 |
-| Sources locales d’outre-mer : aucun flux trouvé pour l’instant | 3 |
-| Source française pour « Il y a un an » et ses conditions de réutilisation | 3 |
+| Sources locales d’outre-mer : aucun flux trouvé pour l’instant | 4 |
+| Conditions d’utilisation de franceinfo pour « Il y a un an » : `robots.txt` ne l’interdit pas, conditions générales non relues | 4 |
 | Conditions d’accès aux données de vigilance Météo-France | 4 |
 | Liste des « sources fiables » comptées dans la règle d’urgence | 4 |
 | Comptes Bluesky et Mastodon | 5 |

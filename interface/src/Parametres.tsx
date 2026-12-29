@@ -193,7 +193,15 @@ export function Parametres({ reglages, setReglages, signaler }: Props) {
 
   return <div className="parametres">
     <header className="tete"><h1>Paramètres</h1><p>Enregistrés aussitôt, sur tous vos appareils</p></header>
-    <Rubrique titre="Lieu" resume={reglages.lieux.map((l) => l.nom).join(', ') || 'À choisir'} ouverte={reglages.lieux.length === 0}>
+    <Rubrique titre="Briefing" resume={`${reglages.nbSujets} sujets, ${reglages.heureSemaine.replace(':', ' h ')}`}>
+      <Segments nom="Nombre de sujets au maximum" valeur={reglages.nbSujets} changer={(nbSujets) => void modifier({ nbSujets })}
+        options={[[5, '5'], [8, '8'], [10, '10']]} />
+      <label>Prêt en semaine à<input type="time" value={reglages.heureSemaine} onChange={(e) => e.target.value && void modifier({ heureSemaine: e.target.value })} /></label>
+      <label>Prêt le week-end à<input type="time" value={reglages.heureWeekend} onChange={(e) => e.target.value && void modifier({ heureWeekend: e.target.value })} /></label>
+      <Bascule nom="Il y a un an" aide="Faits marquants du même jour, après le briefing" valeur={reglages.unAn} changer={(unAn) => void modifier({ unAn })} />
+      <p className="discret">Ces choix s’appliquent au prochain briefing.</p>
+    </Rubrique>
+    <Rubrique titre="Lieu" resume={reglages.lieux.map((l) => l.nom).join(', ') || 'À choisir'}>
       <Lieux reglages={reglages} modifier={modifier} signaler={signaler} sourcesModifiees={chargerSources} />
     </Rubrique>
     <Rubrique titre="Lecture" resume="Texte, couleurs, lu">

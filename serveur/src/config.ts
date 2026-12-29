@@ -15,6 +15,8 @@ export const config = {
   port,
   hote: process.env.BRIEFING_HOTE ?? '127.0.0.1',
   base: process.env.BRIEFING_BASE ?? 'donnees/briefing.db',
+  /** Fuseau de l'heure du briefing : le conteneur, lui, est à l'heure universelle. */
+  fuseau: process.env.BRIEFING_FUSEAU ?? 'Europe/Paris',
   frequence: { haute: 5 * MINUTE, normale: 30 * MINUTE },
   /** Un article plus ancien à son arrivée est ignoré. Doit rester inférieur à la conservation. */
   ageMaxArrivee: 30 * JOUR,

@@ -14,6 +14,7 @@ services:
       BRIEFING_HOTE: 0.0.0.0
       BRIEFING_PORT: "8787"
       BRIEFING_BASE: /donnees/briefing.db
+      BRIEFING_FUSEAU: ${BRIEFING_FUSEAU:-Europe/Paris}
     volumes:
       - donnees:/donnees
     read_only: true

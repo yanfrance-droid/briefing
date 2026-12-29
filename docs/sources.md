@@ -55,11 +55,15 @@ Les conditions d’utilisation des flux n’ont pas été relues média par méd
 ## Autres sources
 | Nom | Usage | Étape | À vérifier |
 |---|---|---|---|
-| Portail d’actualités de Wikipédia en anglais | « Il y a un an », première année | 3 | Conditions de réutilisation |
-| Source française à choisir | « Il y a un an », prioritaire sur la source anglaise | 3 | Choix et conditions de réutilisation |
+| Archives quotidiennes de franceinfo | « Il y a un an », première année | 3 | Conditions générales d’utilisation |
 | Vigilance Météo-France | Alertes officielles | 4 | Conditions d’accès |
 | Services publics | Alertes officielles | 4 | Liste à établir |
 | Bluesky et Mastodon | Comptes fiables choisis à la main | 5 | Liste des comptes |
+
+## Mode lecture (essais du 29/12/2026)
+- **Texte récupéré** : franceinfo, ici, RFI, Next, Numerama, Futura, ANSM, TICpharma (début seulement).
+- **Selon l’article** (certains payants ou en échec) : Le Figaro, L’Équipe, Challenges, Sciences et Avenir, France 24, HAS.
+- **Pas de lecture** : Le Monde, Libération, Courrier international (accès refusé), La Tribune (texte absent de la page).
 
 ## Règles
 - Un média sans flux utilisable est remplacé.

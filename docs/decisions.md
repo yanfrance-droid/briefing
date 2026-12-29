@@ -42,3 +42,9 @@ Les décisions du 29/12/2026 viennent de `PLAN.md`, version 6 ; c’est la date 
 | 29/12/2026 | Thème lu dans l’adresse de l’article pour les médias généralistes | Plus juste que le thème du flux |
 | 29/12/2026 | Trois présentations : téléphone, tablette, PC ; thèmes clair et sombre | Demande de l’utilisateur |
 | 29/12/2026 | React sans autre bibliothèque d’interface | Application légère |
+| 29/12/2026 | « Il y a un an » : archives quotidiennes de franceinfo | En français et lisibles ; Wikipédia en français n’a qu’environ un fait par jour |
+| 29/12/2026 | Mode lecture réalisé à l’étape 3, texte seul | Lire sans passer par les sites, sans publicité |
+| 29/12/2026 | Aucun contournement des refus et des articles payants | Règle du plan |
+| 29/12/2026 | Briefing : 2 sujets par grande affaire, 30 % par thème | Un gros événement ne doit pas tout occuper ; seuils réglés sur les sujets du jour |
+| 29/12/2026 | Ajout « Nouveau » à partir de 4 médias, 3 par jour | N’interrompre que pour l’important |
+| 29/12/2026 | `@mozilla/readability` et `linkedom` | Extraire le texte des articles |

@@ -1,6 +1,6 @@
 # Architecture
 
-État : collecte (étape 1) et application (étape 2) développées.
+État : collecte (étape 1), application (étape 2) et briefing (étape 3) développés.
 
 ## Vue d’ensemble
 ```
@@ -67,6 +67,8 @@ Dates en millisecondes UTC.
 | `reglages` | Paramètres communs aux appareils |
 | `etats` | Sujets lus et heure de lecture |
 | `favoris` | Favoris avec leur copie ; un retrait est annulable pendant un jour |
+| `briefings` | Briefing de chaque jour, avec copie des sujets, sans limite de durée |
+| `passe` | Faits de l’année précédente, un enregistrement par jour |
 | `avis` | 👍 / 👎, avec thème et titre : ils survivent à la suppression des articles |
 
 ## Code du serveur (`serveur/src/`)
@@ -76,6 +78,10 @@ Dates en millisecondes UTC.
 | `serveur.ts` | HTTP : interface, page de contrôle, protections |
 | `api.ts` | Adresses de l’API |
 | `evenements.ts` | Listes, tris, lus, favoris, avis |
+| `briefing.ts` | Choix des sujets, préparation, ajouts, archives |
+| `passe.ts` | « Il y a un an » |
+| `lecture.ts` | Mode lecture |
+| `calendrier.ts` | Jour et heure dans le fuseau de l’application |
 | `reglages.ts` | Lecture et contrôle des paramètres |
 | `sources.ts` | Gestion et test des sources |
 | `lieux.ts` | Recherche de ville, sources locales par département |
@@ -97,7 +103,9 @@ Dates en millisecondes UTC.
 |---|---|
 | `App.tsx` | Navigation, listes, filtres, actions |
 | `Carte.tsx` | Carte d’un sujet, gestes et boutons |
+| `Briefing.tsx` | Écran du briefing |
 | `Detail.tsx` | Articles d’un sujet |
+| `Lire.tsx` | Texte d’un article |
 | `Parametres.tsx` | Paramètres |
 | `style.css` | Couleurs claires et sombres, trois présentations |
 
@@ -106,6 +114,18 @@ Dates en millisecondes UTC.
 - **Tablette en paysage et PC** (à partir de 960 px) : menu à gauche, liste, détail à droite.
 
 La période et le tri sont propres à chaque appareil ; tout le reste est commun.
+
+## Briefing
+- Préparé après la première collecte qui suit l’heure choisie (fuseau `Europe/Paris`), sur les dernières 24 heures. Avant cette heure, celui de la veille reste affiché.
+- Ordre du tri « Mes intérêts ». Au plus 2 sujets par grande affaire (ressemblance d’au moins 0,12 entre les textes de deux sujets) et 30 % par thème ; la limite de thème cède si les sujets manquent.
+- Un sujet du briefing précédent ne revient que si de nouveaux médias en parlent.
+- Jusqu’à 3 ajouts dans la journée, pour un sujet né après la préparation et repris par 4 médias. Ils s’ajoutent au nombre choisi.
+
+## Il y a un an
+Le briefing archivé du même jour s’il existe, sinon la page d’archives de franceinfo. Les titres proches sont regroupés ; les sujets ayant le plus d’articles sont retenus, 5 au plus, 3 au plus par zone. Limite connue : un sujet anecdotique mais très repris peut apparaître.
+
+## Mode lecture
+Le serveur télécharge la page à la demande et n’en garde que le texte, en mémoire, jamais dans la base. Seules les adresses déjà connues de l’application sont acceptées. Un refus du site ou un article payant n’est pas contourné.
 
 ## Tris
 - **Importance** : nombre de médias indépendants, bonus si une source est prioritaire ; la moitié du poids est perdue en 18 h.

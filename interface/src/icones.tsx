@@ -1,4 +1,5 @@
 const TRACES = {
+  briefing: 'M5 7h14M5 12h14M5 17h5M14 17l2.5 2.5L21 15',
   actualites: 'M4 5h16M4 10h16M4 15h9M4 20h9M17 15h3v5h-3z',
   favori: 'M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z',
   lu: 'M4.5 12.5l5 5 10-11',

@@ -3,6 +3,10 @@
 ## [Non publié]
 
 ### Ajouté
+- Étape 3 : « Mon briefing », écran d’accueil avec 10 sujets au maximum, équilibrés entre affaires et thèmes, puis « Tu es à jour ».
+- Heure de préparation en semaine et le week-end ; une info importante arrivée ensuite s’ajoute, signalée « Nouveau ».
+- « Pourquoi je vois ça » sur chaque sujet, « Il y a un an » après le briefing, archives des briefings.
+- Mode lecture : « Lire ici » affiche le texte des articles en accès libre.
 - Étape 2 : application pour téléphone, tablette et PC, en clair ou sombre. Actualités, favoris, déjà lus, paramètres.
 - Gestes : glisser à droite pour « lu », à gauche pour « favori », avec annulation. Raccourcis clavier sur PC.
 - Thèmes, périodes, tri par importance, date ou intérêts, 👍 / 👎, mots-clés favoris et exclus.
@@ -12,7 +16,7 @@
 - Étape 1 : collecte de 20 flux, base SQLite, nettoyage des textes, regroupement des doublons, état des sources, conservation de 90 jours.
 - Page de contrôle provisoire, accessible depuis le PC seulement.
 - Installation Docker dans `/opt/briefing` : `install.sh`, `update.sh`, choix d’un port libre, sauvegarde avant mise à jour, retour arrière, nettoyage limité à Briefing.
-- 27 tests automatiques et commande `npm run verifier`.
+- 34 tests automatiques et commande `npm run verifier`.
 
 ### Modifié
 - Interface prévue aussi pour le PC.

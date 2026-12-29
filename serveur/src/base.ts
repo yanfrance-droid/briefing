@@ -105,6 +105,16 @@ CREATE TABLE IF NOT EXISTS avis (
   theme TEXT NOT NULL,
   titre TEXT NOT NULL
 ) STRICT;
+CREATE TABLE IF NOT EXISTS briefings (
+  jour TEXT PRIMARY KEY,
+  prepare_le INTEGER NOT NULL,
+  contenu TEXT NOT NULL
+) STRICT;
+CREATE TABLE IF NOT EXISTS passe (
+  jour TEXT PRIMARY KEY,
+  source TEXT NOT NULL,
+  faits TEXT NOT NULL
+) STRICT;
 `;
 
 export function ouvrirBase(chemin: string, depart: SourceDepart[] = sourcesDepart): Base {

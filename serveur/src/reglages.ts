@@ -12,6 +12,10 @@ export const DEFAUTS: Reglages = {
   luAuto: false,
   conservation: 90,
   misAJour: 2,
+  nbSujets: 10,
+  heureSemaine: '05:00',
+  heureWeekend: '05:00',
+  unAn: true,
 };
 
 /** Demande incorrecte : le message est montré à l'utilisateur. */
@@ -48,6 +52,11 @@ function lieux(v: unknown): Lieu[] {
   })) as unknown as Lieu);
 }
 
+function heure(v: unknown): string {
+  if (typeof v !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) throw new Invalide('Heure incorrecte');
+  return v;
+}
+
 const REGLES: { [C in keyof Reglages]: (v: unknown) => Reglages[C] } = {
   themes,
   motsFavoris: motsCles,
@@ -58,6 +67,10 @@ const REGLES: { [C in keyof Reglages]: (v: unknown) => Reglages[C] } = {
   luAuto: choix([true, false]),
   conservation: choix([45, 90, 180, 365]),
   misAJour: choix([1, 2, 3, 5]),
+  nbSujets: choix([5, 8, 10]),
+  heureSemaine: heure,
+  heureWeekend: heure,
+  unAn: choix([true, false]),
 };
 
 export function lireReglages(base: Base): Reglages {

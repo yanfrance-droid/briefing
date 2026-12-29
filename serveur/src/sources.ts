@@ -18,7 +18,7 @@ for (const [reseau, bits] of [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10
 for (const [reseau, bits] of [['::', 127], ['fc00::', 7], ['fe80::', 10], ['ff00::', 8]] as const) prives.addSubnet(reseau, bits, 'ipv6');
 
 /** Refuse les adresses du réseau local : un flux est toujours sur Internet. */
-async function adressePublique(brute: unknown): Promise<string> {
+export async function adressePublique(brute: unknown): Promise<string> {
   let url: URL;
   try {
     url = new URL(String(brute).trim());

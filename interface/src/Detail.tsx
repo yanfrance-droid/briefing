@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { lire, quand, type Evenement, type EvenementDetail } from './api.ts';
-import { BoutonsAction, Entete, type Actions } from './Carte.tsx';
+import { BoutonsAction, Entete, pourquoi, type Actions } from './Carte.tsx';
 import { Icone } from './icones.tsx';
+import { Lire } from './Lire.tsx';
 
 export function Detail({ e, actions, fermer }: { e: Evenement; actions: Actions; fermer: () => void }) {
   // Un favori porte sa propre copie : rien à demander au serveur.
@@ -24,6 +25,7 @@ export function Detail({ e, actions, fermer }: { e: Evenement; actions: Actions;
       <div className="detail-texte">
         <Entete e={e} />
         <h1>{e.titre}</h1>
+        <p className="medias raison">Pourquoi je vois ça : {pourquoi(e, 'gout' in e && e.gout === true)}</p>
         {erreur && <p className="erreur" role="alert">{erreur}</p>}
         {!articles && !erreur && <p className="discret">Chargement…</p>}
         <ol className="articles">
@@ -32,7 +34,7 @@ export function Detail({ e, actions, fermer }: { e: Evenement; actions: Actions;
               <p className="entete"><b>{a.source}</b><span>{quand(a.publieLe)}</span></p>
               {a.titre !== e.titre && <h2>{a.titre}</h2>}
               {a.chapo ? <p>{a.chapo}</p> : <p className="discret">Ce média ne fournit pas de résumé.</p>}
-              <a href={a.url} target="_blank" rel="noreferrer">Ouvrir sur le site<Icone nom="externe" /></a>
+              <Lire url={a.url} />
             </li>
           ))}
         </ol>

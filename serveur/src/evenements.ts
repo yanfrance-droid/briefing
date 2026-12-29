@@ -63,9 +63,12 @@ function themeEvenement(lignes: Ligne[], principal: Ligne): string {
   return [...voix].reduce((m, v) => (v[1] > m[1] ? v : m), [theme, voix.get(theme)!] as [string, number])[0];
 }
 
+/** Titres de rediffusion ou de direct : moins clairs pour présenter un sujet. */
+const SERVICE = /^(replay|(en )?direct|en images|vid[ée]os?|podcast)\b/i;
+
 /** `lignes` : articles d'un même événement, du plus récent au plus ancien. */
 function resumer(id: number, lignes: Ligne[], suivi: Suivi, reglages: Reglages): Evenement {
-  const rang = (l: Ligne) => (l.chapo ? 4 : 0) + (l.priorite === 'haute' ? 2 : 0) + l.fiable;
+  const rang = (l: Ligne) => (SERVICE.test(l.titre) ? -8 : 0) + (l.chapo ? 4 : 0) + (l.priorite === 'haute' ? 2 : 0) + l.fiable;
   const principal = lignes.reduce((m, l) => (rang(l) > rang(m) ? l : m));
   const luLe = suivi.lus.get(id);
   let misAJour = false;
@@ -113,6 +116,9 @@ function interet(e: Evenement, gouts: Gouts): number {
   const total = (gouts.themes.get(e.theme) ?? 0) + Math.max(-1, Math.min(1, parMots)) + (e.motFavori ? 1.5 : 0);
   return 2 ** (2 * total);
 }
+
+/** Vrai si les 👍 ont nettement fait monter ce sujet. */
+export const gouteux = (base: Base, e: Evenement) => interet({ ...e, motFavori: null }, lireGouts(base)) > 1.4;
 
 /** Tous les événements correspondant aux filtres, triés. */
 export function chercher(base: Base, f: Filtres, maintenant = Date.now()): Evenement[] {

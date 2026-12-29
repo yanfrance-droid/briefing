@@ -1,17 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api, lire, THEMES, type Evenement, type EvenementDetail, type Liste, type Reglages, type Tri } from './api.ts';
+import { api, lire, quand, THEMES, type Briefing, type Evenement, type EvenementDetail, type Liste, type Reglages, type SujetBriefing, type Tri } from './api.ts';
+import { jourLong, PageBriefing } from './Briefing.tsx';
 import { Carte, type Actions } from './Carte.tsx';
 import { Detail } from './Detail.tsx';
 import { Icone, type NomIcone } from './icones.tsx';
 import { Parametres } from './Parametres.tsx';
 
-type Onglet = 'fil' | 'favoris' | 'lus' | 'parametres';
+type Onglet = 'briefing' | 'fil' | 'favoris' | 'lus' | 'parametres';
 type Periode = '24h' | 'aujourdhui' | 'hier' | '7j' | 'plage';
 interface Choix { theme: string; tri: Tri; periode: Periode; du: string; au: string }
 interface Message { texte: string; annuler?: () => void }
 
 const ONGLETS: [Onglet, string, NomIcone][] = [
-  ['fil', 'Actualités', 'actualites'], ['favoris', 'Favoris', 'favori'], ['lus', 'Déjà lus', 'lu'], ['parametres', 'Paramètres', 'parametres'],
+  ['briefing', 'Briefing', 'briefing'], ['fil', 'Actualités', 'actualites'], ['favoris', 'Favoris', 'favori'], ['lus', 'Déjà lus', 'lu'], ['parametres', 'Paramètres', 'parametres'],
 ];
 const PERIODES: [Periode, string][] = [
   ['24h', 'Dernières 24 heures'], ['aujourdhui', 'Aujourd’hui'], ['hier', 'Hier'], ['7j', '7 derniers jours'], ['plage', 'Dates au choix'],
@@ -67,10 +68,12 @@ function useChoix() {
 const cle = (e: Evenement) => (e.id === null ? `f${e.favori}` : String(e.id));
 
 export function App() {
-  const [onglet, setOnglet] = useState<Onglet>('fil');
+  const [onglet, setOnglet] = useState<Onglet>('briefing');
   const [reglages, setReglages] = useState<Reglages | null>(null);
   const [choix, modifierChoix] = useChoix();
   const [liste, setListe] = useState<Liste | null>(null);
+  const [briefing, setBriefing] = useState<Briefing | null>(null);
+  const [jour, setJour] = useState<string | null>(null);
   const [modifs, setModifs] = useState<Record<string, Partial<Evenement>>>({});
   const [ouvert, setOuvert] = useState<Evenement | null>(null);
   const [erreur, setErreur] = useState('');
@@ -89,7 +92,12 @@ export function App() {
     if (!depuis) setErreur('');
     try {
       let recue: Liste;
-      if (onglet === 'favoris') {
+      if (onglet === 'briefing') {
+        const r = await lire<{ briefing: Briefing | null }>(`briefing${jour ? `?jour=${jour}` : ''}`);
+        if (numero !== demande.current) return;
+        setBriefing(r.briefing);
+        recue = { total: r.briefing?.sujets.length ?? 0, evenements: r.briefing?.sujets ?? [] };
+      } else if (onglet === 'favoris') {
         const favoris = await lire<EvenementDetail[]>('favoris');
         recue = { total: favoris.length, evenements: favoris };
       } else {
@@ -116,7 +124,7 @@ export function App() {
     } finally {
       if (numero === demande.current) setEnCours(false);
     }
-  }, [onglet, choix, signaler]);
+  }, [onglet, choix, jour, signaler]);
 
   useEffect(() => { lire<Reglages>('reglages').then(setReglages, (x: Error) => setErreur(x.message)); }, []);
   useEffect(() => {
@@ -220,7 +228,7 @@ export function App() {
 
   // Un sujet traité quitte la liste, sans déplacer les autres avant l'action.
   const visibles = (liste?.evenements ?? []).map(aJour).filter((e) =>
-    (onglet === 'fil' ? !e.lu : onglet === 'lus' ? e.lu : e.favori !== null));
+    (onglet === 'briefing' ? true : onglet === 'fil' ? !e.lu : onglet === 'lus' ? e.lu : e.favori !== null));
   const partis = (liste?.evenements.length ?? 0) - visibles.length;
   const detail = ouvert && aJour(ouvert);
 
@@ -233,6 +241,19 @@ export function App() {
         texte: `${ids.length} sujet${ids.length > 1 ? 's' : ''} marqué${ids.length > 1 ? 's' : ''} comme lu${ids.length > 1 ? 's' : ''}`,
         annuler: () => void api('POST', 'lus', { ids, lu: false }).then(() => charger(), signaler),
       });
+    } catch (x) {
+      signaler(x);
+    }
+  };
+
+  const finirBriefing = async (ids: number[]) => {
+    const marquer = async (lu: boolean) => {
+      await api('POST', 'lus', { ids, lu });
+      await charger();
+    };
+    try {
+      await marquer(true);
+      setMessage({ texte: 'Briefing marqué comme lu', annuler: () => void marquer(false).catch(signaler) });
     } catch (x) {
       signaler(x);
     }
@@ -274,6 +295,7 @@ export function App() {
       void charger();
     }
     setOnglet(o);
+    setJour(null);
   };
 
   const themes = reglages?.themes.filter((t) => t.actif) ?? [];
@@ -315,8 +337,9 @@ export function App() {
           ? <Parametres reglages={reglages} setReglages={setReglages} signaler={signaler} />
           : <p className="etat">{erreur || 'Chargement…'}</p>) : <>
           <header className="tete">
-            <h1>{ONGLETS.find(([id]) => id === onglet)![1]}</h1>
-            {liste && <p>{liste.total - partis} sujet{liste.total - partis > 1 ? 's' : ''}
+            <h1>{onglet === 'briefing' && briefing ? jourLong(briefing.jour) : ONGLETS.find(([id]) => id === onglet)![1]}</h1>
+            {onglet === 'briefing' && briefing && <p>{liste?.total ?? 0} sujets · préparé {quand(briefing.prepareLe)}</p>}
+            {onglet !== 'briefing' && liste && <p>{liste.total - partis} sujet{liste.total - partis > 1 ? 's' : ''}
               {onglet === 'fil' && ` · ${PERIODES.find(([v]) => v === choix.periode)![1].toLowerCase()}`}</p>}
             <button className="rond" aria-label="Actualiser" title="Actualiser" disabled={enCours} onClick={() => void charger()}><Icone nom="actualiser" /></button>
           </header>
@@ -327,6 +350,11 @@ export function App() {
           {erreur && <div className="etat" role="alert"><h2>Impossible de charger la liste</h2><p>{erreur}</p>
             <button className="primaire" onClick={() => void charger()}>Réessayer</button></div>}
           {!liste && !erreur && <p className="etat">Chargement…</p>}
+          {onglet === 'briefing' ? liste && !erreur && (briefing
+            ? <PageBriefing briefing={briefing} sujets={visibles as SujetBriefing[]} actions={actions} choisi={detail && cle(detail)}
+                aller={setJour} voirTout={() => aller('fil')} marquerLus={(ids) => void finirBriefing(ids)} />
+            : <div className="etat"><h2>Le premier briefing se prépare</h2><p>Il arrive après la première collecte, dans quelques minutes.</p>
+                <button className="primaire" onClick={() => void charger()}>Actualiser</button></div>) : <>
           <ul className="liste">
             {visibles.map((e) => <Carte key={cle(e)} e={e} actions={actions} choisie={!!detail && cle(detail) === cle(e)} />)}
           </ul>
@@ -338,6 +366,7 @@ export function App() {
                 <p>{onglet === 'fil' ? 'Aucun autre sujet pour ces filtres.'
                   : onglet === 'favoris' ? 'Glissez un sujet vers la gauche, ou touchez l’étoile, pour le garder ici.'
                     : 'Glissez un sujet vers la droite, ou touchez « Lu », pour le ranger ici.'}</p></div>)}
+          </>}
         </>}
       </main>
 
