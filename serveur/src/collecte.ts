@@ -1,5 +1,5 @@
 import { generation, lireSources, nouveauNumero, transaction, type Base, type Source } from './base.ts';
-import { config } from './config.ts';
+import { config, credible } from './config.ts';
 import { Regroupeur } from './doublons.ts';
 import { disquePlein, signaler } from './journal.ts';
 import { lireContenu, type ArticleRecu } from './flux.ts';
@@ -73,7 +73,7 @@ export async function collecterSource(base: Base, source: Source, charger: Telec
     transaction(base, () => {
       if (!presente()) return;
       const b = enregistrer(base, source.id, recus, maintenant);
-      const dernier = recus.reduce((max, a) => Math.max(max, a.publieLe), source.dernier_article ?? 0) || null;
+      const dernier = recus.reduce((max, a) => Math.max(max, a.publieLe), credible(source.dernier_article, maintenant)) || null;
       base.prepare(`UPDATE sources SET etag = ?, modifie_http = ?, derniere_tentative = ?, dernier_succes = ?,
         dernier_article = ?, echecs = 0, derniere_erreur = NULL WHERE id = ?`)
         .run(r.etag, r.modifieHttp, debut, maintenant, dernier, source.id);
@@ -103,7 +103,7 @@ const essaisLe = new Map<number, number>();
 export async function collecterEcheances(base: Base, forcer = false, charger: Telecharger = telecharger): Promise<number> {
   const maintenant = Date.now();
   const file = lireSources(base).filter((s) => s.active && !enCours.has(s.id)
-    && (forcer || Math.max(s.derniere_tentative ?? 0, essaisLe.get(s.id) ?? 0) + config.frequence[s.priorite] <= maintenant));
+    && (forcer || Math.max(credible(s.derniere_tentative, maintenant), credible(essaisLe.get(s.id), maintenant)) + config.frequence[s.priorite] <= maintenant));
   for (const s of file) enCours.add(s.id);
   const total = file.length;
   const ouvrier = async () => {

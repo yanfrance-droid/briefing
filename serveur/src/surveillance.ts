@@ -13,6 +13,8 @@ const DISQUE_BAS = 1e9;
 const DISQUE_SUFFISANT = 1.3e9;
 /** Au-delà, une seule ligne : c'est la connexion, pas chaque source. */
 const PANNES_GROUPEES = 4;
+/** Une mise à l'heure ordinaire se joue à quelques secondes. */
+const RECUL_HORLOGE = 10 * MINUTE;
 const demarrage = Date.now();
 
 interface Panne { cle: string; action: ActionJournal; nom: string; detail: string; depuis: number | null }
@@ -36,8 +38,10 @@ const contexte = (c: Partial<Contexte>): Contexte =>
 /** Pannes en cours, connues par leur clé. */
 let connues: Map<string, Panne> | null = null;
 let version = generation.numero;
+/** Heure du contrôle précédent, pour voir l'horloge reculer. */
+let dernierControle: number | null = null;
 /** Pour les tests : comme au démarrage. */
-export const oublier = (): void => { connues = null; };
+export const oublier = (): void => { connues = null; dernierControle = null; };
 
 export function duree(ms: number): string {
   if (ms < HEURE) return `${Math.max(1, Math.round(ms / MINUTE))} min`;
@@ -66,6 +70,10 @@ const ligne = (p: Panne) => [p.nom, p.detail].filter(Boolean).join(' : ');
 export function surveiller(base: Base, options: Partial<Contexte> = {}): void {
   const c = contexte(options);
   const ecrire = (action: ActionJournal, ok: boolean, detail: string) => noter(action, ok, detail, c.dossier, c.maintenant);
+  // Au démarrage, la dernière ligne du journal sert de repère.
+  const avance = (dernierControle ?? lireJournal(c.dossier)[0]?.le ?? 0) - c.maintenant;
+  dernierControle = c.maintenant;
+  if (avance > RECUL_HORLOGE) ecrire('horloge', false, `L’heure de la machine a reculé de ${duree(avance)}. Vérifier son réglage`);
   const pannes = new Map(chercherPannes(base, c).map((p) => [p.cle, p]));
   if (!connues || version !== generation.numero) {
     // Au démarrage ou après une restauration : seules les pannes pas encore au journal sont nouvelles.

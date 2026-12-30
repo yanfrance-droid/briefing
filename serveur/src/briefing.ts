@@ -1,6 +1,6 @@
 import type { Base } from './base.ts';
 import { local, unAnAvant, weekend } from './calendrier.ts';
-import { JOUR } from './config.ts';
+import { credible, JOUR } from './config.ts';
 import { Regroupeur, ressemblance } from './doublons.ts';
 import { chercher, detail, gouteux } from './evenements.ts';
 import { lireReglages } from './reglages.ts';
@@ -64,16 +64,19 @@ const lireCopies = (base: Base, jour: string): { prepareLe: number; copies: Copi
   return l ? { prepareLe: Number(l.prepare_le), copies: JSON.parse(String(l.contenu)) as Copie[] } : null;
 };
 
-const dernierJour = (base: Base): string | null =>
-  (base.prepare('SELECT max(jour) AS j FROM briefings').get()?.j as string | null) ?? null;
+/** Un briefing daté du futur vient d'une horloge en avance : il est ignoré. */
+const dernierJour = (base: Base, maintenant: number): string | null =>
+  (base.prepare('SELECT max(jour) AS j FROM briefings WHERE jour <= ?').get(local(maintenant).jour)?.j as string | null) ?? null;
 
 /** Prépare le briefing du jour à l'heure choisie, ou le complète. Appelée régulièrement. */
 export function preparer(base: Base, maintenant = Date.now()): void {
   const reglages = lireReglages(base);
   const { jour, heure } = local(maintenant);
+  // Préparé avant celui d'un jour précédent : l'horloge était en avance. Il est refait.
+  base.prepare('DELETE FROM briefings WHERE jour = ? AND rowid < (SELECT max(rowid) FROM briefings WHERE jour < ?)').run(jour, jour);
   const existant = lireCopies(base, jour);
   if (existant) return completer(base, jour, existant, maintenant);
-  const precedent = dernierJour(base);
+  const precedent = dernierJour(base, maintenant);
   // Au tout premier démarrage, le briefing est préparé sans attendre l'heure.
   if (precedent && heure < (weekend(jour) ? reglages.heureWeekend : reglages.heureSemaine)) return;
 
@@ -88,7 +91,10 @@ export function preparer(base: Base, maintenant = Date.now()): void {
   base.prepare('INSERT INTO briefings (jour, prepare_le, contenu) VALUES (?, ?, ?)').run(jour, maintenant, JSON.stringify(copies));
 }
 
-function completer(base: Base, jour: string, { prepareLe, copies }: { prepareLe: number; copies: Copie[] }, maintenant: number): void {
+function completer(base: Base, jour: string, existant: { prepareLe: number; copies: Copie[] }, maintenant: number): void {
+  const { copies } = existant;
+  // Préparé plus tard dans la même journée, horloge en avance : les ajouts comptent à partir de maintenant moins un jour au plus.
+  const prepareLe = credible(existant.prepareLe, maintenant) || maintenant - JOUR;
   const places = CHOIX.ajoutsMax - copies.filter((c) => c.nouveau).length;
   if (places <= 0) return;
   const presents = new Set(copies.map((c) => c.evenement.id));
@@ -131,18 +137,18 @@ export function melanger(faits: FaitPasse[]): FaitPasse[] {
   return retenus;
 }
 
-export function lireBriefing(base: Base, demande: string | null, reglages: Reglages = lireReglages(base)): Briefing | null {
-  const jour = demande ?? dernierJour(base);
+export function lireBriefing(base: Base, demande: string | null, reglages: Reglages = lireReglages(base), maintenant = Date.now()): Briefing | null {
+  const jour = demande ?? dernierJour(base, maintenant);
   const trouve = jour && lireCopies(base, jour);
   if (!trouve) return null;
-  const voisin = (sql: string) => (base.prepare(sql).get(jour)?.j as string | null) ?? null;
+  const voisin = (sql: string, ...plus: string[]) => (base.prepare(sql).get(jour, ...plus)?.j as string | null) ?? null;
   const passe = reglages.unAn ? base.prepare('SELECT faits, source FROM passe WHERE jour = ?').get(unAnAvant(jour)) : undefined;
   return {
     jour,
     prepareLe: trouve.prepareLe,
     sujets: trouve.copies.map((c) => actualiser(base, c)),
     precedent: voisin('SELECT max(jour) AS j FROM briefings WHERE jour < ?'),
-    suivant: voisin('SELECT min(jour) AS j FROM briefings WHERE jour > ?'),
+    suivant: voisin('SELECT min(jour) AS j FROM briefings WHERE jour > ? AND jour <= ?', local(maintenant).jour),
     unAn: passe ? { jour: unAnAvant(jour), source: String(passe.source), faits: JSON.parse(String(passe.faits)) as FaitPasse[] } : null,
   };
 }

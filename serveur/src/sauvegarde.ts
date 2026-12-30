@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { generation, ouvrirBase, transaction, type Base } from './base.ts';
 import { local } from './calendrier.ts';
-import { config, HEURE, JOUR } from './config.ts';
+import { config, credible, HEURE, JOUR, MARGE_HORLOGE } from './config.ts';
 import { noter, raison } from './journal.ts';
 import { Invalide, lireReglages } from './reglages.ts';
 import type { ActionJournal, Controle, EtatDonnees, Origine, Reglages, SauvegardeVue } from './types.ts';
@@ -167,6 +167,12 @@ const automatiques = (dossier: string) => lister(dossier).flatMap(({ nom }) => {
   return m ? [{ nom, moment: `${m[1]} ${m[2] ?? '00'}:${m[3] ?? '00'}` }] : [];
 }).sort((a, b) => (a.moment < b.moment ? 1 : -1));
 
+/** Sans celles d'une horloge en avance : elles feraient attendre la suivante et effacer les vraies. Une heure de marge pour l'heure d'hiver. */
+function automatiquesPassees(dossier: string, maintenant: number) {
+  const { jour, heure } = local(maintenant + HEURE + MARGE_HORLOGE);
+  return automatiques(dossier).filter((s) => s.moment <= `${jour} ${heure}`);
+}
+
 /** Dernier moment prévu, déjà passé : « AAAA-MM-JJ HH:MM ». */
 export function dernierPrevu(r: Reglages, maintenant: number): string {
   const actuel = local(maintenant);
@@ -184,13 +190,13 @@ export function sauvegarderSiBesoin(base: Base, maintenant = Date.now(), dossier
     echec = null;
     return false;
   }
-  const derniere = automatiques(dossier)[0];
+  const derniere = automatiquesPassees(dossier, maintenant)[0];
   if (derniere && derniere.moment >= dernierPrevu(reglages, maintenant)) return false;
-  if (echec && maintenant - echec < NOUVEL_ESSAI) return false;
+  if (echec && maintenant - credible(echec, maintenant) < NOUVEL_ESSAI) return false;
   try {
     const { jour, heure } = local(maintenant);
     suivre('sauvegarde-auto', () => copier(base, `auto-${jour}-${heure.replace(':', '')}.db`, dossier), dossier);
-    for (const { nom } of automatiques(dossier).slice(reglages.sauvegardesGardees)) rmSync(join(dossier, nom), { force: true });
+    for (const { nom } of automatiquesPassees(dossier, maintenant).slice(reglages.sauvegardesGardees)) rmSync(join(dossier, nom), { force: true });
     echec = null;
     return true;
   } catch (e) {
@@ -239,14 +245,14 @@ function remplacer(base: Base, source: string, maintenant: number, dossier: stri
   } finally {
     nettoyer();
   }
-  for (const s of lister(dossier).filter((x) => x.origine === 'restauration').slice(RESTAURATIONS_GARDEES)) rmSync(join(dossier, s.nom), { force: true });
+  for (const s of lister(dossier).filter((x) => x.origine === 'restauration' && credible(x.le, Date.now())).slice(RESTAURATIONS_GARDEES)) rmSync(join(dossier, s.nom), { force: true });
   return bilan(base);
 }
 
 export function etatDonnees(base: Base, maintenant = Date.now(), dossier = config.sauvegardes): EtatDonnees {
   const { sauvegardeAuto, sauvegardeFrequence } = lireReglages(base);
   const sauvegardes = lister(dossier);
-  const derniere = sauvegardes.find((s) => s.origine === 'auto');
+  const derniere = sauvegardes.find((s) => s.origine === 'auto' && credible(s.le, maintenant));
   // Un jour de marge : l'heure ou le jour ont pu être changés.
   const limite = (sauvegardeFrequence === 'semaine' ? 8 : 2) * JOUR;
   return {

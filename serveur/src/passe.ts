@@ -49,7 +49,7 @@ let prochainEssai = 0;
 
 /** Récupère une fois par jour les faits de l'année précédente. */
 export async function preparerPasse(base: Base, maintenant = Date.now()): Promise<void> {
-  if (!lireReglages(base).unAn || maintenant < prochainEssai) return;
+  if (!lireReglages(base).unAn || (maintenant < prochainEssai && prochainEssai - maintenant <= HEURE)) return;
   const jour = unAnAvant(local(maintenant).jour);
   if (base.prepare('SELECT 1 FROM passe WHERE jour = ?').get(jour)) return;
   prochainEssai = maintenant + HEURE;

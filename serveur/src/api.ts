@@ -5,7 +5,7 @@ import { creerTest, lireAlertes, masquer } from './alertes.ts';
 import type { Base } from './base.ts';
 import { lireBriefing } from './briefing.ts';
 import { local } from './calendrier.ts';
-import { config } from './config.ts';
+import { config, HEURE, JOUR } from './config.ts';
 import { apercu, exporter, importer } from './echange.ts';
 import { ajouterFavori, chercher, detail, donnerAvis, lister, listerFavoris, marquerLus, rechercher, retirerFavori, type Filtres } from './evenements.ts';
 import { disquePlein, journalTexte, lireJournal, noter, raison, signaler } from './journal.ts';
@@ -18,6 +18,8 @@ import { lireProblemes } from './surveillance.ts';
 import { THEMES } from './themes.ts';
 
 type Corps = Record<string, unknown>;
+/** Au-delà, la liste demanderait trop longtemps et bloquerait le reste. Une heure de plus pour l'heure d'hiver. */
+const PLAGE_MAX = 31 * JOUR + HEURE;
 interface Appel { base: Base; id: number; nom: string; corps: Corps; params: URLSearchParams; reponse: ServerResponse }
 
 function lireFiltres(p: URLSearchParams): Filtres {
@@ -28,6 +30,7 @@ function lireFiltres(p: URLSearchParams): Filtres {
   if (tri !== 'importance' && tri !== 'date' && tri !== 'interets') throw new Invalide('Tri inconnu');
   if (theme && !THEMES.includes(theme)) throw new Invalide('Thème inconnu');
   if (!Number.isSafeInteger(debut) || !Number.isSafeInteger(fin)) throw new Invalide('Dates incorrectes');
+  if (p.has('debut') && Math.min(fin, Date.now()) - debut > PLAGE_MAX) throw new Invalide('Période trop longue : 31 jours au plus');
   const niveau = p.get('niveau') ?? 'tout';
   if (niveau !== 'essentiel' && niveau !== 'tout' && niveau !== 'pubs') throw new Invalide('Liste inconnue');
   const vue = p.get('vue') ?? 'fil';

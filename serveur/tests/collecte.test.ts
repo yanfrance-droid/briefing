@@ -73,9 +73,17 @@ test('deux faits semblables éloignés de plus de 48 h restent séparés', () =>
 test('la purge supprime après 90 jours, avec l’événement vide', () => {
   const base = nouvelleBase();
   enregistrer(base, id(base, 'a'), [article('https://x.fr/1', 'Ancien')], maintenant);
-  assert.equal(purger(base, maintenant + 80 * JOUR), 0);
-  assert.equal(purger(base, maintenant + 91 * JOUR), 1);
-  assert.equal(compter(base, 'evenements'), 0);
+  assert.equal(purger(base, maintenant + 400 * JOUR), 0, 'aucun article plus récent : l’horloge est peut-être en avance');
+  enregistrer(base, id(base, 'a'), [article('https://x.fr/sans-date', 'Sans date', '', { publieLe: maintenant + 400 * JOUR })], maintenant + 400 * JOUR);
+  assert.equal(purger(base, maintenant + 400 * JOUR), 0, 'un article sans date ne prouve rien');
+  base.exec("DELETE FROM articles WHERE titre = 'Sans date'");
+  const recent = (jours: number) => enregistrer(base, id(base, 'a'),
+    [article(`https://x.fr/${jours}`, `Récent ${jours}`, '', { publieLe: maintenant + jours * JOUR })], maintenant + jours * JOUR + HEURE);
+  recent(80);
+  assert.equal(purger(base, maintenant + 80 * JOUR + HEURE), 0);
+  recent(91);
+  assert.equal(purger(base, maintenant + 91 * JOUR + HEURE), 1);
+  assert.equal(compter(base, 'evenements'), 2);
 });
 
 test('un flux en panne ne bloque pas les autres et passe en panne au 3e échec', async () => {

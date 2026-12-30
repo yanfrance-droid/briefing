@@ -1,6 +1,6 @@
 import { decodeXML } from 'entities';
 import { generation, type Base } from './base.ts';
-import { HEURE, JOUR, MINUTE } from './config.ts';
+import { credible, HEURE, JOUR, MARGE_HORLOGE, MINUTE } from './config.ts';
 import { chercher, detail, ecarte } from './evenements.ts';
 import { DEPARTEMENTS } from './lieux.ts';
 import { lireReglages } from './reglages.ts';
@@ -167,7 +167,7 @@ async function actualiserCrues(base: Base, maintenant: number): Promise<void> {
   const zones = lireSource<Record<string, string[]>>(base, 'zones-crues')?.contenu ?? {};
   // Les zones ne changent pas : quelques nouveaux cours d'eau à chaque passage, les plus graves d'abord.
   // Une réponse vide n'est pas retenue : elle est redemandée une heure plus tard.
-  const inconnus = crues.filter((c) => !zones[c.code]?.length && maintenant - (zonesVides.get(c.code) ?? 0) >= HEURE).sort((a, b) => b.niveau - a.niveau).slice(0, 10);
+  const inconnus = crues.filter((c) => !zones[c.code]?.length && maintenant - credible(zonesVides.get(c.code), maintenant) >= HEURE).sort((a, b) => b.niveau - a.niveau).slice(0, 10);
   for (const c of inconnus) {
     try {
       zones[c.code] = await departementsDe(c.code);
@@ -216,7 +216,7 @@ export function creerPassages(base: Base, interroger = actualiserOfficielles): (
     if (enCours) return;
     const r = lireReglages(base);
     const choix = JSON.stringify([r.lieux, r.alerteMeteo, r.alerteCrues, generation.numero]);
-    if (choix === dernier.choix && maintenant - dernier.le < 10 * MINUTE) return;
+    if (choix === dernier.choix && maintenant - credible(dernier.le, maintenant) < 10 * MINUTE) return;
     dernier = { choix, le: maintenant };
     enCours = true;
     try {
@@ -227,13 +227,17 @@ export function creerPassages(base: Base, interroger = actualiserOfficielles): (
   };
 }
 
+/** Ni terminée, ni annoncée par une horloge en avance : elle resterait affichée des jours, et cacherait une vraie alerte sur le même sujet. */
+const enCoursA = (a: Alerte, maintenant: number, retenue = 0): boolean =>
+  a.fin! + retenue > maintenant && a.fin! <= maintenant + REGLES_ALERTE.dureeActu + MARGE_HORLOGE;
+
 /** Cherche les grosses actualités après chaque collecte. */
 export function chercherUrgences(base: Base, maintenant = Date.now()): void {
   const reglages = lireReglages(base);
   const { alerteActu, alerteImportante, motsUrgents } = reglages;
   // Une alerte rouge terminée est retenue encore un temps, sans être affichée : le même sujet ne la rallume pas.
   const avant = lireSource<Alerte[]>(base, 'actu')?.contenu
-    .filter((a) => a.fin! + (a.niveau === 3 ? REGLES_URGENCE.fraicheur : 0) > maintenant) ?? [];
+    .filter((a) => enCoursA(a, maintenant, a.niveau === 3 ? REGLES_URGENCE.fraicheur : 0)) ?? [];
   if (!alerteActu && !alerteImportante) return garderSiChange(base, []);
   // Par adresse d'article et non par nom : une source ajoutée peut porter le nom d'un média fiable.
   const fiable = base.prepare('SELECT 1 FROM articles a JOIN sources s ON s.id = a.source_id WHERE a.url = ? AND s.fiable = 1');
@@ -283,16 +287,19 @@ function nommer(noms: string[]): string {
   return autres > 1 ? `${noms.slice(0, REGLES_ALERTE.rivieres).join(', ')} et ${autres} autres` : noms.join(', ');
 }
 
-const demarrage = Date.now();
+let demarrage = Date.now();
 
 /** Services officiels attendus mais sans réponse, avec l'heure de la dernière. */
-export function servicesMuets(base: Base, maintenant = Date.now(), depart = demarrage): { service: 'meteo' | 'crues'; depuis: number | null }[] {
+export function servicesMuets(base: Base, maintenant = Date.now(), depart?: number): { service: 'meteo' | 'crues'; depuis: number | null }[] {
   const { lieux, alerteMeteo, alerteCrues } = lireReglages(base);
   if (!lieux.length) return [];
+  // Horloge en avance, puis corrigée : le délai repart de maintenant, sans fausse panne ni attente d'une date fausse.
+  if (!credible(demarrage, maintenant)) demarrage = maintenant;
+  const debut = credible(depart ?? demarrage, maintenant);
   return ([['meteo', alerteMeteo || alerteCrues], ['crues', alerteCrues]] as const).flatMap(([service, attendu]) => {
     const le = base.prepare('SELECT le FROM alertes WHERE source = ?').get(service)?.le;
     // Après un arrêt ou une restauration, laisser le temps d'un premier essai.
-    const muet = attendu && maintenant - Math.max(Number(le ?? 0), depart, generation.le) >= REGLES_ALERTE.muet;
+    const muet = attendu && maintenant - Math.max(...[Number(le ?? 0), debut, generation.le].map((x) => credible(x, maintenant))) >= REGLES_ALERTE.muet;
     return muet ? [{ service, depuis: le ? Number(le) : null }] : [];
   });
 }
@@ -320,7 +327,7 @@ export function lireAlertes(base: Base, maintenant = Date.now()): Alertes {
 
   for (const [code, nom] of departements) {
     const ici = (meteo?.contenu ?? []).filter((v) => v.departement === nomSimple(nom) && v.fin > maintenant);
-    const rivieres = alerteCrues && crues && maintenant - crues.le < REGLES_ALERTE.perime
+    const rivieres = alerteCrues && crues && maintenant - credible(crues.le, maintenant) < REGLES_ALERTE.perime
       ? crues.contenu.filter((c) => c.departements.includes(code)).sort((a, b) => b.niveau - a.niveau) : [];
     for (const [phenomene, groupe] of Map.groupBy(ici.filter((v) => (v.crues ? alerteCrues : alerteMeteo)), (v) => v.phenomene)) {
       const niveau = Math.max(...groupe.map((v) => v.niveau)) as NiveauAlerte;
@@ -345,13 +352,13 @@ export function lireAlertes(base: Base, maintenant = Date.now()): Alertes {
       });
     }
   }
-  const temporaires = (source: string) => (lireSource<Alerte[]>(base, source)?.contenu ?? []).filter((a) => a.fin! > maintenant);
+  const temporaires = (source: string) => (lireSource<Alerte[]>(base, source)?.contenu ?? []).filter((a) => enCoursA(a, maintenant));
   alertes.push(...temporaires('actu').filter((a) => (a.niveau === 3 ? alerteActu : alerteImportante)).map((a) => (
     base.prepare('SELECT 1 FROM articles WHERE evenement_id = ?').get(a.evenement) ? a : { ...a, evenement: null })));
   alertes.push(...temporaires('test'));
 
   // Une alerte masquée ne l'est que pour l'épisode en cours.
-  base.prepare('DELETE FROM alertes_masquees WHERE vue_le < ?').run(maintenant - REGLES_ALERTE.episode);
+  base.prepare('DELETE FROM alertes_masquees WHERE vue_le < ? OR vue_le > ?').run(maintenant - REGLES_ALERTE.episode, maintenant + MARGE_HORLOGE);
   const masquees = new Map(base.prepare('SELECT cle, niveau FROM alertes_masquees').all().map((l) => [String(l.cle), Number(l.niveau)]));
   // Le niveau masqué suit celui de l'alerte : redescendue en jaune puis revenue en orange, elle est de nouveau montrée.
   const vue = base.prepare('UPDATE alertes_masquees SET vue_le = ?, niveau = min(niveau, ?) WHERE cle = ?');
@@ -360,7 +367,7 @@ export function lireAlertes(base: Base, maintenant = Date.now()): Alertes {
   return {
     alertes: alertes.filter((a) => a.niveau > (masquees.get(a.cle) ?? 0)).sort((a, b) => b.niveau - a.niveau),
     muets,
-    incertains: servicesIncertains(base, crues && maintenant - crues.le < REGLES_ALERTE.perime ? crues.contenu : [], muets),
+    incertains: servicesIncertains(base, crues && maintenant - credible(crues.le, maintenant) < REGLES_ALERTE.perime ? crues.contenu : [], muets),
     verifieLe: lieux.length ? { meteo: meteo?.le ?? null, crues: crues?.le ?? null } : null,
   };
 }

@@ -12,6 +12,13 @@ export const MINUTE = 60_000;
 export const HEURE = 60 * MINUTE;
 export const JOUR = 24 * HEURE;
 
+/**
+ * Date enregistrée, ou 0 si elle est dans le futur : l'horloge de la machine était alors en avance, et l'attendre bloquerait tout.
+ * La base n'est pas corrigée : avec une horloge en retard au démarrage, ce sont les bonnes dates qui paraissent futures.
+ */
+export const MARGE_HORLOGE = 5 * MINUTE;
+export const credible = (le: number | null | undefined, maintenant: number): number => (le == null || le > maintenant + MARGE_HORLOGE ? 0 : le);
+
 export const config = {
   /** Seul endroit où la version est écrite : package.json. */
   version: (JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { version: string }).version,

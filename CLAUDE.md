@@ -15,7 +15,7 @@ Technique : Vite, React, TypeScript, Node, SQLite, Docker Compose.
 - Consulter docs/ avant de modifier l’architecture.
 
 ## État
-Étapes 1 à 6 terminées, plus la qualité de l’information (0.7.0), la recherche (0.8.0), la fiabilité des alertes (0.8.1, 0.8.2) et le tri affiné (0.8.3), les défauts d’audit et la nouvelle règle d’alerte (0.8.4), l’actualisation visible (0.8.5), les alertes manquées ou non vérifiées (0.8.6), les numéros jamais réutilisés (0.8.7), le contrôle de santé et le retour à la version précédente (0.8.8). Étape 7 (IA) facultative, non commencée. Détail dans PLAN.md.
+Étapes 1 à 6 terminées, plus la qualité de l’information (0.7.0), la recherche (0.8.0), la fiabilité des alertes (0.8.1, 0.8.2) et le tri affiné (0.8.3), les défauts d’audit et la nouvelle règle d’alerte (0.8.4), l’actualisation visible (0.8.5), les alertes manquées ou non vérifiées (0.8.6), les numéros jamais réutilisés (0.8.7), le contrôle de santé et le retour à la version précédente (0.8.8), l’horloge déréglée et les longues périodes (0.8.9). Étape 7 (IA) facultative, non commencée. Détail dans PLAN.md.
 
 ## Où trouver quoi
 | Besoin | Fichier |
@@ -36,6 +36,7 @@ Technique : Vite, React, TypeScript, Node, SQLite, Docker Compose.
 - Une colonne ajoutée à la base : la créer aussi pour les bases existantes dans `base.ts`, et essayer la restauration d’une ancienne sauvegarde.
 - Un nouvel élément de `sources`, `evenements` ou `favoris` prend son numéro avec `nouveauNumero` (`base.ts`), jamais celui de SQLite.
 - La règle « Info urgente » (`urgences.ts`) : la mesurer sur de vrais sujets, et garder les cas de `cas-urgences.txt` et `alertes.test.ts`.
+- Une date enregistrée comparée à l’heure actuelle passe par `credible` (`config.ts`) : elle peut être dans le futur. Cas à garder : `horloge.test.ts`.
 - Un nouveau réglage : `types.ts`, `reglages.ts` (défaut et contrôle), puis `Parametres.tsx`.
 - Un nouveau thème : `themes.ts`, `interface/src/api.ts` (nom), `style.css` (couleur claire et sombre).
 - Dépôt public : ni ville de l’utilisateur, ni titres réels d’articles dans les tests ou les images.

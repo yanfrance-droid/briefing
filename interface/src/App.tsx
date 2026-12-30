@@ -5,7 +5,7 @@ import { jourLong, PageBriefing } from './Briefing.tsx';
 import { Carte, type Actions } from './Carte.tsx';
 import { Detail } from './Detail.tsx';
 import { Icone, type NomIcone } from './icones.tsx';
-import { ajouterSuite, annoncer, cle, heureActualisation, repereMort } from './listes.ts';
+import { ajouterSuite, ajusterDates, annoncer, cle, heureActualisation, JOURS_MAX, repereMort } from './listes.ts';
 import { Parametres } from './Parametres.tsx';
 import { Tirage } from './Tirage.tsx';
 
@@ -63,8 +63,6 @@ function useChoix() {
   });
   const modifier = useCallback((m: Partial<Choix>) => setChoix((c) => {
     const n = { ...c, ...m };
-    if (m.du && n.au < n.du) n.au = n.du;
-    if (m.au && n.au < n.du) n.du = n.au;
     localStorage.setItem('choix', JSON.stringify(n));
     return n;
   }), []);
@@ -499,6 +497,14 @@ export function App() {
     modifierChoix({ niveau });
     scrollTo({ top: 0 });
   };
+  const choisirDate = (change: 'du' | 'au', date: string) => {
+    if (!date) return;
+    // Année en cours de frappe au clavier (« 0002 ») : l'autre date ne suit pas.
+    if (date < '2000') return modifierChoix({ [change]: date });
+    const { limite, ...dates } = ajusterDates(change === 'du' ? date : choix.du, change === 'au' ? date : choix.au, change);
+    modifierChoix(dates);
+    if (limite) setMessage({ texte: `${JOURS_MAX} jours au plus : la date de ${change === 'du' ? 'fin' : 'début'} a été ajustée` });
+  };
   const themes = reglages?.themes.filter((t) => t.actif) ?? [];
   const actualisee = liste && <> · <span className="actualisee">actualisé {heureActualisation(liste.recueLe)}</span></>;
   const sansLieu = saisie === null && choix.theme === 'local' && reglages?.lieux.length === 0;
@@ -507,8 +513,9 @@ export function App() {
       <label>Période<select value={choix.periode} onChange={(e) => modifierChoix({ periode: e.target.value as Periode })}>
         {PERIODES.map(([v, nom]) => <option key={v} value={v}>{nom}</option>)}</select></label>
       {choix.periode === 'plage' && <>
-        <label>Du<input type="date" value={choix.du} max={jourIso(new Date())} onChange={(e) => e.target.value && modifierChoix({ du: e.target.value })} /></label>
-        <label>Au<input type="date" value={choix.au} max={jourIso(new Date())} onChange={(e) => e.target.value && modifierChoix({ au: e.target.value })} /></label>
+        <label>Du<input type="date" value={choix.du} max={jourIso(new Date())} onChange={(e) => choisirDate('du', e.target.value)} /></label>
+        <label>Au<input type="date" value={choix.au} max={jourIso(new Date())} onChange={(e) => choisirDate('au', e.target.value)} /></label>
+        <p className="limite">{JOURS_MAX} jours au plus</p>
       </>}
       <label>Trier par<select value={choix.tri} onChange={(e) => modifierChoix({ tri: e.target.value as Tri })}>
         {TRIS.map(([v, nom]) => <option key={v} value={v}>{nom}</option>)}</select></label>

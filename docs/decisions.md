@@ -115,3 +115,6 @@ Les décisions du 29/12/2026 viennent de `PLAN.md`, version 6 ; c’est la date 
 | 30/12/2026 | Le contrôle de santé ignore Internet et les médias | Leur panne ne doit pas annuler une mise à jour réussie |
 | 30/12/2026 | Une seule version précédente gardée, retour par commande sans restaurer la base | Peu d’espace disque, et rien de ce qui a été reçu depuis n’est perdu |
 | 30/12/2026 | Les scripts écrivent au journal avec les droits de l’application (`setpriv`), sans suivre de lien | L’application peut modifier ce dossier : un lien piégé aurait mené à un fichier de la machine |
+| 30/12/2026 | Les dates futures sont ignorées, pas corrigées | Avec une horloge en retard au démarrage, ce sont les bonnes dates qui paraissent futures |
+| 30/12/2026 | Période de 31 jours au plus | Une liste de 365 jours bloquait l’application 15 secondes ; 31 jours demandent environ 2 secondes pour 365 000 articles sur le PC de développement |
+| 30/12/2026 | Messages Mastodon et Bluesky coupés à 5 000 caractères | Un message de 60 000 caractères bloquait l’application 5,7 secondes ; les vrais sont bien plus courts |

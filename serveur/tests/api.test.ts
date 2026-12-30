@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { lireSources, ouvrirBase, purger } from '../src/base.ts';
 import { enregistrer } from '../src/collecte.ts';
-import { ajouterSuite, annoncer, heureActualisation, repereMort } from '../../interface/src/listes.ts';
+import { ajouterSuite, ajusterDates, annoncer, heureActualisation, repereMort } from '../../interface/src/listes.ts';
 import { HEURE, JOUR, MINUTE } from '../src/config.ts';
 import { contient } from '../src/evenements.ts';
 import { sourcesLocales } from '../src/lieux.ts';
@@ -65,7 +65,9 @@ test('le parcours lu, annulation et retour « Mis à jour »', async () => {
 test('un favori survit à la suppression des articles et son retrait s’annule', async () => {
   const id = publier('next', 'Une nouvelle puce quantique dévoilée', { publieLe: Date.now() - 20 * JOUR });
   const { favori } = (await api<{ favori: number }>('PUT', `evenements/${id}/favori`)).contenu;
+  publier('rfi', 'Un article bien plus récent', { publieLe: Date.now() + 74 * JOUR, collecte: Date.now() + 75 * JOUR });
   purger(base, Date.now() + 75 * JOUR);
+  base.exec("DELETE FROM articles WHERE titre = 'Un article bien plus récent'");
   const lire = async () => (await api<EvenementDetail[]>('GET', 'favoris')).contenu;
   const [f] = await lire();
   assert.equal(f!.id, null);
@@ -296,4 +298,21 @@ test('le contrôle de santé échoue si l’interface ou la base manque, et se r
   b.close();
   assert.equal(await sante(), 503, 'base illisible');
   assert.ok(erreurs.mock.callCount() > lignes);
+});
+
+test('une période de plus de 31 jours est refusée, et l’écran ajuste l’autre date', async () => {
+  const demander = async (debut: number, fin?: number) => (await api('GET', `evenements?vue=fil&debut=${debut}${fin ? `&fin=${fin}` : ''}`)).code;
+  const T = Date.now();
+  assert.equal(await demander(T - 31 * JOUR), 200);
+  assert.equal(await demander(T - 200 * JOUR, T - 169 * JOUR), 200, 'une période ancienne reste accessible');
+  assert.equal(await demander(T - 32 * JOUR), 400);
+  assert.equal(await demander(T - 200 * JOUR, T - 160 * JOUR), 400);
+  assert.equal(await demander(0), 400);
+  assert.equal((await api('POST', `lus/tout?vue=fil&debut=${T - 60 * JOUR}`)).code, 400);
+
+  assert.deepEqual(ajusterDates('2026-12-01', '2026-12-31', 'du'), { du: '2026-12-01', au: '2026-12-31', limite: false });
+  assert.deepEqual(ajusterDates('2026-11-30', '2026-12-31', 'du'), { du: '2026-11-30', au: '2026-12-30', limite: true });
+  assert.deepEqual(ajusterDates('2026-02-01', '2026-12-31', 'au'), { du: '2026-12-01', au: '2026-12-31', limite: true });
+  assert.deepEqual(ajusterDates('2026-12-20', '2026-12-10', 'du'), { du: '2026-12-20', au: '2026-12-20', limite: false });
+  assert.deepEqual(ajusterDates('2026-12-20', '2026-12-10', 'au'), { du: '2026-12-10', au: '2026-12-10', limite: false });
 });

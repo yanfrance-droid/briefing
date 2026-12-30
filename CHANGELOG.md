@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.8.9] - 30/12/2026
+
+### Modifié
+- Dates au choix : 31 jours au plus à la fois. L’autre date s’ajuste, avec un message. Les périodes anciennes et la recherche restent accessibles.
+- « Actualiser » ne calcule plus la liste deux fois : environ deux fois moins d’attente sur une longue période.
+
+### Corrigé
+- Horloge de la machine en avance, puis corrigée : la collecte, les alertes, la sauvegarde automatique et le briefing du jour reprennent aussitôt, au lieu d’attendre la date fausse.
+- Une horloge en avance n’efface plus d’articles trop tôt.
+- Un article ou une alerte daté du futur ne reste plus en tête pendant des jours.
+- Un message démesuré d’une page Mastodon ne bloque plus l’application.
+
+### Ajouté
+- Une ligne au journal quand l’heure de la machine recule de plus de 10 minutes.
+- 7 tests automatiques de plus, 121 au total.
+
 ## [0.8.8] - 30/12/2026
 
 ### Ajouté

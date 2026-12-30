@@ -1,6 +1,6 @@
 # Mode d’emploi
 
-Pour la version 0.8.8. Tous les gestes ont aussi un bouton. Les images montrent des données inventées.
+Pour la version 0.8.9. Tous les gestes ont aussi un bouton. Les images montrent des données inventées.
 
 ## Commencer
 1. Ouvrir l’adresse de Briefing dans le navigateur. Hors de la maison, activer Tailscale sur le téléphone.
@@ -41,7 +41,7 @@ Les réglages, les favoris et les sujets lus sont les mêmes sur tous les appare
 
 **Tout voir** montre le reste. Tout en bas, « publicités écartées » ouvre ce que le filtre a retiré, avec la raison.
 
-Les boutons de thème n’affichent qu’un thème à la fois. Le bouton filtre, à leur gauche, règle la période et le tri ; sur PC, ces choix sont au-dessus de la liste.
+Les boutons de thème n’affichent qu’un thème à la fois. Le bouton filtre, à leur gauche, règle la période et le tri ; sur PC, ces choix sont au-dessus de la liste. « Dates au choix » couvre 31 jours au plus : pour des articles plus anciens, choisir d’autres dates ou utiliser la recherche.
 
 | Tri | Ordre |
 |---|---|

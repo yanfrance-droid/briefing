@@ -1,5 +1,5 @@
 import { nouveauNumero, transaction, type Base } from './base.ts';
-import { HEURE } from './config.ts';
+import { credible, HEURE, MARGE_HORLOGE } from './config.ts';
 import { empreinte, mots } from './doublons.ts';
 import { raisonPub } from './publicite.ts';
 import { Invalide, lireReglages } from './reglages.ts';
@@ -197,6 +197,9 @@ export const gouteux = (base: Base, e: Evenement) => interet({ ...e, motFavori: 
 
 const auNiveau = (e: Evenement, niveau: Niveau) => (niveau === 'pubs' ? e.pub !== null : e.pub === null && (niveau === 'tout' || e.essentiel));
 
+/** Reçu avant `vu`. Une collecte datée du futur, horloge en avance, est ancienne : sinon elle paraîtrait toujours nouvelle. */
+const recuAvant = (l: Ligne, vu: number, maintenant: number) => l.collecte_le <= vu || credible(l.collecte_le, maintenant) === 0;
+
 /** Tous les événements correspondant aux filtres, triés. */
 export const chercher = (base: Base, f: Filtres, maintenant = Date.now()): Evenement[] =>
   (f.vue === 'lus' ? rassembler(base, f, maintenant) : rassembler(base, f, maintenant).filter((e) => auNiveau(e, f.niveau ?? 'tout')));
@@ -205,40 +208,56 @@ export const chercher = (base: Base, f: Filtres, maintenant = Date.now()): Evene
 export const ecarte = (e: Evenement, r: Reglages): boolean => r.themes.some((t) => !t.actif && t.id === e.theme)
   || r.motsExclus.some((m) => contient(`${e.titre} ${e.chapo}`, m));
 
-/** Sans tenir compte du niveau. */
-function rassembler(base: Base, f: Filtres, maintenant: number): Evenement[] {
+/** Sans tenir compte du niveau. `depuis` et `nouveaux` : note les sujets qu'un affichage à cette heure ne montrait pas. */
+function rassembler(base: Base, f: Filtres, maintenant: number, depuis?: number, nouveaux?: Set<Evenement>): Evenement[] {
   const reglages = lireReglages(base);
   const suivi = lireSuivi(base);
   const vu = f.vu ?? Number.MAX_SAFE_INTEGER;
+  const futur = maintenant + MARGE_HORLOGE;
   const trouvables = f.texte === undefined ? null : new Set(trouverSujets(base, f.texte));
   const lignes = (f.vue === 'lus'
     ? base.prepare(`${COLONNES} WHERE a.evenement_id IN (SELECT evenement_id FROM etats) ORDER BY a.publie_le DESC`).all()
-    : base.prepare(`${COLONNES} WHERE a.evenement_id IN (SELECT evenement_id FROM articles WHERE publie_le >= ? AND publie_le < ? AND collecte_le <= ?)
-        AND a.collecte_le <= ? ORDER BY a.publie_le DESC`).all(f.debut, f.fin, vu, vu)) as unknown as Ligne[];
+    : base.prepare(`${COLONNES} WHERE a.evenement_id IN (SELECT evenement_id FROM articles WHERE publie_le >= ? AND publie_le < ? AND (collecte_le <= ? OR collecte_le > ?))
+        AND (a.collecte_le <= ? OR a.collecte_le > ?) ORDER BY a.publie_le DESC`).all(f.debut, f.fin, vu, futur, vu, futur)) as unknown as Ligne[];
 
+  /** Le sujet s'il a sa place dans la liste, avec ces articles-là. */
+  const retenir = (id: number, groupe: Ligne[]): Evenement | null => {
+    const e = resumer(id, groupe, suivi, reglages);
+    if (f.theme && e.theme !== f.theme) return null;
+    if (f.vue === 'lus') return e.lu ? e : null;
+    return (e.lu && !f.avecLus) || (!f.toutThemes && ecarte(e, reglages)) ? null : e;
+  };
   const importance = new Map<number, number>();
+  const dates = new Map<Evenement, number>();
   const trouves: Evenement[] = [];
   for (const [id, groupe] of Map.groupBy(lignes, (l) => l.evenement)) {
     if (trouvables && !trouvables.has(id)) continue;
-    const e = resumer(id, groupe, suivi, reglages);
-    if (f.theme && e.theme !== f.theme) continue;
-    if (f.vue === 'lus') {
-      if (e.lu) trouves.push(e);
-      continue;
+    const e = retenir(id, groupe);
+    if (!e) continue;
+    trouves.push(e);
+    if (f.vue === 'lus') continue;
+    if (nouveaux && depuis !== undefined) {
+      // Sans article reçu depuis, le sujet était déjà là : inutile de le refaire.
+      const avant = groupe.filter((l) => recuAvant(l, depuis, maintenant));
+      if (avant.length < groupe.length) {
+        const ancien = avant.some((l) => l.publie_le >= f.debut && l.publie_le < f.fin) ? retenir(id, avant) : null;
+        if (!ancien || !auNiveau(ancien, f.niveau ?? 'tout')) nouveaux.add(e);
+      }
     }
-    if ((e.lu && !f.avecLus) || (!f.toutThemes && ecarte(e, reglages))) continue;
+    // Date du dernier article, sans les dates futures : elles mettraient le sujet en tête pendant des jours.
+    const date = groupe.find((l) => l.publie_le <= futur)?.publie_le ?? 0;
+    dates.set(e, date);
     // Nombre de médias indépendants, priorité de la source, puis fraîcheur (moitié du poids perdue en 18 h).
     const poids = e.medias.length + (groupe.some((l) => l.priorite === 'haute') ? 0.5 : 0);
-    importance.set(id, poids * 0.5 ** ((maintenant - e.date) / (18 * HEURE)));
-    trouves.push(e);
+    importance.set(id, poids * 0.5 ** ((maintenant - date) / (18 * HEURE)));
   }
 
   if (f.vue === 'lus') return trouves.sort((a, b) => suivi.lus.get(b.id!)! - suivi.lus.get(a.id!)!);
-  if (f.tri === 'date') return trouves.sort((a, b) => b.date - a.date);
+  if (f.tri === 'date') return trouves.sort((a, b) => dates.get(b)! - dates.get(a)!);
   const notes = new Map<Evenement, number>();
   const gouts = f.tri === 'interets' ? lireGouts(base) : null;
   for (const e of trouves) notes.set(e, importance.get(e.id!)! * (gouts ? interet(e, gouts) : 1));
-  return trouves.sort((a, b) => notes.get(b)! - notes.get(a)! || b.date - a.date);
+  return trouves.sort((a, b) => notes.get(b)! - notes.get(a)! || dates.get(b)! - dates.get(a)!);
 }
 
 /** Tous les sujets conservés, même lus, masqués ou écartés ; seuls ceux de la page demandée sont préparés. */
@@ -253,13 +272,12 @@ export function rechercher(base: Base, texte: string, depuis: number, nombre: nu
 
 export function lister(base: Base, f: Filtres, depuis: number, nombre: number, nouveauxDepuis?: number): Liste {
   const le = Date.now();
-  const tous = rassembler(base, f, le);
+  const nouveaux = new Set<Evenement>();
+  const tous = rassembler(base, f, le, nouveauxDepuis, nouveaux);
   if (f.vue === 'lus') return { total: tous.length, evenements: tous.slice(depuis, depuis + nombre) };
   const choisis = tous.filter((e) => auNiveau(e, f.niveau ?? 'tout'));
-  // La même liste, telle qu'elle était à l'affichage précédent.
-  const avant = nouveauxDepuis === undefined ? null : new Set(chercher(base, { ...f, vu: nouveauxDepuis }, le).map((e) => e.id));
   return {
-    ...(avant && { nouveaux: choisis.filter((e) => !avant.has(e.id)).length }),
+    ...(nouveauxDepuis !== undefined && { nouveaux: choisis.filter((e) => nouveaux.has(e)).length }),
     le, total: choisis.length, evenements: choisis.slice(depuis, depuis + nombre),
     autres: tous.filter((e) => e.pub === null && !e.essentiel).length, pubs: tous.filter((e) => e.pub !== null).length,
   };

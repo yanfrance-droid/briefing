@@ -14,6 +14,17 @@ export function ajouterSuite(affiches: Evenement[], depuis: number, recue: Liste
   return { total: recue.total + affiches.length - depuis, evenements: [...affiches, ...nouveaux] };
 }
 
+/** Durée d'une période choisie à la main, premier et dernier jours compris. Le serveur refuse au-delà. */
+export const JOURS_MAX = 31;
+
+/** Dates après un changement : l'autre date suit pour rester dans l'ordre et dans la limite. `limite` : elle a été rapprochée. */
+export function ajusterDates(du: string, au: string, change: 'du' | 'au'): { du: string; au: string; limite: boolean } {
+  const decaler = (iso: string, jours: number) => new Date(Date.parse(iso) + jours * 86_400_000).toISOString().slice(0, 10);
+  if (au < du) return change === 'du' ? { du, au: du, limite: false } : { du: au, au, limite: false };
+  if (au <= decaler(du, JOURS_MAX - 1)) return { du, au, limite: false };
+  return change === 'du' ? { du, au: decaler(du, JOURS_MAX - 1), limite: true } : { du: decaler(au, 1 - JOURS_MAX), au, limite: true };
+}
+
 /** Réponse à une actualisation demandée. `nouveaux` manque dans les listes qui ne reçoivent rien d'elles-mêmes. */
 export const annoncer = (nouveaux?: number): string => (nouveaux === undefined ? 'Liste à jour'
   : nouveaux ? `${nouveaux} ${nouveaux > 1 ? 'nouveaux sujets' : 'nouveau sujet'}` : 'Rien de nouveau');

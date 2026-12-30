@@ -34,6 +34,8 @@ export function adresseCollecte(url: string): string {
 /** Vœux, recrutement, dons et invitations : pas de l'actualité. */
 const SANS_INFO = /^\s*newsletter\b|\b(joyeux no[ëe]l|joyeuses f[êe]tes|bonnes f[êe]tes|bonne ann[ée]e|meilleurs v[œo]e?ux|candidatez|nous recrutons|on recrute|recrute ses|rejoignez[- ]?(nous|le|la)?|we(’|')re hiring|webinaire|inscrivez-vous|abonnez-vous|faites un don|le saviez-vous|save the date|jeu[- ]concours)/i;
 const LONGUEUR_TITRE = 150;
+/** Bien au-delà d'un vrai message : un texte démesuré bloquerait l'application pendant son découpage. */
+const MESSAGE_MAX = 5000;
 
 function nettoyer(texte: string): string[] {
   return texte.replace(/\r/g, '').split('\n').map((ligne) => ligne
@@ -50,7 +52,8 @@ function nettoyer(texte: string): string[] {
 }
 
 /** Sépare un message en titre et résumé ; null s'il n'apporte pas d'information. */
-export function decouper(message: string): { titre: string; chapo: string } | null {
+export function decouper(brut: string): { titre: string; chapo: string } | null {
+  const message = brut.slice(0, MESSAGE_MAX);
   if (SANS_INFO.test(message)) return null;
   const lignes = nettoyer(message);
   while (lignes.length > 1 && lignes[0]!.length < 15) lignes.splice(0, 2, `${lignes[0]} ${lignes[1]}`);
@@ -103,7 +106,7 @@ export const nomBluesky = (json: string): string => messages(json)[0]?.post.auth
 export function lireBluesky(json: string, maintenant: number): ArticleRecu[] {
   const articles = new Map<string, ArticleRecu>();
   for (const { post } of messages(json)) {
-    const message = post.record.text ?? '';
+    const message = (post.record.text ?? '').slice(0, MESSAGE_MAX);
     const texte = decouper(message);
     if (!texte) continue;
     const carte = post.embed?.external ?? post.embed?.media?.external;

@@ -80,3 +80,16 @@ test('un message rejoint le sujet d’un média et garde un titre de presse', as
   assert.equal(evenements[0]!.titre, 'Ouverture du tunnel routier entre deux vallées');
   assert.deepEqual(evenements[0]!.medias.toSorted(), ['AFP (Bluesky)', 'RTS']);
 });
+
+test('un message démesuré ne bloque pas l’application', () => {
+  const debut = performance.now();
+  for (const motif of ['a', 'a.', 'a-', '#a', '« ', 'découvrez l’article ', 'A! ']) {
+    const long = motif.repeat(Math.ceil(60_000 / motif.length));
+    decouper(long);
+    lireFlux(`<rss><channel><generator>Mastodon</generator><item><link>https://m.fr/1</link><description>${long}</description></item></channel></rss>`, T);
+    lireBluesky(page(message(long)), T);
+  }
+  const duree = performance.now() - debut;
+  assert.ok(duree < 3000, `${Math.round(duree)} ms`);
+  assert.equal(decouper(PHRASE)?.titre, PHRASE.slice(0, -1));
+});

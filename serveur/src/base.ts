@@ -180,7 +180,10 @@ export function lireSources(base: Base): Source[] {
 
 export function purger(base: Base, maintenant = Date.now(), conservation = config.conservation): number {
   return transaction(base, () => {
-    const { changes } = base.prepare('DELETE FROM articles WHERE publie_le < ?').run(maintenant - conservation);
+    // Comptée depuis le dernier article portant sa propre date : une horloge en avance n'efface rien trop tôt.
+    // Un article sans date, ou d'une date future, a reçu celle de sa collecte : il ne prouve rien.
+    const repere = base.prepare('SELECT publie_le AS le FROM articles WHERE publie_le <= ? AND publie_le <> collecte_le ORDER BY publie_le DESC LIMIT 1').get(maintenant);
+    const { changes } = base.prepare('DELETE FROM articles WHERE publie_le < ?').run(Number(repere?.le ?? maintenant) - conservation);
     base.exec('DELETE FROM evenements WHERE id NOT IN (SELECT evenement_id FROM articles)');
     base.prepare('DELETE FROM favoris WHERE retire_le < ?').run(maintenant - JOUR);
     base.prepare('DELETE FROM collectes WHERE debut < ?').run(maintenant - config.conservationCollectes);

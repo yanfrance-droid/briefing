@@ -1,6 +1,6 @@
 # Architecture
 
-État : version 0.8.8, étapes 1 à 6 développées. L’IA (étape 7) ne l’est pas.
+État : version 0.8.9, étapes 1 à 6 développées. L’IA (étape 7) ne l’est pas.
 
 ## Vue d’ensemble
 ```
@@ -252,6 +252,7 @@ Limite connue : deux articles sur le même fait, mais écrits avec des mots trè
 - Chaque minute, le serveur compare la dernière sauvegarde automatique au dernier moment prévu par les réglages ; un moment manqué est donc rattrapé.
 - Copie complète par `VACUUM INTO`, sans arrêt, contrôlée avant d’être gardée. En cas d’échec : avertissement dans Paramètres et nouvel essai une heure plus tard.
 - Les copies sont sur le disque de la machine, hors du volume Docker.
+- Horloge : une date enregistrée dans le futur est ignorée (`credible`), jamais corrigée dans la base. La conservation se compte depuis le dernier article portant sa propre date, pas depuis l’horloge seule. Un briefing préparé en avance est refait le jour venu.
 - Numéros : ceux des nouveaux sujets, sources et favoris sont tirés de l’heure en millisecondes, toujours plus grands que les précédents (`nouveauNumero`). Un numéro supprimé, ou perdu par une restauration, n’est jamais redonné à un autre élément. Les plus anciens, petits, restent valables.
 - Source supprimée ou remplacée pendant sa collecte : la réponse est abandonnée, sans trace.
 - Restauration dans l’application : la sauvegarde est copiée, mise au format actuel, puis chaque table est remplacée dans une seule transaction. L’état actuel est copié avant. Une collecte commencée avant la restauration n’écrit rien après.

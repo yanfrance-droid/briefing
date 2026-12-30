@@ -2,7 +2,7 @@
 
 Source : `PLAN.md`, version 6 du 29/12/2026. Ce document dit **ce que fait** l’application ; `architecture.md` dit comment, et `mode-d-emploi.md` comment s’en servir.
 
-État au 30/12/2026, version 0.8.8 : étapes 0 à 6 développées. Ce qui ne l’est pas est signalé.
+État au 30/12/2026, version 0.8.9 : étapes 0 à 6 développées. Ce qui ne l’est pas est signalé.
 
 ## Objectif
 Être informé en 5 minutes au lieu d’une heure, avec l’info urgente rapidement.
@@ -38,7 +38,7 @@ Un article payant n’affiche que son titre et son chapô.
 | Repère de confiance | « Officiel », nombre de médias ou « Une seule source » | 0.7.0 |
 | Recherche | Dans Actualités (tous les articles conservés), Favoris et Déjà lus | 0.8.0 |
 | Tout lu | Marque la vue affichée, après confirmation, annulable | 0.8.0 |
-| Dates | Aujourd’hui, hier, 7 jours, plage au choix | 2 |
+| Dates | Aujourd’hui, hier, 7 jours, plage au choix de 31 jours au plus | 2 |
 | Affinage | 👍 / 👎, mots-clés favoris ou exclus | 2 |
 
 ### Garder
