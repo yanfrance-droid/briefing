@@ -15,7 +15,7 @@ Technique : Vite, React, TypeScript, Node, SQLite, Docker Compose.
 - Consulter docs/ avant de modifier l’architecture.
 
 ## État
-Étapes 1 à 6 terminées, plus la qualité de l’information (0.7.0), la recherche (0.8.0), la fiabilité des alertes (0.8.1, 0.8.2) et le tri affiné (0.8.3), les défauts d’audit et la nouvelle règle d’alerte (0.8.4). Étape 7 (IA) facultative, non commencée. Détail dans PLAN.md.
+Étapes 1 à 6 terminées, plus la qualité de l’information (0.7.0), la recherche (0.8.0), la fiabilité des alertes (0.8.1, 0.8.2) et le tri affiné (0.8.3), les défauts d’audit et la nouvelle règle d’alerte (0.8.4), l’actualisation visible (0.8.5). Étape 7 (IA) facultative, non commencée. Détail dans PLAN.md.
 
 ## Où trouver quoi
 | Besoin | Fichier |

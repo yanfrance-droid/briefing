@@ -46,6 +46,8 @@ export interface Liste {
   total: number;
   /** Heure du serveur : « Tout lu » ne marque que ce qui était reçu à ce moment-là. */
   le?: number;
+  /** Sujets absents de cette même liste à l'heure demandée (`nouveauxDepuis`). */
+  nouveaux?: number;
   evenements: Evenement[];
   /** Sujets des mêmes filtres absents de cette liste : hors de l'essentiel, et écartés comme publicités. */
   autres?: number;
@@ -84,7 +86,10 @@ export interface Reglages {
   unAn: boolean;
   alerteMeteo: boolean;
   alerteCrues: boolean;
+  /** Infos urgentes, en rouge. */
   alerteActu: boolean;
+  /** Actualités importantes, en orange. */
+  alerteImportante: boolean;
   motsUrgents: string[];
   sauvegardeAuto: boolean;
   sauvegardeHeure: string;

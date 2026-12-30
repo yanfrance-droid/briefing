@@ -5,7 +5,7 @@ import { actualiserOfficielles, chercherUrgences, creerTest, lireAlertes, lireCr
 import { lireSources, ouvrirBase, type Base } from '../src/base.ts';
 import { enregistrer } from '../src/collecte.ts';
 import { HEURE, JOUR, MINUTE } from '../src/config.ts';
-import { DEFAUTS, modifierReglages } from '../src/reglages.ts';
+import { DEFAUTS, lireReglages, modifierReglages } from '../src/reglages.ts';
 import { devenuImportant, devenuUrgent } from '../src/urgences.ts';
 
 const T = Date.parse('2026-12-29T16:00:00Z');
@@ -248,4 +248,20 @@ test('une actualité masquée le reste même sans ville choisie', async () => {
   masquer(base, 'actu:1', T);
   await actualiserOfficielles(base, T + 2 * HEURE);
   assert.deepEqual(lireAlertes(base, T + 4 * HEURE).alertes, []);
+});
+
+test('alertes rouges et orange : coupées séparément', () => {
+  const base = ouvrirBase(':memory:');
+  const alerte = (cle: string, niveau: number) => ({ cle, type: 'actu', niveau, titre: 'X', lieu: '', detail: '', conseil: '', url: null, evenement: 1, debut: T, fin: T + HEURE });
+  poser(base, 'actu', [alerte('actu:1', 3), alerte('actu:2', 2)]);
+  const niveaux = (r: Record<string, boolean>) => { modifierReglages(base, r); return lireAlertes(base, T).alertes.map((a) => a.niveau); };
+  assert.deepEqual(niveaux({}), [3, 2]);
+  assert.deepEqual(niveaux({ alerteImportante: false }), [3]);
+  assert.deepEqual(niveaux({ alerteImportante: true, alerteActu: false }), [2]);
+  assert.deepEqual(niveaux({ alerteImportante: false }), []);
+  // Coupées avant la 0.8.5 : les deux le restent.
+  const ancienne = ouvrirBase(':memory:');
+  modifierReglages(ancienne, { alerteActu: false });
+  ancienne.exec("DELETE FROM reglages WHERE cle = 'alerteImportante'");
+  assert.equal(lireReglages(ancienne).alerteImportante, false);
 });

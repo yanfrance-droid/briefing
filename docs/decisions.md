@@ -105,3 +105,5 @@ Les décisions du 29/12/2026 viennent de `PLAN.md`, version 6 ; c’est la date 
 | 30/12/2026 | « Tout lu » suit l’heure de réception du serveur, pas l’heure de publication ni celle du téléphone | Un article arrive souvent après sa publication |
 | 30/12/2026 | Info urgente : grave, récent et sérieux, au lieu d’un mot grave | L’ancienne règle manquait 18 événements graves inventés sur 46 et en signalait 19 ordinaires sur 47 |
 | 30/12/2026 | 3 médias en 3 heures au lieu de 30 minutes, et rien plus de 12 heures après la première annonce | Mesuré sur de vrais articles : une alerte manquée, deux arrivées un à deux jours trop tard |
+| 30/12/2026 | Actualiser relit le serveur, sans lancer de collecte | Les sources ont leur propre rythme ; les solliciter à chaque geste risquerait des refus |
+| 30/12/2026 | « Nouveaux sujets » : comparés à la même liste telle qu’elle était à l’affichage précédent | Compter les cartes apparues serait faux : un sujet lu en fait monter un ancien |

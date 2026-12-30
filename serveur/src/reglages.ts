@@ -28,6 +28,7 @@ export const DEFAUTS: Reglages = {
   alerteMeteo: true,
   alerteCrues: true,
   alerteActu: true,
+  alerteImportante: true,
   // Certains reconnaissent aussi d'autres façons d'écrire : voir FAMILLES dans urgences.ts.
   motsUrgents: [...MOTS_083, 'tempête', 'glissement de terrain', 'mouvement de foule', 'pandémie'],
   sauvegardeAuto: true,
@@ -105,6 +106,7 @@ const REGLES: { [C in keyof Reglages]: (v: unknown) => Reglages[C] } = {
   alerteMeteo: choix([true, false]),
   alerteCrues: choix([true, false]),
   alerteActu: choix([true, false]),
+  alerteImportante: choix([true, false]),
   motsUrgents: motsCles,
   sauvegardeAuto: choix([true, false]),
   sauvegardeHeure: heure,
@@ -118,6 +120,8 @@ export function lireReglages(base: Base): Reglages {
   const lus = Object.fromEntries(lignes.map((l) => [l.cle, JSON.parse(l.valeur)])) as Partial<Reglages>;
   // Une ancienne liste jamais modifiée suit la nouvelle ; une liste personnelle est gardée telle quelle.
   if ([ANCIENS_MOTS, MOTS_083].some((m) => JSON.stringify(lus.motsUrgents) === JSON.stringify(m))) delete lus.motsUrgents;
+  // Avant la 0.8.5, un seul réglage coupait les alertes rouges et orange.
+  lus.alerteImportante ??= lus.alerteActu ?? DEFAUTS.alerteImportante;
   return { ...DEFAUTS, ...lus, themes: themes(lus.themes ?? DEFAUTS.themes) };
 }
 

@@ -1,6 +1,6 @@
 # Architecture
 
-État : version 0.8.4, étapes 1 à 6 développées. L’IA (étape 7) ne l’est pas.
+État : version 0.8.5, étapes 1 à 6 développées. L’IA (étape 7) ne l’est pas.
 
 ## Vue d’ensemble
 ```
@@ -123,7 +123,8 @@ Dates en millisecondes UTC.
 |---|---|
 | `App.tsx` | Navigation, listes, filtres, actions |
 | `Journal.tsx` | État général et historique |
-| `listes.ts` | Suite d’une liste sans perte ni compteur faux, repères du bouton « retour » |
+| `listes.ts` | Suite d’une liste sans perte ni compteur faux, repères du bouton « retour », message et heure d’actualisation |
+| `Tirage.tsx` | Geste « tirer pour actualiser » |
 | `periode.ts` | Heures des vigilances en français |
 | `Operation.tsx` | Fenêtre : question, attente, réussite ou échec |
 | `Carte.tsx` | Carte d’un sujet, gestes et boutons |
@@ -167,6 +168,7 @@ La vue (L’essentiel ou Tout voir), la période et le tri sont propres à chaqu
 - **Mot ajouté par l’utilisateur** : hors des familles, il suffit qu’il soit dans les titres de 2 médias. Un mot retiré arrête la surveillance de sa famille.
 - **Actualité importante** : 6 médias fiables en une heure, sans mot grave, sauf en sport. Bandeau orange, qui passe au rouge si le sujet devient grave.
 - **Thème masqué ou mot exclu** : retire les actualités importantes (orange), jamais une info urgente (rouge).
+- **Réglages** : `alerteActu` montre les rouges, `alerteImportante` les orange. Le choix se fait à l’affichage : une alerte coupée revient si on la réactive avant sa fin.
 - **Alerte masquée** : elle le reste pour l’épisode en cours. Elle revient si elle s’aggrave, ou si elle avait disparu depuis 3 heures.
 - **Service muet** : après 40 minutes sans réponse, comptées depuis le démarrage ou la dernière restauration, une ligne l’annonce dans Briefing.
 - **Limites** : le bandeau n’est visible que dans l’application. La règle repose sur des mots : elle peut manquer un événement ou se tromper. La modifier demande de la mesurer sur de vrais sujets et sur les cas de `cas-urgences.txt` et `alertes.test.ts`.

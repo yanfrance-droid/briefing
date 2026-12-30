@@ -1,6 +1,6 @@
 # Mode d’emploi
 
-Pour la version 0.8.4. Tous les gestes ont aussi un bouton. Les images montrent des données inventées.
+Pour la version 0.8.5. Tous les gestes ont aussi un bouton. Les images montrent des données inventées.
 
 ## Commencer
 1. Ouvrir l’adresse de Briefing dans le navigateur. Hors de la maison, activer Tailscale sur le téléphone.
@@ -48,6 +48,13 @@ Les boutons de thème n’affichent qu’un thème à la fois. Le bouton filtre,
 | Importance | Les sujets les plus repris et les plus récents d’abord |
 | Plus récents | Par heure |
 | Mes intérêts | L’importance, ajustée par vos 👍, vos 👎 et vos mots favoris |
+
+### Actualiser
+Le serveur cherche les articles tout seul, toutes les 5 à 30 minutes selon les sources. Pour voir aussitôt ce qu’il a reçu, dans tous les onglets sauf Paramètres :
+- toucher la flèche ronde, en haut à droite ;
+- ou, sur téléphone et tablette, tirer la liste vers le bas depuis le haut de la page, puis relâcher quand la flèche change de couleur.
+
+Un message donne le résultat, et l’heure reste affichée sous le titre. « Rien de nouveau » veut dire que le serveur n’a rien reçu de plus.
 
 ### Tout marquer comme lu
 Le bouton « Tout lu », en haut de Briefing et d’Actualités, demande confirmation, puis « Annuler » reste affiché quelques secondes. Il ne marque que la vue affichée : dans L’essentiel, le reste de « Tout voir » n’est pas touché.
@@ -98,6 +105,8 @@ Un bandeau orange ou rouge apparaît en haut de l’écran pour :
 - une vigilance météo ou une crue dans vos départements ;
 - une « Info urgente » : un événement grave, récent et sérieux (victimes, danger ou forte ampleur), annoncé par 3 médias fiables en 3 heures ;
 - une « Actualité importante », en orange : un sujet repris par 6 médias fiables en une heure, ou un événement grave dont l’ampleur n’est pas encore connue. Elle passe au rouge si le bilan s’alourdit.
+
+Les deux dernières se coupent séparément dans Paramètres → Alertes.
 
 Une vigilance jaune n’est qu’une ligne dans l’onglet Briefing. La croix masque une alerte jusqu’à la fin de l’épisode ; la suivante s’affichera. Pendant la lecture d’un article sur téléphone ou tablette, l’alerte la plus grave tient sur une ligne : la toucher ramène aux alertes.
 

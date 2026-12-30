@@ -249,12 +249,15 @@ export function rechercher(base: Base, texte: string, depuis: number, nombre: nu
     .map((id) => resumer(id, requete.all(id) as unknown as Ligne[], suivi, reglages)) };
 }
 
-export function lister(base: Base, f: Filtres, depuis: number, nombre: number): Liste {
+export function lister(base: Base, f: Filtres, depuis: number, nombre: number, nouveauxDepuis?: number): Liste {
   const le = Date.now();
   const tous = rassembler(base, f, le);
   if (f.vue === 'lus') return { total: tous.length, evenements: tous.slice(depuis, depuis + nombre) };
   const choisis = tous.filter((e) => auNiveau(e, f.niveau ?? 'tout'));
+  // La même liste, telle qu'elle était à l'affichage précédent.
+  const avant = nouveauxDepuis === undefined ? null : new Set(chercher(base, { ...f, vu: nouveauxDepuis }, le).map((e) => e.id));
   return {
+    ...(avant && { nouveaux: choisis.filter((e) => !avant.has(e.id)).length }),
     le, total: choisis.length, evenements: choisis.slice(depuis, depuis + nombre),
     autres: tous.filter((e) => e.pub === null && !e.essentiel).length, pubs: tous.filter((e) => e.pub !== null).length,
   };

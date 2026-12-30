@@ -182,9 +182,9 @@ export async function actualiserOfficielles(base: Base, maintenant = Date.now())
 /** Cherche les grosses actualités après chaque collecte. */
 export function chercherUrgences(base: Base, maintenant = Date.now()): void {
   const reglages = lireReglages(base);
-  const { alerteActu, motsUrgents } = reglages;
+  const { alerteActu, alerteImportante, motsUrgents } = reglages;
   const avant = lireSource<Alerte[]>(base, 'actu')?.contenu.filter((a) => a.fin! > maintenant) ?? [];
-  if (!alerteActu) return garderSiChange(base, []);
+  if (!alerteActu && !alerteImportante) return garderSiChange(base, []);
   // Par adresse d'article et non par nom : une source ajoutée peut porter le nom d'un média fiable.
   const fiable = base.prepare('SELECT 1 FROM articles a JOIN sources s ON s.id = a.source_id WHERE a.url = ? AND s.fiable = 1');
   const recents = chercher(base, { vue: 'fil', tri: 'date', theme: null, toutThemes: true, debut: maintenant - REGLES_ALERTE.dureeActu, fin: maintenant + HEURE }, maintenant)
@@ -245,7 +245,7 @@ export function servicesMuets(base: Base, maintenant = Date.now(), depart = dema
 
 /** Alertes à afficher pour les lieux et les réglages actuels, les plus graves d'abord. */
 export function lireAlertes(base: Base, maintenant = Date.now()): Alertes {
-  const { lieux, alerteMeteo, alerteCrues, alerteActu } = lireReglages(base);
+  const { lieux, alerteMeteo, alerteCrues, alerteActu, alerteImportante } = lireReglages(base);
   const meteo = lireSource<Vigilance[]>(base, 'meteo');
   const crues = lireSource<Crue[]>(base, 'crues');
   const departements = [...new Map(lieux.map((l) => [l.codeDepartement, l.departement]))];
@@ -279,10 +279,8 @@ export function lireAlertes(base: Base, maintenant = Date.now()): Alertes {
     }
   }
   const temporaires = (source: string) => (lireSource<Alerte[]>(base, source)?.contenu ?? []).filter((a) => a.fin! > maintenant);
-  if (alerteActu) {
-    alertes.push(...temporaires('actu').map((a) => (
-      base.prepare('SELECT 1 FROM articles WHERE evenement_id = ?').get(a.evenement) ? a : { ...a, evenement: null })));
-  }
+  alertes.push(...temporaires('actu').filter((a) => (a.niveau === 3 ? alerteActu : alerteImportante)).map((a) => (
+    base.prepare('SELECT 1 FROM articles WHERE evenement_id = ?').get(a.evenement) ? a : { ...a, evenement: null })));
   alertes.push(...temporaires('test'));
 
   // Une alerte masquée ne l'est que pour l'épisode en cours.

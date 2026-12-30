@@ -32,9 +32,14 @@ function lireFiltres(p: URLSearchParams): Filtres {
   if (niveau !== 'essentiel' && niveau !== 'tout' && niveau !== 'pubs') throw new Invalide('Liste inconnue');
   const vue = p.get('vue') ?? 'fil';
   if (vue !== 'fil' && vue !== 'lus') throw new Invalide('Liste inconnue');
-  const vu = p.has('vu') ? Number(p.get('vu')) : undefined;
-  if (vu !== undefined && !Number.isSafeInteger(vu)) throw new Invalide('Dates incorrectes');
-  return { vue, tri, theme, debut, fin, niveau, vu, texte: lireTexte(p) };
+  return { vue, tri, theme, debut, fin, niveau, vu: lireHeure(p, 'vu'), texte: lireTexte(p) };
+}
+
+function lireHeure(p: URLSearchParams, nom: string): number | undefined {
+  if (!p.has(nom)) return undefined;
+  const heure = Number(p.get(nom));
+  if (!Number.isSafeInteger(heure)) throw new Invalide('Dates incorrectes');
+  return heure;
 }
 
 function lireTexte(p: URLSearchParams): string | undefined {
@@ -70,7 +75,7 @@ const ROUTES: [string, RegExp, (a: Appel) => unknown][] = [
   ['GET', /^\/api\/evenements$/, ({ base, params }) => {
     const depuis = Number(params.get('depuis') ?? 0);
     if (!Number.isSafeInteger(depuis) || depuis < 0) throw new Invalide('Page incorrecte');
-    if (params.get('vue') !== 'recherche') return lister(base, lireFiltres(params), depuis, 30);
+    if (params.get('vue') !== 'recherche') return lister(base, lireFiltres(params), depuis, 30, lireHeure(params, 'nouveauxDepuis'));
     const texte = lireTexte(params);
     if (!texte) throw new Invalide('Indiquer un mot à chercher');
     return rechercher(base, texte, depuis, 30);

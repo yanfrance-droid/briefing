@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { after, test } from 'node:test';
 import { lireSources, ouvrirBase, purger } from '../src/base.ts';
 import { enregistrer } from '../src/collecte.ts';
-import { ajouterSuite, repereMort } from '../../interface/src/listes.ts';
+import { ajouterSuite, annoncer, heureActualisation, repereMort } from '../../interface/src/listes.ts';
 import { HEURE, JOUR, MINUTE } from '../src/config.ts';
 import { contient } from '../src/evenements.ts';
 import { sourcesLocales } from '../src/lieux.ts';
@@ -236,4 +236,30 @@ test('adresse mal écrite ou envoi interrompu : refusés sans erreur au journal'
   });
   await new Promise((ok) => setTimeout(ok, 100));
   assert.equal(erreurs.mock.callCount(), 0);
+});
+
+test('actualiser : compte ce qui est arrivé, et rien d’autre', async () => {
+  publier('futura', 'Un lagon turquoise photographié par des drones');
+  const lire = async (depuis: number, niveau = 'tout') => (await api<Liste>('GET', `evenements?vue=fil&niveau=${niveau}&nouveauxDepuis=${depuis}`)).contenu;
+  const { le } = await lire(0);
+  // Un test précédent a laissé un article daté d'une minute plus tard.
+  const reste = (await lire(le!)).nouveaux!;
+  const plus = { publieLe: le! - 5 * MINUTE, collecte: le! + 1 };
+  const id = publier('lemonde', 'Une librairie flottante accoste à Portbrume', plus);
+  assert.deepEqual([(await lire(le!)).nouveaux, (await lire(le!, 'essentiel')).nouveaux], [reste + 1, 0]);
+  // Repris par un deuxième média, il entre dans « L'essentiel » : il y est nouveau.
+  assert.equal(publier('lefigaro', 'Une librairie flottante accoste à Portbrume ce matin', plus), id);
+  assert.equal((await lire(le!, 'essentiel')).nouveaux, 1);
+  await api('POST', 'lus', { ids: [id], lu: true });
+  assert.equal((await lire(le!)).nouveaux, reste, 'lu entre-temps');
+  assert.equal((await api<Liste>('GET', 'evenements?vue=fil')).contenu.nouveaux, undefined);
+  assert.equal((await api('GET', 'evenements?vue=fil&nouveauxDepuis=x')).code, 400);
+});
+
+test('actualiser : message et heure', () => {
+  assert.deepEqual([undefined, 0, 1, 3].map((n) => annoncer(n)), ['Liste à jour', 'Rien de nouveau', '1 nouveau sujet', '3 nouveaux sujets']);
+  const le = (jour: number, h: number, m: number) => new Date(2026, 11, jour, h, m).getTime();
+  assert.equal(heureActualisation(le(30, 21, 4), le(30, 23, 0)), 'à 21 h 04');
+  assert.equal(heureActualisation(le(29, 23, 50), le(30, 0, 5)), 'hier à 23 h 50');
+  assert.match(heureActualisation(le(20, 8, 0), le(30, 0, 5)), /^le 20 déc\.? à 8 h 00$/);
 });

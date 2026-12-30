@@ -234,7 +234,7 @@ export function Parametres({ reglages, changer, recevoir, signaler, alertes, tes
   const defauts = sources.filter((s) => s.etat === 'panne' || s.etat === 'muette').length;
   const masques = reglages.themes.filter((t) => !t.actif).length;
 
-  const actives = [reglages.alerteMeteo, reglages.alerteCrues, reglages.alerteActu].filter(Boolean).length;
+  const actives = [reglages.alerteMeteo, reglages.alerteCrues, reglages.alerteActu, reglages.alerteImportante].filter(Boolean).length;
   const verifie = (nom: string, le: number | null) => `${nom} ${le ? quand(le) : 'pas encore'}`;
 
   const groupes: [string, PageReglage[]][] = [
@@ -290,13 +290,14 @@ export function Parametres({ reglages, changer, recevoir, signaler, alertes, tes
         </Bloc>,
       },
       {
-        titre: 'Alertes', icone: 'cloche', resume: actives === 3 ? 'Toutes actives' : actives ? `${actives} sur 3` : 'Coupées',
+        titre: 'Alertes', icone: 'cloche', resume: actives === 4 ? 'Toutes actives' : actives ? `${actives} sur 4` : 'Coupées',
         contenu: <Bloc>
           {reglages.lieux.length === 0 && <p className="discret">Choisissez votre ville dans « Ma ville » pour recevoir les vigilances de votre département.</p>}
           <Bascule nom="Vigilance météo" aide="Météo-France, pour vos départements" valeur={reglages.alerteMeteo} changer={(alerteMeteo) => void modifier({ alerteMeteo })} />
           <Bascule nom="Crues" aide="Vigicrues, pour vos départements" valeur={reglages.alerteCrues} changer={(alerteCrues) => void modifier({ alerteCrues })} />
-          <Bascule nom="Grosses actualités" aide="Un événement grave et récent annoncé par 3 médias fiables, ou un sujet repris par 6 en une heure" valeur={reglages.alerteActu} changer={(alerteActu) => void modifier({ alerteActu })} />
-          {reglages.alerteActu && <MotsCles nom="Mots graves" aide="Événements surveillés. Un mot ajouté par vous suffit à passer en rouge ; les autres demandent aussi des victimes, un danger ou une forte ampleur" mots={reglages.motsUrgents} liste="motsUrgents" changer={changerListe} />}
+          <Bascule nom="Infos urgentes" aide="En rouge : un événement grave et récent annoncé par 3 médias fiables" valeur={reglages.alerteActu} changer={(alerteActu) => void modifier({ alerteActu })} />
+          <Bascule nom="Actualités importantes" aide="En orange : un sujet repris par 6 médias fiables en une heure, ou un événement grave d’ampleur encore inconnue" valeur={reglages.alerteImportante} changer={(alerteImportante) => void modifier({ alerteImportante })} />
+          {(reglages.alerteActu || reglages.alerteImportante) && <MotsCles nom="Mots graves" aide="Événements surveillés. Un mot ajouté par vous suffit à passer en rouge ; les autres demandent aussi des victimes, un danger ou une forte ampleur" mots={reglages.motsUrgents} liste="motsUrgents" changer={changerListe} />}
           <button className="secondaire" onClick={testerAlerte}>Afficher une alerte de test</button>
           {alertes?.verifieLe && <p className="discret">Dernière vérification : {[
             (reglages.alerteMeteo || reglages.alerteCrues) && verifie('météo', alertes.verifieLe.meteo),

@@ -5,8 +5,9 @@ import { jourLong, PageBriefing } from './Briefing.tsx';
 import { Carte, type Actions } from './Carte.tsx';
 import { Detail } from './Detail.tsx';
 import { Icone, type NomIcone } from './icones.tsx';
-import { ajouterSuite, cle, repereMort } from './listes.ts';
+import { ajouterSuite, annoncer, cle, heureActualisation, repereMort } from './listes.ts';
 import { Parametres } from './Parametres.tsx';
+import { Tirage } from './Tirage.tsx';
 
 type Onglet = 'briefing' | 'fil' | 'favoris' | 'lus' | 'parametres';
 type Periode = '24h' | 'aujourdhui' | 'hier' | '7j' | 'plage';
@@ -82,12 +83,13 @@ export function App() {
   const [onglet, setOnglet] = useState<Onglet>('briefing');
   const [reglages, setReglages] = useState<Reglages | null>(null);
   const [choix, modifierChoix] = useChoix();
-  const [recue, setListe] = useState<Liste & { pour: Onglet } | null>(null);
+  const [recue, setListe] = useState<Liste & { pour: Onglet; recueLe: number } | null>(null);
   // Une liste n'est montrée que dans l'onglet qui l'a demandée : les données diffèrent d'un onglet à l'autre.
   const liste = recue?.pour === onglet ? recue : null;
   const affiches = useRef<Evenement[]>([]);
   affiches.current = liste?.evenements ?? [];
   const [briefing, setBriefing] = useState<Briefing | null>(null);
+  const dernierBriefing = useRef<Briefing | null>(null);
   const [alertes, setAlertes] = useState<Alertes | null>(null);
   /** Dernière vérification réussie (0 : aucune), quand le serveur ne répond plus aux demandes d'alertes. */
   const [alertesPerdues, setAlertesPerdues] = useState<number | null>(null);
@@ -99,6 +101,8 @@ export function App() {
   const [erreur, setErreur] = useState('');
   const [message, setMessage] = useState<Message | null>(null);
   const [enCours, setEnCours] = useState(false);
+  /** Actualisation demandée par le bouton ou en tirant la liste. */
+  const [actualisation, setActualisation] = useState(false);
   /** Texte de la recherche ; null quand elle est fermée. */
   const [saisie, setSaisie] = useState<string | null>(null);
   const saisieActuelle = useRef(saisie);
@@ -143,8 +147,11 @@ export function App() {
     return e.file;
   }, [signaler]);
 
-  /** `discret` : nouvel essai automatique, qui laisse le message d'erreur affiché en attendant. */
-  const charger = useCallback(async (depuis = 0, discret = false) => {
+  /**
+   * `discret` : nouvel essai automatique, qui laisse le message d'erreur affiché en attendant. `nouveauxDepuis` : compte ce qui est arrivé depuis.
+   * Rend la liste reçue, l'erreur, ou rien si une autre demande a pris la place.
+   */
+  const charger = useCallback(async (depuis = 0, discret = false, nouveauxDepuis?: number): Promise<Liste | Error | void> => {
     // Sans les réglages, pas d'alertes : ils sont redemandés tant qu'ils manquent.
     if (sansReglages.current) void chargerReglages().then(() => onglet === 'parametres' && setErreur(''), (x: Error) => onglet === 'parametres' && setErreur(x.message));
     if (onglet === 'parametres') return;
@@ -157,6 +164,7 @@ export function App() {
         const r = await lire<{ briefing: Briefing | null }>(`briefing${jour ? `?jour=${jour}` : ''}`);
         if (numero !== demande.current) return;
         setBriefing(r.briefing);
+        dernierBriefing.current = r.briefing;
         recue = { total: r.briefing?.sujets.length ?? 0, evenements: r.briefing?.sujets ?? [] };
       } else if (onglet === 'favoris') {
         const favoris = await lire<EvenementDetail[]>('favoris');
@@ -168,6 +176,7 @@ export function App() {
         }
         const p = new URLSearchParams(filtres.current);
         p.set('depuis', String(depuis));
+        if (nouveauxDepuis !== undefined && p.get('vue') === 'fil') p.set('nouveauxDepuis', String(nouveauxDepuis));
         recue = await lire<Liste>(`evenements?${p}`);
       }
       // Une réponse arrivée après un changement de filtre est ignorée.
@@ -177,19 +186,21 @@ export function App() {
         if (!suite) {
           scrollTo(0, 0);
           setMessage({ texte: 'De nouveaux sujets sont arrivés' });
-          return void dernierCharger.current();
+          return dernierCharger.current();
         }
-        setListe((l) => ({ ...recue, ...suite, le: l?.le, pour: onglet }));
+        setListe((l) => ({ ...recue, ...suite, le: l?.le, pour: onglet, recueLe: l?.recueLe ?? Date.now() }));
       } else {
         setErreur('');
-        setListe({ ...recue, pour: onglet });
-        setModifs({});
         chargeLe.current = Date.now();
+        setListe({ ...recue, pour: onglet, recueLe: chargeLe.current });
+        setModifs({});
       }
+      return recue;
     } catch (x) {
       if (numero !== demande.current) return;
       if (depuis) signaler(x);
       else setErreur((x as Error).message);
+      return x as Error;
     } finally {
       if (numero === demande.current) setEnCours(false);
     }
@@ -219,6 +230,31 @@ export function App() {
       removeEventListener('online', reprendre);
     };
   }, [erreur]);
+  const actualiserAlertes = useRef(() => {});
+  const actualisationEnCours = useRef(false);
+  /** Demandée par le bouton ou le geste : l'icône tourne assez longtemps pour être vue, puis un message donne le résultat. */
+  const actualiserListe = async () => {
+    if (actualisationEnCours.current) return;
+    actualisationEnCours.current = true;
+    setActualisation(true);
+    actualiserAlertes.current();
+    const prepareLe = briefing?.prepareLe;
+    const sujets = briefing?.sujets.length ?? 0;
+    try {
+      const [r] = await Promise.all([charger(0, false, liste?.le), new Promise((ok) => setTimeout(ok, 600))]);
+      if (!r) return;
+      if (r instanceof Error) setMessage({ texte: r.message.split('. ')[0]! });
+      else if (onglet !== 'briefing') setMessage({ texte: annoncer(liste?.le ? r.nouveaux : undefined) });
+      else {
+        const recu = dernierBriefing.current;
+        setMessage({ texte: recu && recu.prepareLe !== prepareLe ? 'Nouveau briefing' : annoncer(Math.max(0, r.total - sujets)) });
+      }
+    } finally {
+      actualisationEnCours.current = false;
+      setActualisation(false);
+    }
+  };
+
   useEffect(() => {
     // Pendant une recherche, les résultats précédents restent affichés jusqu'aux suivants.
     if (!texteServeur) setListe(null);
@@ -227,7 +263,7 @@ export function App() {
   }, [charger, texteServeur]);
 
   // Les alertes et les problèmes suivent les lieux et les réglages, puis se rafraîchissent tant que l'écran est visible.
-  const reglesAlerte = reglages && JSON.stringify([reglages.lieux, reglages.alerteMeteo, reglages.alerteCrues, reglages.alerteActu]);
+  const reglesAlerte = reglages && JSON.stringify([reglages.lieux, reglages.alerteMeteo, reglages.alerteCrues, reglages.alerteActu, reglages.alerteImportante]);
   useEffect(() => {
     const actualiser = () => {
       if (document.visibilityState !== 'visible') return;
@@ -241,6 +277,7 @@ export function App() {
       }, () => setAlertesPerdues(Date.now() - alertesLe.current > 150_000 ? alertesLe.current : null));
       lire<Probleme[]>('problemes').then(setProblemes, () => {});
     };
+    actualiserAlertes.current = actualiser;
     actualiser();
     const minuterie = setInterval(actualiser, 60_000);
     document.addEventListener('visibilitychange', actualiser);
@@ -463,6 +500,7 @@ export function App() {
     scrollTo({ top: 0 });
   };
   const themes = reglages?.themes.filter((t) => t.actif) ?? [];
+  const actualisee = liste && <> · <span className="actualisee">actualisé {heureActualisation(liste.recueLe)}</span></>;
   const sansLieu = saisie === null && choix.theme === 'local' && reglages?.lieux.length === 0;
   const reglette = (
     <div className="reglette">
@@ -496,6 +534,7 @@ export function App() {
         </nav>
       </div>
 
+      <Tirage actif={onglet !== 'parametres' && !(detail && innerWidth < 960)} enCours={actualisation} lancer={() => void actualiserListe()} />
       <main>
         <Bandeau alertes={enVigueur} masquer={masquerAlerte} lire={lireAlerte} />
         {onglet === 'parametres' ? (reglages
@@ -504,15 +543,15 @@ export function App() {
               <button className="primaire" onClick={() => void charger()}>Réessayer</button></div> : <p className="etat">Chargement…</p>) : <>
           <header className="tete">
             <h1>{onglet === 'briefing' && briefing ? jourLong(briefing.jour) : ONGLETS.find(([id]) => id === onglet)![1]}</h1>
-            {onglet === 'briefing' && briefing && <p>{aLire.length ? `${aLire.length} à lire sur ${total}` : `${total} sujets`} · préparé {quand(briefing.prepareLe)}</p>}
+            {onglet === 'briefing' && briefing && <p>{aLire.length ? `${aLire.length} à lire sur ${total}` : `${total} sujets`} · préparé {quand(briefing.prepareLe)}{actualisee}</p>}
             {onglet !== 'briefing' && liste && <p>{total} sujet{total > 1 ? 's' : ''}
-              {recherche ? ' · recherche' : onglet === 'fil' && ` · ${PERIODES.find(([v]) => v === choix.periode)![1].toLowerCase()}`}</p>}
+              {recherche ? ' · recherche' : onglet === 'fil' && ` · ${PERIODES.find(([v]) => v === choix.periode)![1].toLowerCase()}`}{actualisee}</p>}
             <div className="outils">
               {(onglet === 'briefing' || (onglet === 'fil' && saisie === null)) && aLire.length > 0
                 && <button className="tout-lu" title="Tout marquer comme lu" onClick={demanderToutLu}><Icone nom="lu" />Tout lu</button>}
               {onglet !== 'briefing' && <button className="rond" aria-label="Rechercher" title="Rechercher" aria-pressed={saisie !== null}
                 onClick={saisie === null ? ouvrirRecherche : fermerRecherche}><Icone nom="chercher" /></button>}
-              <button className="rond" aria-label="Actualiser" title="Actualiser" aria-busy={enCours} onClick={() => void charger()}><Icone nom="actualiser" /></button>
+              <button className="rond" aria-label="Actualiser" title="Actualiser" aria-busy={enCours || actualisation} onClick={() => void actualiserListe()}><Icone nom="actualiser" /></button>
             </div>
           </header>
           {saisie !== null && <div className="recherche"><Icone nom="chercher" />

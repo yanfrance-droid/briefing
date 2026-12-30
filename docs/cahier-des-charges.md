@@ -2,7 +2,7 @@
 
 Source : `PLAN.md`, version 6 du 29/12/2026. Ce document dit **ce que fait** l’application ; `architecture.md` dit comment, et `mode-d-emploi.md` comment s’en servir.
 
-État au 30/12/2026, version 0.8.4 : étapes 0 à 6 développées. Ce qui ne l’est pas est signalé.
+État au 30/12/2026, version 0.8.5 : étapes 0 à 6 développées. Ce qui ne l’est pas est signalé.
 
 ## Objectif
 Être informé en 5 minutes au lieu d’une heure, avec l’info urgente rapidement.

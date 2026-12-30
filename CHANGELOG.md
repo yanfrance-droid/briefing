@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.8.5] - 30/12/2026
+
+### Ajouté
+- Tirer la liste vers le bas l’actualise, sur téléphone et tablette. Une flèche suit le doigt.
+- Après une actualisation demandée, un message donne le résultat : nombre de nouveaux sujets, « Rien de nouveau » ou « Serveur injoignable ».
+- L’heure de la dernière actualisation est affichée en haut de chaque liste.
+- 3 tests automatiques de plus, 102 au total.
+
+### Modifié
+- L’icône « Actualiser » tourne pendant le chargement.
+- « Grosses actualités » devient deux réglages : « Infos urgentes » (rouge) et « Actualités importantes » (orange). Si l’ancien réglage était coupé, les deux le restent.
+
 ## [0.8.4] - 30/12/2026
 
 ### Modifié
