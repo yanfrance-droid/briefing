@@ -15,7 +15,7 @@ let numero = 0;
 function publier(base: Base, titre: string, medias: string[], quand: number, dossier = 'divers') {
   for (const cle of medias) {
     const url = `https://${cle}.fr/${dossier}/x/${++numero}.html`;
-    enregistrer(base, lireSources(base).find((s) => s.cle === cle)!.id, [{ guid: url, url, titre, chapo: '', publieLe: quand }], quand);
+    enregistrer(base, lireSources(base).find((s) => s.cle === cle)!.id, [{ guid: url, url, titre, chapo: `Vu par ${cle}`, publieLe: quand }], quand);
   }
 }
 const titres = (base: Base, jour: string | null = null) => lireBriefing(base, jour)!.sujets.map((s) => s.titre);

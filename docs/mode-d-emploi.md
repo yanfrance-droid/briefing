@@ -1,6 +1,6 @@
 # Mode d’emploi
 
-Pour la version 0.8.1. Tous les gestes ont aussi un bouton. Les images montrent des données inventées.
+Pour la version 0.8.2. Tous les gestes ont aussi un bouton. Les images montrent des données inventées.
 
 ## Commencer
 1. Ouvrir l’adresse de Briefing dans le navigateur. Hors de la maison, activer Tailscale sur le téléphone.
@@ -68,7 +68,7 @@ Toucher la loupe, en haut d’Actualités, de Favoris ou de Déjà lus, puis tap
 | Repère | Signification |
 |---|---|
 | Officiel | Un organisme public est à l’origine de l’information |
-| 5 médias | Cinq médias différents en parlent |
+| 5 médias | Cinq médias différents en parlent ; une dépêche recopiée mot pour mot ne compte qu’une fois |
 | Une seule source | Un seul média en parle : à lire avec plus de prudence |
 
 Ce repère mesure la reprise d’une information, pas sa véracité. Briefing ne vérifie pas les faits.

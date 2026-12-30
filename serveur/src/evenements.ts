@@ -1,6 +1,6 @@
 import { transaction, type Base } from './base.ts';
 import { HEURE } from './config.ts';
-import { mots } from './doublons.ts';
+import { empreinte, mots } from './doublons.ts';
 import { raisonPub } from './publicite.ts';
 import { Invalide, lireReglages } from './reglages.ts';
 import { reseauDe } from './reseaux.ts';
@@ -111,16 +111,24 @@ function nomAffiche(l: Ligne): string {
   return reseau ? `${l.nom} (${reseau})` : l.nom;
 }
 
+/** Articles sans les dépêches recopiées mot pour mot : seul le premier média à l'avoir publiée compte. */
+function sansCopies(lignes: Ligne[]): Ligne[] {
+  const auteurs = new Map<string, string>();
+  for (const l of lignes.toReversed()) if (!auteurs.has(empreinte(l))) auteurs.set(empreinte(l), l.media);
+  return lignes.filter((l) => auteurs.get(empreinte(l)) === l.media);
+}
+
 /** `lignes` : articles d'un même événement, du plus récent au plus ancien. */
 function resumer(id: number, lignes: Ligne[], suivi: Suivi, reglages: Reglages): Evenement {
   const rang = (l: Ligne) => (SERVICE.test(l.titre) || reseauDe(l.source) ? -8 : 0) + (l.chapo ? 4 : 0) + (l.priorite === 'haute' ? 2 : 0) + l.fiable;
   const principal = lignes.reduce((m, l) => (rang(l) > rang(m) ? l : m));
+  const propres = sansCopies(lignes);
   const luLe = suivi.lus.get(id);
   let misAJour = false;
   if (luLe !== undefined) {
     // Un sujet lu revient quand assez de nouveaux médias en parlent après la lecture.
     const premiers = new Map<string, number>();
-    for (const l of lignes) premiers.set(l.media, Math.min(premiers.get(l.media) ?? Infinity, l.collecte_le));
+    for (const l of propres) premiers.set(l.media, Math.min(premiers.get(l.media) ?? Infinity, l.collecte_le));
     misAJour = [...premiers.values()].filter((p) => p > luLe).length >= reglages.misAJour;
   }
   const texte = `${principal.titre} ${principal.chapo}`;
@@ -131,7 +139,7 @@ function resumer(id: number, lignes: Ligne[], suivi: Suivi, reglages: Reglages):
     chapo: principal.chapo,
     theme: themeEvenement(lignes, principal),
     date: lignes[0]!.publie_le,
-    medias: [...new Map(lignes.map((l) => [l.media, nomAffiche(l)])).values()],
+    medias: [...new Map(propres.map((l) => [l.media, nomAffiche(l)])).values()],
     nbArticles: lignes.length,
     lu: luLe !== undefined && !misAJour,
     misAJour,

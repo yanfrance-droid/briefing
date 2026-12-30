@@ -31,7 +31,7 @@ function publier(cle: string, titre: string, plus: { chapo?: string; dossier?: s
   const source = lireSources(base).find((s) => s.cle === cle)!;
   const url = `https://${cle}.fr/${plus.dossier ?? 'divers'}/${++numero}.html`;
   const collecte = plus.collecte ?? Date.now() - HEURE;
-  enregistrer(base, source.id, [{ guid: url, url, titre, chapo: plus.chapo ?? '', publieLe: plus.publieLe ?? collecte }], collecte);
+  enregistrer(base, source.id, [{ guid: url, url, titre, chapo: plus.chapo ?? `Vu par ${source.cle}`, publieLe: plus.publieLe ?? collecte }], collecte);
   return Number(base.prepare('SELECT evenement_id AS e FROM articles WHERE url = ?').get(url)!.e);
 }
 const fil = async (p = '') => (await api<Liste>('GET', `evenements?vue=fil${p}`)).contenu.evenements;

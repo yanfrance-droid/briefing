@@ -12,15 +12,24 @@ import { themeArticle } from '../src/themes.ts';
 
 const T = Date.parse('2026-12-29T02:00:00Z');
 let numero = 0;
-function publier(base: Base, titre: string, cles: string[], plus: { dossier?: string; pub?: boolean; quand?: number } = {}) {
+function publier(base: Base, titre: string, cles: string[], plus: { dossier?: string; pub?: boolean; quand?: number; chapo?: string } = {}) {
   for (const cle of cles) {
     const url = `https://${cle}.fr/${plus.dossier ?? 'divers'}/x/${++numero}.html`;
     const quand = plus.quand ?? T - HEURE;
-    enregistrer(base, lireSources(base).find((s) => s.cle === cle)!.id, [{ guid: url, url, titre, chapo: '', publieLe: quand, pub: plus.pub }], quand);
+    enregistrer(base, lireSources(base).find((s) => s.cle === cle)!.id, [{ guid: url, url, titre, chapo: plus.chapo ?? `Vu par ${cle}`, publieLe: quand, pub: plus.pub }], quand);
   }
 }
 const filtres = (niveau?: Filtres['niveau']): Filtres => ({ vue: 'fil', tri: 'date', theme: null, debut: 0, fin: Number.MAX_SAFE_INTEGER, niveau });
 const titres = (base: Base, niveau?: Filtres['niveau']) => chercher(base, filtres(niveau), T).map((e) => e.titre);
+
+test('une dépêche recopiée mot pour mot ne compte que pour un média', () => {
+  const base = ouvrirBase(':memory:');
+  const depeche = 'Une dépêche inventée, reprise telle quelle par plusieurs rédactions.';
+  publier(base, 'Un pont inventé rouvre après dix ans de travaux', ['lemonde', 'rfi', 'france24'], { chapo: depeche });
+  assert.deepEqual(chercher(base, filtres('tout'), T).map((e) => [e.medias.length, e.nbArticles, e.essentiel]), [[1, 3, false]]);
+  publier(base, 'Un pont inventé rouvre après dix ans de travaux', ['franceinfo'], { chapo: 'Un récit écrit sur place.' });
+  assert.deepEqual(chercher(base, filtres('tout'), T).map((e) => [e.medias.length, e.essentiel]), [[2, true]]);
+});
 
 test('chaque sujet va dans son thème, et reste en place dans le doute', () => {
   const cas: [string, string, string][] = [

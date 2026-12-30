@@ -27,6 +27,10 @@ const MOTS_VIDES = new Set((
   + 'lundi mardi mercredi jeudi vendredi samedi dimanche'
 ).split(' '));
 
+/** Texte réduit à ses lettres et chiffres : le même pour une dépêche recopiée mot pour mot. */
+export const empreinte = (a: { titre: string; chapo: string }): string =>
+  `${a.titre}${a.chapo}`.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+
 /** Mots significatifs, sans accents ni pluriel simple. */
 export function mots(texte: string): string[] {
   return (texte.replace(/œ/gi, 'oe').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().match(/[a-z0-9]+/g) ?? [])

@@ -173,6 +173,16 @@ test('info urgente : les grands événements passent, les sens figurés non', ()
     ['france', 'Un hangar en feu', 'Incendie dans un hangar', 'Hangar'],
     ['politique', 'Mort du président du club', 'Le président de l’association est mort', 'Club'],
   ] as [string, ...string[]][]) assert.ok(!urgent(theme, ...t), t[0]);
+  // Les mots de contexte ne bloquent pas une attaque ni un bilan.
+  for (const t of ['Série d’explosions à Testville : dix morts', 'Attentat pendant un match à Testville', 'Fusillade dans un cinéma à Testville',
+    'Explosion près de la Bourse de Testville : dix morts', 'Effondrement d’un immeuble : des survivants recherchés', 'Le ministre condamne l’attentat de Testville',
+    'Fusillade lors d’un anniversaire à Testville', 'Attentat pendant un exercice à Testville : dix morts']) {
+    for (const theme of ['france', 'sport', 'culture', 'finance']) assert.ok(urgent(theme, t, t, t), `${theme} : ${t}`);
+  }
+  for (const t of ['Procès de l’attentat de Testville : dix morts', 'Commémoration de l’attentat : dix morts', 'Attentat : un complice condamné à vingt ans',
+    'Un film sur l’attentat de Testville', 'Explosion du nombre de morts sur les routes', 'Crash : la Bourse s’effondre', 'Exercice attentat dans une gare']) {
+    for (const theme of ['france', 'sport', 'culture', 'finance']) assert.ok(!urgent(theme, t, t, t), `${theme} : ${t}`);
+  }
   const conflit = sujet('Le Japon mène des frappes contre la Chine', 'Frappes contre la Chine', 'Chine');
   assert.equal(devenuUrgent(conflit, DEFAUTS.motsUrgents, 'monde', () => true), null, 'un conflit qui dure n’est pas une nouvelle');
 });

@@ -95,7 +95,7 @@ export function remplir(base: Base, outils: {
     for (const [i, m] of s.medias.entries()) {
       const url = `https://${m}.example/${s.dossier}/sujet-${++n}`;
       base.prepare('INSERT INTO articles (source_id, evenement_id, guid, url, titre, chapo, publie_le, collecte_le, pub) VALUES (?,?,?,?,?,?,?,?,?)')
-        .run(sources.get(m)!, id, url, url, ...(s.variantes?.[i - 1] ?? [s.titre, s.chapo]), quand - i * 240_000, quand, s.pub ? 1 : null);
+        .run(sources.get(m)!, id, url, url, ...(s.variantes?.[i - 1] ?? [s.titre, i ? `${s.chapo} Par la rédaction de ${MEDIAS[m][0]}.` : s.chapo]), quand - i * 240_000, quand, s.pub ? 1 : null);
     }
     if (s.favori) favoris.push(id);
     if (s.lu) lus.push(id);

@@ -1,6 +1,6 @@
 # Architecture
 
-État : version 0.8.1, étapes 1 à 6 développées. L’IA (étape 7) ne l’est pas.
+État : version 0.8.2, étapes 1 à 6 développées. L’IA (étape 7) ne l’est pas.
 
 ## Vue d’ensemble
 ```
@@ -160,7 +160,7 @@ La vue (L’essentiel ou Tout voir), la période et le tri sont propres à chaqu
 - **Bulletins** : le plus récent remplace les précédents pour un même département et un même phénomène. Une alerte météo s’arrête à son heure de fin, même si le service ne répond plus ; une crue, 6 heures après la dernière réponse de Vigicrues.
 - **Cours d’eau** : rattachés aux départements par la commune de leurs stations de mesure, une seule fois. Une réponse vide est redemandée une heure plus tard.
 - **Grosse actualité** : 3 médias fiables en 30 minutes, avec un mot grave dans les titres d’au moins 2 médias. Les récits d’après-coup (procès, hommage, etc.) et les dépêches identiques ne comptent pas. Affichée 6 heures. Les thèmes masqués, les mots exclus et les sujets déjà lus ne déclenchent rien.
-- **Mots graves** : certains reconnaissent d’autres façons d’écrire (`FAMILLES`). Incendie, inondations, avalanche, naufrage et collision ne comptent qu’avec plusieurs victimes dans un titre. Un conflit doit citer un pays ou une armée, et ne compte plus si ces pays étaient déjà en conflit les jours précédents. Les sens figurés (`FIGURE`) sont écartés.
+- **Mots graves** : certains reconnaissent d’autres façons d’écrire (`FAMILLES`). Incendie, inondations, avalanche, naufrage et collision ne comptent qu’avec plusieurs victimes dans un titre. Un conflit doit citer un pays ou une armée, et ne compte plus si ces pays étaient déjà en conflit les jours précédents. Les sens figurés (`FIGURE`), procès et commémorations (`JUGE`) sont toujours écartés. Les mots de contexte (`DOUTEUX` : cinéma, match, Bourse, etc.) n’écartent un titre que s’il n’annonce ni attaque ni morts ; les récits d’après-coup (`APRES_COUP`), que s’il n’annonce pas de morts.
 - **Actualité importante** : 6 médias fiables en une heure, sans mot grave, sauf en sport. Bandeau orange, qui passe au rouge si le sujet devient grave.
 - **Alerte masquée** : elle le reste pour l’épisode en cours. Elle revient si elle s’aggrave, ou si elle avait disparu depuis 3 heures.
 - **Service muet** : après 40 minutes sans réponse, une ligne l’annonce dans Briefing.

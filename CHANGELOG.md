@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.8.2] - 30/12/2026
+
+### Corrigé
+- Des alertes graves étaient manquées quand le titre citait un cinéma, un match, la Bourse, une série ou des survivants : « Attentat pendant un match » ne donnait rien. Ces mots ne bloquent plus un titre qui annonce une attaque ou des morts. Les procès, commémorations, films et « explosion des prix » restent écartés.
+- « Le président condamne l’attentat » était pris pour un jugement, et « fusillade lors d’un anniversaire » pour une commémoration.
+- Une dépêche recopiée mot pour mot ne compte plus que pour un média dans « 5 médias », dans le tri par importance, « L’essentiel » et « Mis à jour ». Tous les articles restent visibles dans le sujet.
+
+### Ajouté
+- 1 test automatique de plus, 86 au total, et 15 titres de plus pour les alertes.
+
 ## [0.8.1] - 30/12/2026
 
 ### Ajouté

@@ -93,3 +93,5 @@ Les décisions du 29/12/2026 viennent de `PLAN.md`, version 6 ; c’est la date 
 | 30/12/2026 | Annoncer les vigilances non vérifiées dans Briefing | L’absence de bandeau pouvait passer pour « tout va bien » |
 | 30/12/2026 | Extraction du texte dans un fil séparé, arrêté après 10 secondes | La bibliothèque utilisée peut être bloquée par une page piégée |
 | 30/12/2026 | Mise à jour coupée reprise depuis sa version de départ | Git se croyait à jour alors que rien n’avait redémarré |
+| 30/12/2026 | Un titre qui annonce une attaque ou des morts n’est écarté que pour un procès, une commémoration, une œuvre ou une image évidente | Manquer un attentat est plus grave qu’une fausse alerte |
+| 30/12/2026 | Une dépêche recopiée mot pour mot compte pour un seul média partout | Même règle que pour les alertes ; une dépêche retouchée reste comptée |
