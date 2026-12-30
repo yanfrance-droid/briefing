@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
-import { lireSources, ouvrirBase, purger, type Source } from '../src/base.ts';
+import { ajouterSource, lireSources, nouveauNumero, ouvrirBase, purger, type Source } from '../src/base.ts';
 import { adresseLocale } from '../src/adresses.ts';
 import { collecterEcheances, collecterSource, enregistrer } from '../src/collecte.ts';
 import { HEURE, JOUR } from '../src/config.ts';
@@ -10,6 +10,7 @@ import { etatSource } from '../src/etat.ts';
 import type { ArticleRecu } from '../src/flux.ts';
 import { pageControle } from '../src/page.ts';
 import type { SourceDepart } from '../src/sources-depart.ts';
+import { supprimerSource } from '../src/sources.ts';
 import { ErreurCollecte, telecharger, type Reponse } from '../src/telechargement.ts';
 
 const maintenant = Date.now();
@@ -163,4 +164,43 @@ test('la page de contrôle neutralise le code contenu dans un titre', () => {
   const base = nouvelleBase();
   enregistrer(base, id(base, 'a'), [article('https://x.fr/1', '<script>alert(1)</script>')], maintenant);
   assert.ok(!pageControle(base).includes('<script'));
+});
+
+test('source supprimée pendant sa collecte : rien n’est écrit, ni sous une autre source', async () => {
+  for (const remplacee of [false, true]) {
+    for (const echec of [false, true]) {
+      const base = nouvelleBase();
+      ajouterSource(base, source('perso-ancienne'));
+      let repondre = () => {};
+      const attente = new Promise<void>((ok) => { repondre = ok; });
+      const collecte = collecterSource(base, lireSources(base).find((s) => s.cle === 'perso-ancienne')!, async () => {
+        await attente;
+        if (echec) throw new ErreurCollecte('HTTP 500', 4);
+        return { ...reponse(rss('<item><title>Un article</title><link>https://x.fr/1</link></item>')), etag: 'ancien' };
+      });
+      const ancien = id(base, 'perso-ancienne');
+      supprimerSource(base, ancien);
+      if (remplacee) ajouterSource(base, source('perso-nouvelle'));
+      repondre();
+      await collecte;
+      assert.deepEqual(['articles', 'evenements', 'collectes'].map((t) => compter(base, t)), [0, 0, 0], `remplacée ${remplacee}, échec ${echec}`);
+      if (!remplacee) continue;
+      const s = lireSources(base).find((x) => x.cle === 'perso-nouvelle')!;
+      assert.ok(s.id > ancien);
+      assert.deepEqual([s.etag, s.echecs, s.derniere_tentative], [null, 0, null]);
+    }
+  }
+});
+
+test('un numéro n’est jamais redonné, même si l’horloge recule', (t) => {
+  const base = nouvelleBase();
+  const creer = () => { const n = nouveauNumero(base, 'evenements'); base.prepare('INSERT INTO evenements (id, cree_le) VALUES (?, 0)').run(n); return n; };
+  const vus = Array.from({ length: 2000 }, creer);
+  base.exec('DELETE FROM evenements');
+  vus.push(creer());
+  t.mock.method(Date, 'now', () => maintenant - 30 * JOUR);
+  vus.push(creer());
+  base.exec('DELETE FROM evenements');
+  vus.push(creer());
+  assert.ok(vus.every((n, i) => Number.isSafeInteger(n) && (i === 0 || n > vus[i - 1]!)));
 });

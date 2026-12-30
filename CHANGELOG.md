@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.8.7] - 30/12/2026
+
+### Corrigé
+- Après une restauration, un appareil resté ouvert pouvait marquer comme lu, noter ou retirer un autre sujet ou favori que celui affiché. Un numéro n’est plus jamais redonné.
+- Après la suppression d’une source, une info importante pouvait manquer dans le briefing du jour.
+- Une source supprimée pendant sa collecte ne laisse plus d’articles sous une autre source, ni d’erreur au journal.
+- « Annuler » après « Tout lu » fonctionne aussi sur une très longue liste.
+
+### Ajouté
+- 5 tests automatiques de plus, 113 au total.
+
 ## [0.8.6] - 30/12/2026
 
 ### Corrigé

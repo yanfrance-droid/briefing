@@ -5,13 +5,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { after, test } from 'node:test';
-import { lireSources, ouvrirBase, type Base } from '../src/base.ts';
+import { ajouterSource, lireSources, ouvrirBase, type Base } from '../src/base.ts';
 import { collecterSource, enregistrer } from '../src/collecte.ts';
-import { JOUR } from '../src/config.ts';
+import { HEURE, JOUR, MINUTE } from '../src/config.ts';
 import { apercu, exporter, importer } from '../src/echange.ts';
-import { ajouterFavori, donnerAvis, listerFavoris, retirerFavori } from '../src/evenements.ts';
+import { preparer, lireBriefing } from '../src/briefing.ts';
+import { ajouterFavori, donnerAvis, lister as listerSujets, listerFavoris, marquerLus, retirerFavori } from '../src/evenements.ts';
 import { FICHIER_JOURNAL, journalTexte, lireJournal, noter, raison } from '../src/journal.ts';
 import { lireReglages, modifierReglages } from '../src/reglages.ts';
+import { supprimerSource } from '../src/sources.ts';
 import { etatDonnees, lister, restaurer, sauvegarder, sauvegarderSiBesoin, supprimer, verifier, verifierSuivante } from '../src/sauvegarde.ts';
 
 const dossier = mkdtempSync(join(tmpdir(), 'briefing-'));
@@ -264,4 +266,38 @@ test('le journal reste lisible, limité et sans danger', () => {
   assert.ok(lireJournal(d).length <= 1000);
   assert.deepEqual(dernieres(d), ['Import : réussite. dernière']);
   assert.equal(raison(new Error('ENOSPC: no space left on device')), 'le disque de la machine est plein');
+});
+
+test('après une restauration, un appareil resté ouvert n’agit jamais sur un autre sujet', () => {
+  const d = join(dossier, 'numeros');
+  const base = remplie();
+  sauvegarder(base, MIDI, d);
+  const vieux = publier(base, 'https://rfi.fr/20', 'Une baleine remonte la Loire');
+  const favori = ajouterFavori(base, vieux);
+  restaurer(base, 'manuelle-20261220-130000.db', MIDI, d);
+  const neuf = publier(base, 'https://rfi.fr/21', 'Séisme majeur au Chili, des morts');
+  const gardes = [ajouterFavori(base, neuf), ...listerFavoris(base).map((f) => f.favori)];
+  assert.ok(neuf > vieux);
+  marquerLus(base, [vieux], true);
+  assert.throws(() => donnerAvis(base, vieux, -1), /n’existe plus/);
+  assert.throws(() => ajouterFavori(base, vieux), /n’existe plus/);
+  retirerFavori(base, favori, true);
+  assert.equal(listerSujets(base, { vue: 'lus', tri: 'date', theme: null, debut: 0, fin: Date.now() }, 0, 9).total, 0);
+  assert.ok(!gardes.includes(favori));
+  assert.equal(listerFavoris(base).length, 2);
+});
+
+test('une info importante entre dans le briefing même après la suppression d’une source', () => {
+  const N = Date.parse('2026-12-29T02:00:00Z');
+  const base = ouvrirBase(':memory:');
+  ajouterSource(base, { cle: 'perso-x', nom: 'X', media: 'x', url: 'https://x.fr/rss', theme: 'tech', priorite: 'normale', fiable: false, delaiMuet: JOUR });
+  const publierPar = (cle: string, titre: string, quand: number) => enregistrer(base, lireSources(base).find((s) => s.cle === cle)!.id,
+    [{ guid: titre, url: `https://${cle}.fr/${titre.length}`, titre, chapo: `vu par ${cle}`, publieLe: quand }], quand);
+  publierPar('lemonde', 'Une baleine remonte la Loire', N - HEURE);
+  publierPar('perso-x', 'Un gadget connecté dévoilé', N - HEURE);
+  preparer(base, N);
+  supprimerSource(base, lireSources(base).find((s) => s.cle === 'perso-x')!.id);
+  for (const m of ['lemonde', 'rfi', 'france24', 'lefigaro']) publierPar(m, 'Démission surprise du gouvernement norvégien', N + HEURE);
+  preparer(base, N + HEURE + MINUTE);
+  assert.equal(lireBriefing(base, null)!.sujets[0]!.titre, 'Démission surprise du gouvernement norvégien');
 });

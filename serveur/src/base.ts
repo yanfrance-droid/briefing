@@ -144,10 +144,21 @@ export function ouvrirBase(chemin: string, depart: SourceDepart[] = sourcesDepar
   return base;
 }
 
+let dernierNumero = 0;
+/**
+ * Numéro d'un nouvel élément, tiré de l'heure et plus grand que tous les précédents. SQLite redonnerait celui d'un élément supprimé,
+ * et une restauration ferait revenir le compte en arrière : un appareil resté ouvert agirait alors sur un autre élément.
+ */
+export function nouveauNumero(base: Base, table: 'sources' | 'evenements' | 'favoris'): number {
+  const max = Number(base.prepare(`SELECT max(id) AS n FROM ${table}`).get()!.n ?? 0);
+  dernierNumero = Math.max(max + 1, dernierNumero + 1, Date.now());
+  return dernierNumero;
+}
+
 export function ajouterSource(base: Base, s: SourceDepart): void {
   base.prepare(`INSERT OR IGNORE INTO sources
-    (cle, nom, media, url, theme, priorite, fiable, delai_muet, ajoutee_le) VALUES (?,?,?,?,?,?,?,?,?)`)
-    .run(s.cle, s.nom, s.media, s.url, s.theme, s.priorite, s.fiable ? 1 : 0, s.delaiMuet, Date.now());
+    (id, cle, nom, media, url, theme, priorite, fiable, delai_muet, ajoutee_le) VALUES (?,?,?,?,?,?,?,?,?,?)`)
+    .run(nouveauNumero(base, 'sources'), s.cle, s.nom, s.media, s.url, s.theme, s.priorite, s.fiable ? 1 : 0, s.delaiMuet, Date.now());
 }
 
 export function transaction<T>(base: Base, action: () => T): T {

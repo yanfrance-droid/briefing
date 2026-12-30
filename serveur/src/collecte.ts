@@ -1,4 +1,4 @@
-import { generation, lireSources, transaction, type Base, type Source } from './base.ts';
+import { generation, lireSources, nouveauNumero, transaction, type Base, type Source } from './base.ts';
 import { config } from './config.ts';
 import { Regroupeur } from './doublons.ts';
 import { disquePlein, signaler } from './journal.ts';
@@ -42,8 +42,11 @@ export function enregistrer(base: Base, sourceId: number, recus: ArticleRecu[], 
       continue;
     }
     regroupeur ??= new Regroupeur(base, recus);
-    const evenement = regroupeur.trouver(a, media)
-      ?? Number(base.prepare('INSERT INTO evenements (cree_le) VALUES (?)').run(maintenant).lastInsertRowid);
+    let evenement = regroupeur.trouver(a, media);
+    if (evenement === undefined) {
+      evenement = nouveauNumero(base, 'evenements');
+      base.prepare('INSERT INTO evenements (id, cree_le) VALUES (?, ?)').run(evenement, maintenant);
+    }
     ajouter.run(sourceId, evenement, a.guid, a.url, a.titre, a.chapo, a.publieLe, maintenant, a.theme ?? null, a.pub ? 1 : null);
     regroupeur.ajouter(a, media, evenement);
     bilan.nouveaux++;
@@ -58,6 +61,8 @@ export async function collecterSource(base: Base, source: Source, charger: Telec
   const journal = base.prepare(`INSERT INTO collectes
     (source_id, debut, duree, statut, essais, recus, nouveaux, modifies, ignores, erreur) VALUES (?,?,?,?,?,?,?,?,?,?)`);
   const { numero } = generation;
+  // Supprimée ou remplacée pendant le téléchargement : sa réponse n'a plus de place.
+  const presente = () => base.prepare('SELECT 1 FROM sources WHERE id = ? AND cle = ?').get(source.id, source.cle) !== undefined;
   let essais = 1;
   try {
     const r = await charger(adresseCollecte(source.url), { etag: source.etag, modifieHttp: source.modifie_http });
@@ -66,6 +71,7 @@ export async function collecterSource(base: Base, source: Source, charger: Telec
     const maintenant = Date.now();
     const recus = r.inchange ? [] : lireContenu(source.url, r.xml, maintenant);
     transaction(base, () => {
+      if (!presente()) return;
       const b = enregistrer(base, source.id, recus, maintenant);
       const dernier = recus.reduce((max, a) => Math.max(max, a.publieLe), source.dernier_article ?? 0) || null;
       base.prepare(`UPDATE sources SET etag = ?, modifie_http = ?, derniere_tentative = ?, dernier_succes = ?,
@@ -81,6 +87,7 @@ export async function collecterSource(base: Base, source: Source, charger: Telec
     if (e instanceof ErreurCollecte) essais = e.essais;
     const message = e instanceof Error ? e.message : String(e);
     transaction(base, () => {
+      if (!presente()) return;
       base.prepare('UPDATE sources SET derniere_tentative = ?, echecs = echecs + 1, derniere_erreur = ? WHERE id = ?')
         .run(debut, message, source.id);
       journal.run(source.id, debut, Date.now() - debut, 'erreur', essais, 0, 0, 0, 0, message);

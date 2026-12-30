@@ -1,6 +1,6 @@
 # Architecture
 
-État : version 0.8.6, étapes 1 à 6 développées. L’IA (étape 7) ne l’est pas.
+État : version 0.8.7, étapes 1 à 6 développées. L’IA (étape 7) ne l’est pas.
 
 ## Vue d’ensemble
 ```
@@ -95,7 +95,7 @@ Dates en millisecondes UTC.
 | `types.ts` | Types partagés avec l’interface |
 | `config.ts` | Port, base, fréquences, durées |
 | `sources-depart.ts` | Liste ajoutée au premier démarrage |
-| `base.ts` | Schéma, transactions, purge |
+| `base.ts` | Schéma, numéros, transactions, purge |
 | `telechargement.ts` | Requêtes HTTP, réessais, redirections, cache (304) |
 | `adresses.ts` | Refus des adresses du réseau local |
 | `flux.ts`, `nettoyage.ts` | Lecture RSS et Atom, texte, dates, adresses |
@@ -252,6 +252,8 @@ Limite connue : deux articles sur le même fait, mais écrits avec des mots trè
 - Chaque minute, le serveur compare la dernière sauvegarde automatique au dernier moment prévu par les réglages ; un moment manqué est donc rattrapé.
 - Copie complète par `VACUUM INTO`, sans arrêt, contrôlée avant d’être gardée. En cas d’échec : avertissement dans Paramètres et nouvel essai une heure plus tard.
 - Les copies sont sur le disque de la machine, hors du volume Docker.
+- Numéros : ceux des nouveaux sujets, sources et favoris sont tirés de l’heure en millisecondes, toujours plus grands que les précédents (`nouveauNumero`). Un numéro supprimé, ou perdu par une restauration, n’est jamais redonné à un autre élément. Les plus anciens, petits, restent valables.
+- Source supprimée ou remplacée pendant sa collecte : la réponse est abandonnée, sans trace.
 - Restauration dans l’application : la sauvegarde est copiée, mise au format actuel, puis chaque table est remplacée dans une seule transaction. L’état actuel est copié avant. Une collecte commencée avant la restauration n’écrit rien après.
 - Contrôle d’une sauvegarde : `integrity_check`, tables présentes, puis même nombre de lignes que la base. Résultat gardé dans `controles.json` ; un fichier modifié depuis est recontrôlé, un par minute.
 - Contrôle d’une restauration : chaque table est comparée à la sauvegarde avant de valider la transaction ; un écart annule tout.

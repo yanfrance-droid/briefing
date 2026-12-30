@@ -111,3 +111,4 @@ Les décisions du 29/12/2026 viennent de `PLAN.md`, version 6 ; c’est la date 
 | 30/12/2026 | Un sujet déjà lu peut passer au rouge, pas à l’orange | Lire les premiers articles ne doit pas cacher un bilan grave ; « masquer » reste possible |
 | 30/12/2026 | Une crue non située est annoncée « non vérifiée » avec le nom de la rivière, même si elle est peut-être loin | Le silence laissait croire qu’il n’y avait aucune crue |
 | 30/12/2026 | Seules les alertes en cours comptent comme illisibles, et un nom de département isolé inconnu n’est pas une panne | De vraies levées arrivent sans zone ; un avertissement permanent ne serait plus lu |
+| 30/12/2026 | Numéros tirés de l’heure plutôt que l’option `AUTOINCREMENT` de SQLite | Aucune table à reconstruire, et le compte ne revient pas en arrière après une restauration |

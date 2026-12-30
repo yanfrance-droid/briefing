@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { ajouterSource, lireSources, transaction, type Base } from './base.ts';
+import { ajouterSource, lireSources, nouveauNumero, transaction, type Base } from './base.ts';
 import { config, JOUR } from './config.ts';
 import { sourcesLocales } from './lieux.ts';
 import { DEFAUTS, Invalide, lireReglages, modifierReglages, validerReglages } from './reglages.ts';
@@ -154,8 +154,8 @@ export async function importer(base: Base, f: Objet, verifier: (url: string) => 
       const retire = connu(x);
       if (retire) base.prepare('UPDATE favoris SET retire_le = NULL WHERE id = ?').run(retire.id);
       else {
-        base.prepare('INSERT INTO favoris (evenement_id, ajoute_le, copie) VALUES (?, ?, ?)')
-          .run(suivi('favoris', x.sujet.articles.map((a) => a.url)), x.ajouteLe, JSON.stringify(x.sujet));
+        base.prepare('INSERT INTO favoris (id, evenement_id, ajoute_le, copie) VALUES (?, ?, ?, ?)')
+          .run(nouveauNumero(base, 'favoris'), suivi('favoris', x.sujet.articles.map((a) => a.url)), x.ajouteLe, JSON.stringify(x.sujet));
       }
     }
     for (const a of avis) {

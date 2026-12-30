@@ -213,11 +213,13 @@ export async function repondreApi(base: Base, requete: IncomingMessage, reponse:
     reponse.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
       .end(JSON.stringify(contenu));
   };
+  // Un import contient tous les favoris ; annuler « Tout lu » renvoie le numéro de chaque sujet.
+  const max = url.pathname.startsWith('/api/import') ? 50_000_000 : url.pathname === '/api/lus' ? 5_000_000 : 200_000;
   try {
     for (const [methode, motif, action] of ROUTES) {
       const trouve = motif.exec(url.pathname);
       if (!trouve || methode !== requete.method) continue;
-      const corps = methode === 'GET' ? {} : await lireCorps(requete, url.pathname.startsWith('/api/import') ? 50_000_000 : 200_000);
+      const corps = methode === 'GET' ? {} : await lireCorps(requete, max);
       const resultat = await action({ base, id: Number(trouve[1]), nom: trouve[1] ?? '', corps, params: url.searchParams, reponse });
       if (reponse.headersSent) return;
       return resultat === null ? envoyer(404, { erreur: 'Ce sujet n’existe plus' }) : envoyer(200, resultat);

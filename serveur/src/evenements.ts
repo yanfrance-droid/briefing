@@ -1,4 +1,4 @@
-import { transaction, type Base } from './base.ts';
+import { nouveauNumero, transaction, type Base } from './base.ts';
 import { HEURE } from './config.ts';
 import { empreinte, mots } from './doublons.ts';
 import { raisonPub } from './publicite.ts';
@@ -292,8 +292,8 @@ export function marquerLus(base: Base, ids: number[], lu: boolean, maintenant = 
 /** Ajoute un favori avec sa propre copie, qui survit à la suppression des articles. */
 export function ajouterFavori(base: Base, id: number, maintenant = Date.now()): number {
   const copie = JSON.stringify(exiger(base, id));
-  return Number(base.prepare(`INSERT INTO favoris (evenement_id, ajoute_le, copie) VALUES (?, ?, ?)
-    ON CONFLICT (evenement_id) DO UPDATE SET retire_le = NULL, copie = excluded.copie RETURNING id`).get(id, maintenant, copie)!.id);
+  return Number(base.prepare(`INSERT INTO favoris (id, evenement_id, ajoute_le, copie) VALUES (?, ?, ?, ?)
+    ON CONFLICT (evenement_id) DO UPDATE SET retire_le = NULL, copie = excluded.copie RETURNING id`).get(nouveauNumero(base, 'favoris'), id, maintenant, copie)!.id);
 }
 
 /** Le retrait est réversible pendant un jour, pour le bouton Annuler. */

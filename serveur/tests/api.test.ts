@@ -263,3 +263,12 @@ test('actualiser : message et heure', () => {
   assert.equal(heureActualisation(le(29, 23, 50), le(30, 0, 5)), 'hier à 23 h 50');
   assert.match(heureActualisation(le(20, 8, 0), le(30, 0, 5)), /^le 20 déc\.? à 8 h 00$/);
 });
+
+test('« Annuler » accepte une très longue liste, les autres demandes restent limitées', async () => {
+  const id = publier('rfi', 'Un phare centenaire rallumé à Portbrume');
+  await api('POST', 'lus', { ids: [id], lu: true });
+  const ids = [...Array.from({ length: 100_000 }, (_, i) => Date.now() + JOUR + i), id];
+  assert.equal((await api('POST', 'lus', { ids, lu: false })).code, 200);
+  assert.ok(!(await lus()).some((e) => e.id === id));
+  assert.equal((await api('PATCH', 'reglages', { motsFavoris: ['x'.repeat(200_000)] })).code, 400);
+});
