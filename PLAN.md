@@ -190,11 +190,11 @@ Technique : Vite, React, TypeScript, Node, SQLite, Docker Compose.
 | 6 | Sauvegarde automatique, export, restauration | Restauration testée |
 | 7 | Facultatif : comparaison des moteurs IA sur 20 articles | Choix noté dans decisions.md |
 
-### Avancement au 30/12/2026
+### Avancement au 31/12/2026
 | Étape | État | Version |
 |---|---|---|
 | 0 à 4 | Terminées | — |
-| 5 | Terminée ; aucun compte Mastodon au départ | 0.5.0 |
+| 5 | Terminée ; premier compte Mastodon de départ en 0.8.15 | 0.5.0 |
 | 6 | Terminée ; restauration aussi depuis l’application, journal | 0.6.0 à 0.6.3 |
 | Hors plan : L’essentiel, filtre anti-pub, repères de confiance, 15 thèmes | Terminé | 0.7.0 |
 | Hors plan : recherche (avancée de la version 2), « Tout lu », Brief IA | Terminé | 0.8.0 |
@@ -211,6 +211,7 @@ Technique : Vite, React, TypeScript, Node, SQLite, Docker Compose.
 | Hors plan : suite de l’audit (anti-pub, messages officiels, thèmes, flux inhabituels) | Terminé | 0.8.12 |
 | Hors plan : licence MIT | Terminé | 0.8.13 |
 | Hors plan : crues et vigilances météo non situées, signalées | Terminé | 0.8.14 |
+| Hors plan : La Quadrature du Net, sans doublon avec une source ajoutée à la main | Terminé | 0.8.15 |
 | 7 | Facultative, non commencée | — |
 
 Pas encore fait : proposer de mettre en pause les sources jamais lues, et toute la version 2.
@@ -234,7 +235,7 @@ Pas encore fait : proposer de mettre en pause les sources jamais lues, et toute 
 - [x] Source française pour « Il y a un an » : archives de franceinfo
 - [ ] Conditions générales de franceinfo : non relues
 - [x] Vigilance Météo-France : par MeteoAlarm, usage personnel seulement
-- [x] Comptes Bluesky et Mastodon : 8 comptes Bluesky
+- [x] Comptes Bluesky et Mastodon : 8 comptes Bluesky, 1 compte Mastodon
 
 ## 11. Premier message à donner à Claude Code
 > Lis PLAN.md. Pose-moi tes questions s’il reste un point bloquant, puis crée uniquement CLAUDE.md, CHANGELOG.md et le dossier docs/. Ne code rien avant ma validation.

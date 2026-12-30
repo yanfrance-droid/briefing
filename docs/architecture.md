@@ -1,6 +1,6 @@
 # Architecture
 
-État : version 0.8.14, étapes 1 à 6 développées. L’IA (étape 7) ne l’est pas.
+État : version 0.8.15, étapes 1 à 6 développées. L’IA (étape 7) ne l’est pas.
 
 ## Vue d’ensemble
 ```
@@ -94,7 +94,7 @@ Dates en millisecondes UTC.
 | `publicite.ts` | Filtre anti-pub |
 | `types.ts` | Types partagés avec l’interface |
 | `config.ts` | Port, base, fréquences, durées |
-| `sources-depart.ts` | Liste ajoutée au premier démarrage |
+| `sources-depart.ts` | Sources de départ, ajoutées au démarrage si ni leur clé ni leur adresse n’est déjà dans la base |
 | `base.ts` | Schéma, numéros, transactions, purge |
 | `telechargement.ts` | Requêtes HTTP, réessais, redirections, cache (304) |
 | `adresses.ts` | Refus des adresses du réseau local |

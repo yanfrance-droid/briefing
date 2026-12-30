@@ -140,7 +140,9 @@ export function ouvrirBase(chemin: string, depart: SourceDepart[] = sourcesDepar
   // Colonne ajoutée par la version 0.7.0.
   if (!base.prepare("SELECT 1 FROM pragma_table_info('articles') WHERE name = 'pub'").get()) base.exec('ALTER TABLE articles ADD COLUMN pub INTEGER');
   // Une source déjà présente n'est jamais réécrite : ses réglages appartiennent à l'utilisateur.
-  for (const s of depart) ajouterSource(base, s);
+  // Son adresse compte autant que sa clé : l'utilisateur a pu l'ajouter à la main avant qu'elle soit dans la liste.
+  const adresses = new Set(lireSources(base).map((s) => s.url));
+  for (const s of depart) if (!adresses.has(s.url)) ajouterSource(base, s);
   return base;
 }
 

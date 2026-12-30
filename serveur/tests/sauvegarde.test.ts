@@ -14,6 +14,7 @@ import { ajouterFavori, donnerAvis, lister as listerSujets, listerFavoris, marqu
 import { FICHIER_JOURNAL, journalTexte, lireJournal, noter, raison } from '../src/journal.ts';
 import { remplacer, reprendre, revenir, terminer } from '../src/remplacement.ts';
 import { lireReglages, modifierReglages } from '../src/reglages.ts';
+import { sourcesDepart } from '../src/sources-depart.ts';
 import { supprimerSource } from '../src/sources.ts';
 import { etatDonnees, lister, restaurer, sauvegarder, sauvegarderSiBesoin, supprimer, verifier, verifierSuivante } from '../src/sauvegarde.ts';
 
@@ -117,7 +118,7 @@ test('restauration depuis l’application : tout revient, et s’annule', async 
   assert.deepEqual(base.prepare('PRAGMA foreign_key_check').all(), []);
   assert.deepEqual(noms(d), ['avant-restauration-20261220-130005.db', 'manuelle-20261220-130000.db']);
   assert.deepEqual(readdirSync(d).filter((f) => f.includes('tmp')), []);
-  assert.match(dernieres(d)[0]!, /^Restauration : réussite\. État du .* remis : 2 articles, 1 favori et 35 sources$/);
+  assert.match(dernieres(d)[0]!, /^Restauration : réussite\. État du .* remis : 2 articles, 1 favori et 36 sources$/);
 
   restaurer(base, 'avant-restauration-20261220-130005.db', MIDI + 9000, d);
   assert.equal(contenu(), apres);
@@ -189,6 +190,70 @@ test('export puis import dans une base neuve, sans doublon au deuxième import',
   verifier();
 });
 
+const QUADRATURE = 'https://mamot.fr/@LaQuadrature.rss';
+const quadrature = (base: Base) => lireSources(base).filter((s) => s.url === QUADRATURE);
+/** Base d'avant la 0.8.15 : l'adresse y est ajoutée à la main, avec d'autres réglages que ceux de départ. */
+function ajouteeALaMain(chemin = ':memory:'): Base {
+  const base = ouvrirBase(chemin, sourcesDepart.filter((s) => s.url !== QUADRATURE));
+  ajouterSource(base, { cle: 'perso-0a1b2c3d-0000-4000-8000-000000000001', nom: 'Ma Quadrature', media: 'LaQuadrature@mamot.fr', url: QUADRATURE,
+    theme: 'politique', priorite: 'haute', fiable: false, delaiMuet: 30 * JOUR });
+  base.prepare('UPDATE sources SET active = 0 WHERE url = ?').run(QUADRATURE);
+  enregistrer(base, quadrature(base)[0]!.id, [1, 2].map((n) => ({ guid: `${n}`, url: `https://mamot.fr/${n}`, titre: `Message inventé ${n}`, chapo: '', publieLe: Date.now() })), Date.now());
+  return base;
+}
+const reglagesDe = (base: Base) => quadrature(base).map((s) => [s.nom, s.theme, s.priorite, s.active, s.fiable]);
+const MIENS = [['Ma Quadrature', 'politique', 'haute', 0, 0]];
+const messages = (base: Base) => base.prepare('SELECT id, source_id, url FROM articles ORDER BY id').all().map((a) => ({ ...a }));
+
+test('source de départ déjà ajoutée à la main : ni doublon, ni réglage ou article perdu', () => {
+  const chemin = join(dossier, 'deja', 'briefing.db');
+  const ancienne = ajouteeALaMain(chemin);
+  const avant = [quadrature(ancienne), messages(ancienne)];
+  ancienne.close();
+  for (const demarrage of ['premier', 'deuxième']) {
+    const base = ouvrirBase(chemin);
+    assert.deepEqual([quadrature(base), messages(base)], avant, `${demarrage} démarrage`);
+    assert.equal(lireSources(base).length, sourcesDepart.length, 'les autres sources sont là');
+    base.close();
+  }
+});
+
+test('installation neuve : La Quadrature du Net une seule fois, normale et non fiable', () => {
+  const chemin = join(dossier, 'neuve', 'briefing.db');
+  for (const _ of [1, 2]) {
+    const base = ouvrirBase(chemin);
+    assert.deepEqual(quadrature(base).map((s) => s.cle), ['mastodon-laquadrature']);
+    assert.deepEqual(reglagesDe(base), [['La Quadrature du Net', 'tech', 'normale', 1, 0]]);
+    assert.equal(lireSources(base).length, sourcesDepart.length);
+    base.close();
+  }
+});
+
+test('import d’un export où une source de départ avait été ajoutée à la main : réglages remis, sans doublon', async () => {
+  const export1 = fichier(ajouteeALaMain());
+  const chemin = join(dossier, 'import-depart', 'briefing.db');
+  const neuve = ouvrirBase(chemin);
+  for (const essai of ['premier import', 'deuxième import']) {
+    assert.equal(apercu(neuve, export1).sources, 0, essai);
+    assert.deepEqual(await importer(neuve, export1, accepter), { ecartees: [] });
+    assert.deepEqual(reglagesDe(neuve), MIENS, essai);
+  }
+  neuve.close();
+  const relue = ouvrirBase(chemin);
+  assert.deepEqual(reglagesDe(relue), MIENS, 'après un redémarrage');
+  relue.close();
+});
+
+test('restauration d’une sauvegarde où une source de départ avait été ajoutée à la main : la même, sans doublon', () => {
+  const d = join(dossier, 'restauration-depart');
+  const ancienne = ajouteeALaMain();
+  sauvegarder(ancienne, MIDI, d);
+  const base = ouvrirBase(':memory:');
+  restaurer(base, 'manuelle-20261220-130000.db', MIDI + 5000, d);
+  assert.deepEqual(reglagesDe(base), MIENS);
+  assert.deepEqual([quadrature(base), messages(base)], [quadrature(ancienne), messages(ancienne)]);
+});
+
 test('un favori très long ou très suivi n’empêche pas de relire l’export', async () => {
   const base = remplie();
   const lemonde = lireSources(base).find((s) => s.cle === 'lemonde')!.id;
@@ -249,10 +314,10 @@ test('un fichier incorrect ou piégé ne modifie rien', async () => {
 test('chaque sauvegarde est contrôlée, et une copie abîmée est repérée', () => {
   const d = join(dossier, 'controles');
   const base = remplie();
-  assert.equal(sauvegarder(base, MIDI, d), '2 articles, 1 favori et 35 sources');
+  assert.equal(sauvegarder(base, MIDI, d), '2 articles, 1 favori et 36 sources');
   const nom = 'manuelle-20261220-130000.db';
   assert.equal(lister(d)[0]!.controle?.ok, true);
-  assert.deepEqual(dernieres(d), ['Sauvegarde manuelle : réussite. 2 articles, 1 favori et 35 sources']);
+  assert.deepEqual(dernieres(d), ['Sauvegarde manuelle : réussite. 2 articles, 1 favori et 36 sources']);
 
   // Quelques octets changés au milieu du fichier.
   const octets = readFileSync(join(d, nom));

@@ -1,6 +1,6 @@
 # Sources
 
-Flux testés le 29/12/2026 depuis le PC de développement : les 25 flux ci-dessous fonctionnent ; Brief IA testé le 30/12/2026. La liste utilisée au premier démarrage est dans `serveur/src/sources-depart.ts`.
+Flux testés le 29/12/2026 depuis le PC de développement : les 25 flux ci-dessous fonctionnent ; Brief IA testé le 30/12/2026. La liste, relue à chaque démarrage, est dans `serveur/src/sources-depart.ts`.
 
 La fiabilité sert à la règle d’urgence et reste ajustable.
 - Priorité haute : collecte toutes les 5 minutes ; normale : toutes les 30 minutes.
@@ -46,8 +46,8 @@ Les Échos a été écarté : aucun flux accessible (erreurs 403 et 503). Challe
 
 Également testés et utilisables : BFM Économie, Le Monde Économie, Le Monde Culture, TICsanté, DSIH.
 
-## Comptes Bluesky de départ
-Vérifiés le 29/12/2026. Aucun compte Mastodon au départ.
+## Comptes Bluesky et Mastodon de départ
+Bluesky : vérifiés le 29/12/2026. Mastodon : La Quadrature du Net, vérifiée le 31/12/2026, dans la liste depuis la 0.8.15.
 
 | Nom | Page | Thème | Priorité | Fiabilité |
 |---|---|---|---|---|
@@ -59,6 +59,11 @@ Vérifiés le 29/12/2026. Aucun compte Mastodon au départ.
 | CNRS | https://bsky.app/profile/cnrs.fr | Sciences | Normale | Non |
 | Insee | https://bsky.app/profile/insee.fr | Économie | Normale | Non |
 | ANSSI | https://bsky.app/profile/anssi-fr.bsky.social | Tech | Normale | Non |
+| La Quadrature du Net | https://mamot.fr/@LaQuadrature.rss | Tech | Normale | Non |
+
+La Quadrature du Net est une association qui défend ses positions : un sujet qu’elle est seule à traiter reste dans « Tout voir ».
+
+Une source de départ dont l’adresse a déjà été ajoutée à la main n’est pas ajoutée : celle de l’utilisateur garde ses réglages et ses articles. S’il la supprime, celle de départ arrive au démarrage suivant ; elle peut être mise en pause, pas supprimée.
 
 Une page se copie depuis le navigateur : `https://bsky.app/profile/…` ou `https://serveur/@nom`. X, Facebook et Instagram ne sont pas pris en charge.
 
@@ -74,6 +79,7 @@ Une page se copie depuis le navigateur : `https://bsky.app/profile/…` ou `http
 | Futura, Challenges | Date dans un bloc CDATA | Le lecteur de flux doit le gérer |
 | AMF | A refusé (403) deux demandes simultanées, puis accepté ; de nouveau refusé le 30/12/2026, sur un seul essai depuis le PC de développement | Une demande à la fois, toutes les 30 minutes |
 | Coin Academy | Beaucoup de sujets de Bourse et d’intelligence artificielle | Rangés dans Argent et Bourse ou Tech |
+| La Quadrature du Net | Publie parfois une dizaine de messages à la suite | Chaque message peut former un sujet séparé |
 | TICpharma | Quelques articles par semaine | Délai « flux muet » propre à chaque source |
 | MeteoAlarm | Fins d’alerte souvent envoyées sans zone (5 sur 72 bulletins le 30/12/2026) | Ne pas les prendre pour des bulletins illisibles |
 | franceinfo, La Tribune, Next, Numerama, Futura, L’Équipe | Répondent « inchangé » (304) | Éviter de retélécharger le flux |

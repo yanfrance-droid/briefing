@@ -18,7 +18,7 @@ const s = (
   priorite: 'haute' | 'normale', fiable: boolean, delaiMuet: number, url: string,
 ): SourceDepart => ({ cle, nom, media, theme, priorite, fiable, delaiMuet, url });
 
-/** Liste ajoutée au premier démarrage ; voir docs/sources.md. */
+/** Sources ajoutées au démarrage si elles manquent ; voir docs/sources.md. */
 export const sourcesDepart: SourceDepart[] = [
   s('franceinfo', 'franceinfo', 'franceinfo', 'france', 'haute', true, 12 * HEURE, 'https://www.franceinfo.fr/titres.rss'),
   s('lemonde', 'Le Monde', 'lemonde', 'france', 'haute', true, 12 * HEURE, 'https://www.lemonde.fr/rss/en_continu.xml'),
@@ -54,4 +54,5 @@ export const sourcesDepart: SourceDepart[] = [
   s('bsky-cnrs', 'CNRS', 'cnrs', 'sciences', 'normale', false, 21 * JOUR, 'https://bsky.app/profile/cnrs.fr'),
   s('bsky-insee', 'Insee', 'insee', 'economie', 'normale', false, 21 * JOUR, 'https://bsky.app/profile/insee.fr'),
   s('bsky-anssi', 'ANSSI', 'anssi', 'tech', 'normale', false, 21 * JOUR, 'https://bsky.app/profile/anssi-fr.bsky.social'),
+  s('mastodon-laquadrature', 'La Quadrature du Net', 'laquadrature', 'tech', 'normale', false, 30 * JOUR, 'https://mamot.fr/@LaQuadrature.rss'),
 ];

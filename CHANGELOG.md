@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.8.15] - 31/12/2026
+
+### Ajouté
+- La Quadrature du Net parmi les sources de départ : page Mastodon, thème Tech, priorité normale, jamais comptée pour une info urgente.
+- 4 tests automatiques de plus, 137 au total.
+
+### Corrigé
+- Une source de départ dont l’adresse a déjà été ajoutée à la main n’est plus ajoutée une deuxième fois, au démarrage comme après une restauration. Celle de l’utilisateur garde ses réglages et ses articles.
+
 ## [0.8.14] - 30/12/2026
 
 ### Corrigé
