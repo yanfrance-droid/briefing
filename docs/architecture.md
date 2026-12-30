@@ -1,6 +1,6 @@
 # Architecture
 
-État : version 0.8.7, étapes 1 à 6 développées. L’IA (étape 7) ne l’est pas.
+État : version 0.8.8, étapes 1 à 6 développées. L’IA (étape 7) ne l’est pas.
 
 ## Vue d’ensemble
 ```
@@ -43,7 +43,7 @@ Il n’y a pas de connexion par mot de passe : toute personne ayant accès au r�
 - Image `node:24-alpine`, utilisateur sans droits d’administration, système de fichiers en lecture seule
 - Données dans le volume `briefing-donnees`
 - Port interne fixe (8787) ; seul le port de la machine change, dans `.env`
-- `/sante` répond « ok » : Docker s’en sert pour surveiller l’application
+- `/sante` répond « ok » si la base se lit et si l’interface est complète, sinon une erreur 503, notée une fois au journal. Une panne d’Internet ou d’un média n’y compte pas. Docker et `update.sh` s’en servent ; Docker affiche « unhealthy » mais ne redémarre pas l’application
 
 ## Données à conserver
 | Donnée | Durée |

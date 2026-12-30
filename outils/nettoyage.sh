@@ -2,6 +2,10 @@
 # Fonctions communes : libère l'espace disque après install.sh ou update.sh.
 # Ne supprime que ce que Briefing a créé : jamais de « docker system prune », qui toucherait les autres applications.
 
+# Présent tant qu'une mise à jour n'est pas terminée ; contient la version de départ. Git ignore son propre dossier.
+# shellcheck disable=SC2034
+MARQUE=.git/briefing-mise-a-jour
+
 liste_cache() {
   docker system df -v --format '{{range .BuildCache}}{{println .ID}}{{end}}' 2>/dev/null | awk 'NF' | sort -u
 }
@@ -12,7 +16,8 @@ retenir_cache() { CACHE_AVANT="$(liste_cache || true)"; }
 nettoyer() {
   local passage id restants
   echo "→ Nettoyage des restes de Briefing"
-  docker image rm briefing:precedente >/dev/null 2>&1 || true
+  # briefing:precedente reste, pour update.sh --precedente. L'image de départ sert encore si une mise à jour a été coupée.
+  [ -f "$MARQUE" ] || docker image rm briefing:depart >/dev/null 2>&1 || true
   # Anciennes images sans nom portant l'étiquette de Briefing.
   docker image prune --force --filter label=application=briefing >/dev/null || true
   # Plusieurs passages : un élément n'est supprimable qu'après ceux qui en dépendent.
@@ -34,10 +39,15 @@ preparer_sauvegardes() {
 }
 
 # Ajoute une ligne au journal visible dans Paramètres. Usage : noter <action> <ok|echec> <détail>
+# L'application peut modifier ce dossier : écrire sans droits d'administrateur et sans suivre de lien, qui mènerait ailleurs.
 noter() {
-  printf '%s\t%s\t%s\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "$2" "$3" >> sauvegardes/journal.log || true
-  chown 1000:1000 sauvegardes/journal.log || true
+  printf '%s\t%s\t%s\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "$2" "$3" \
+    | setpriv --reuid=1000 --regid=1000 --clear-groups \
+      dd of=sauvegardes/journal.log oflag=append,nofollow,nonblock conv=notrunc status=none \
+    || echo "⚠️  Ligne non ajoutée au journal de Briefing." >&2
 }
 
-# Version installée, lue dans package.json.
-version() { sed -n 's/^  "version": "\(.*\)",$/\1/p' package.json; }
+# Version installée, lue dans package.json, ou version d'un commit. Usage : version [commit]
+version() {
+  if [ $# -gt 0 ]; then git show "$1:package.json"; else cat package.json; fi | sed -n 's/^  "version": "\(.*\)",$/\1/p'
+}

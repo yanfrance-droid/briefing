@@ -16,6 +16,7 @@ const SYSTEME: Partial<Record<string, [string, string]>> = {
   source: ['Source rétablie', 'Source en panne'], meteo: ['Météo rétablie', 'Météo injoignable'], crues: ['Crues rétablies', 'Crues injoignables'],
   disque: ['Espace disque suffisant', 'Disque presque plein'], demarrage: ['Démarrage', 'Démarrage'], arret: ['Arrêt', 'Arrêt anormal'],
   erreur: ['Erreur', 'Erreur'], 'mise-a-jour': ['Mise à jour réussie', 'Échec de la mise à jour'],
+  'retour-version': ['Retour à la version précédente réussi', 'Échec du retour à la version précédente'],
 };
 const titreDe = (code: string, ok: boolean): string =>
   SYSTEME[code]?.[ok ? 0 : 1] ?? `${SAUVEGARDES[code] ?? code} : ${ok ? 'réussite' : 'échec'}`;

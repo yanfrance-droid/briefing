@@ -207,7 +207,7 @@ export interface Controle {
 }
 
 export type ActionJournal = 'sauvegarde-auto' | 'sauvegarde-manuelle' | 'sauvegarde-mise-a-jour' | 'restauration' | 'verification'
-  | 'import' | 'suppression' | 'mise-a-jour' | 'source' | 'meteo' | 'crues' | 'disque' | 'demarrage' | 'arret' | 'erreur';
+  | 'import' | 'suppression' | 'mise-a-jour' | 'retour-version' | 'source' | 'meteo' | 'crues' | 'disque' | 'demarrage' | 'arret' | 'erreur';
 
 export type GenreJournal = 'sauvegardes' | 'sources' | 'systeme';
 

@@ -204,7 +204,8 @@ Technique : Vite, React, TypeScript, Node, SQLite, Docker Compose.
 | Hors plan : actualisation visible, geste, alertes rouges et orange séparées | Terminé | 0.8.5 |
 | Hors plan : alertes manquées ou non vérifiées, d’après l’audit de la 0.8.5 | Terminé | 0.8.6 |
 | Hors plan : numéros jamais réutilisés, source supprimée pendant sa collecte, d’après l’audit de la 0.8.5 | Terminé | 0.8.7 |
-| Hors plan : suite de l’audit (anti-pub, messages officiels, thèmes, flux inhabituels) | À faire | 0.8.8 |
+| Hors plan : contrôle de santé, retour à la version précédente, journal des scripts, d’après l’audit de la 0.8.5 | Terminé | 0.8.8 |
+| Hors plan : suite de l’audit (anti-pub, messages officiels, thèmes, flux inhabituels) | À faire | 0.8.9 |
 | 7 | Facultative, non commencée | — |
 
 Pas encore fait : proposer de mettre en pause les sources jamais lues, et toute la version 2.

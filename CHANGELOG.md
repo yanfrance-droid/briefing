@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.8.8] - 30/12/2026
+
+### Ajouté
+- `sudo /opt/briefing/update.sh --precedente` revient à la version d’avant la dernière mise à jour, sans toucher aux données. Utilisable à partir de la mise à jour qui suivra celle-ci.
+- 1 test automatique de plus, 114 au total.
+
+### Modifié
+- La version précédente reste sur la machine jusqu’à la mise à jour suivante.
+- Une mise à jour n’est réussie que si la nouvelle version répond, avec une base lisible et une interface complète. Sinon, l’ancienne est remise.
+
+### Corrigé
+- Le contrôle de santé répondait toujours « ok », même avec une base illisible ou sans interface.
+
+### Sécurité
+- Les scripts écrivent au journal sans droits d’administrateur et refusent les liens, qui pouvaient mener à un autre fichier de la machine.
+
 ## [0.8.7] - 30/12/2026
 
 ### Corrigé

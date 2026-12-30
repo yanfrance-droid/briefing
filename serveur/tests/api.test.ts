@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { lireSources, ouvrirBase, purger } from '../src/base.ts';
 import { enregistrer } from '../src/collecte.ts';
@@ -271,4 +273,27 @@ test('« Annuler » accepte une très longue liste, les autres demandes restent 
   assert.equal((await api('POST', 'lus', { ids, lu: false })).code, 200);
   assert.ok(!(await lus()).some((e) => e.id === id));
   assert.equal((await api('PATCH', 'reglages', { motsFavoris: ['x'.repeat(200_000)] })).code, 400);
+});
+
+test('le contrôle de santé échoue si l’interface ou la base manque, et se rétablit', async (t) => {
+  const d = mkdtempSync(join(tmpdir(), 'briefing-sante-'));
+  const b = ouvrirBase(':memory:');
+  const s = creerServeur(b, d);
+  await new Promise<void>((ok) => s.listen(0, '127.0.0.1', ok));
+  t.after(() => { s.close(); rmSync(d, { recursive: true, force: true }); });
+  const erreurs = t.mock.method(console, 'error', () => {});
+  const sante = async () => (await fetch(`http://127.0.0.1:${(s.address() as AddressInfo).port}/sante`)).status;
+  assert.equal(await sante(), 503, 'interface absente');
+  const lignes = erreurs.mock.callCount();
+  assert.ok(lignes > 0);
+  writeFileSync(join(d, 'index.html'), '<script src="/assets/a.js"></script><link href="/assets/a.css">');
+  mkdirSync(join(d, 'assets'));
+  writeFileSync(join(d, 'assets/a.js'), '');
+  assert.equal(await sante(), 503, 'interface incomplète');
+  assert.equal(erreurs.mock.callCount(), lignes, 'une seule ligne par panne');
+  writeFileSync(join(d, 'assets/a.css'), '');
+  assert.equal(await sante(), 200);
+  b.close();
+  assert.equal(await sante(), 503, 'base illisible');
+  assert.ok(erreurs.mock.callCount() > lignes);
 });

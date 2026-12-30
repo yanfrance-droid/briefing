@@ -1,11 +1,12 @@
-import { readFile } from 'node:fs/promises';
+import { access, readFile } from 'node:fs/promises';
 import { createServer, type Server } from 'node:http';
 import { isIP } from 'node:net';
 import { extname, join, normalize, sep } from 'node:path';
 import { repondreApi } from './api.ts';
-import type { Base } from './base.ts';
+import { lireSources, type Base } from './base.ts';
 import { pageControle } from './page.ts';
 import { signaler } from './journal.ts';
+import { lireReglages } from './reglages.ts';
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -30,7 +31,19 @@ function lireAdresse(brute: string): URL | null {
   }
 }
 
+/** Base lisible et interface complète. Ni Internet ni les médias : leur panne ne doit pas faire annuler une mise à jour. */
+async function verifierSante(base: Base, dossier: string): Promise<void> {
+  lireReglages(base);
+  lireSources(base);
+  base.prepare('SELECT max(id) FROM articles').get();
+  const accueil = await readFile(join(dossier, 'index.html'), 'utf8');
+  const fichiers = [...accueil.matchAll(/(?:src|href)="\/(assets\/[^"]+)"/g)].map((m) => m[1]!);
+  if (!fichiers.some((f) => f.endsWith('.js'))) throw new Error('interface incomplète');
+  for (const f of fichiers) await access(join(dossier, f));
+}
+
 export function creerServeur(base: Base, dossier: string): Server {
+  let enPanne = false;
   return createServer(async (requete, reponse) => {
     const texte = (code: number, message: string) => {
       reponse.writeHead(code, { 'Content-Type': 'text/plain; charset=utf-8' }).end(message);
@@ -43,7 +56,17 @@ export function creerServeur(base: Base, dossier: string): Server {
       if (!hoteAccepte(requete.headers.host)) return texte(403, 'Adresse refusée');
       const url = lireAdresse(requete.url ?? '/');
       if (!url) return texte(400, 'Adresse incorrecte');
-      if (url.pathname === '/sante') return texte(200, 'ok');
+      if (url.pathname === '/sante') {
+        try {
+          await verifierSante(base, dossier);
+          enPanne = false;
+        } catch (e) {
+          // Docker demande toutes les 30 secondes : une seule ligne au journal par panne.
+          if (!enPanne) signaler('Contrôle de santé', e);
+          enPanne = true;
+        }
+        return enPanne ? texte(503, 'en panne') : texte(200, 'ok');
+      }
       if (url.pathname.startsWith('/api/')) return await repondreApi(base, requete, reponse, url);
       if (requete.method !== 'GET' && requete.method !== 'HEAD') return texte(405, 'Méthode refusée');
       if (url.pathname === '/controle') {

@@ -112,3 +112,6 @@ Les décisions du 29/12/2026 viennent de `PLAN.md`, version 6 ; c’est la date 
 | 30/12/2026 | Une crue non située est annoncée « non vérifiée » avec le nom de la rivière, même si elle est peut-être loin | Le silence laissait croire qu’il n’y avait aucune crue |
 | 30/12/2026 | Seules les alertes en cours comptent comme illisibles, et un nom de département isolé inconnu n’est pas une panne | De vraies levées arrivent sans zone ; un avertissement permanent ne serait plus lu |
 | 30/12/2026 | Numéros tirés de l’heure plutôt que l’option `AUTOINCREMENT` de SQLite | Aucune table à reconstruire, et le compte ne revient pas en arrière après une restauration |
+| 30/12/2026 | Le contrôle de santé ignore Internet et les médias | Leur panne ne doit pas annuler une mise à jour réussie |
+| 30/12/2026 | Une seule version précédente gardée, retour par commande sans restaurer la base | Peu d’espace disque, et rien de ce qui a été reçu depuis n’est perdu |
+| 30/12/2026 | Les scripts écrivent au journal avec les droits de l’application (`setpriv`), sans suivre de lien | L’application peut modifier ce dossier : un lien piégé aurait mené à un fichier de la machine |
