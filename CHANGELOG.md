@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.8.13] - 30/12/2026
+
+### Ajouté
+- Licence MIT : chacun peut utiliser, modifier et partager le code de Briefing. Elle ne couvre pas les articles, flux, marques et données des médias et services consultés.
+
 ## [0.8.12] - 30/12/2026
 
 ### Corrigé

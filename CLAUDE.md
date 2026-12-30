@@ -15,7 +15,7 @@ Technique : Vite, React, TypeScript, Node, SQLite, Docker Compose.
 - Consulter docs/ avant de modifier l’architecture.
 
 ## État
-Étapes 1 à 6 terminées, plus la qualité de l’information (0.7.0), la recherche (0.8.0), la fiabilité des alertes (0.8.1, 0.8.2) et le tri affiné (0.8.3), les défauts d’audit et la nouvelle règle d’alerte (0.8.4), l’actualisation visible (0.8.5), les alertes manquées ou non vérifiées (0.8.6), les numéros jamais réutilisés (0.8.7), le contrôle de santé et le retour à la version précédente (0.8.8), l’horloge déréglée et les longues périodes (0.8.9), les exports et restaurations sûrs (0.8.10), les finitions de l’audit (0.8.11), les messages officiels, l’anti-pub, les thèmes et les flux inhabituels (0.8.12). Étape 7 (IA) facultative, non commencée. Détail dans PLAN.md.
+Étapes 1 à 6 terminées, plus la qualité de l’information (0.7.0), la recherche (0.8.0), la fiabilité des alertes (0.8.1, 0.8.2) et le tri affiné (0.8.3), les défauts d’audit et la nouvelle règle d’alerte (0.8.4), l’actualisation visible (0.8.5), les alertes manquées ou non vérifiées (0.8.6), les numéros jamais réutilisés (0.8.7), le contrôle de santé et le retour à la version précédente (0.8.8), l’horloge déréglée et les longues périodes (0.8.9), les exports et restaurations sûrs (0.8.10), les finitions de l’audit (0.8.11), les messages officiels, l’anti-pub, les thèmes et les flux inhabituels (0.8.12), la licence MIT (0.8.13). Étape 7 (IA) facultative, non commencée. Détail dans PLAN.md.
 
 ## Où trouver quoi
 | Besoin | Fichier |

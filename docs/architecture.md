@@ -1,6 +1,6 @@
 # Architecture
 
-État : version 0.8.12, étapes 1 à 6 développées. L’IA (étape 7) ne l’est pas.
+État : version 0.8.13, étapes 1 à 6 développées. L’IA (étape 7) ne l’est pas.
 
 ## Vue d’ensemble
 ```
@@ -117,7 +117,7 @@ Dates en millisecondes UTC.
 |---|---|
 | `demo.ts` | Données inventées |
 | `captures.ts` | Images de `docs/images/`, sans toucher aux vraies données |
-| `nettoyage.sh` | Nettoyage après une installation ou une mise à jour |
+| `nettoyage.sh` | Fonctions communes aux scripts : nettoyage, version, écriture au journal |
 
 ## Interface (`interface/src/`)
 | Fichier | Rôle |
@@ -153,7 +153,7 @@ La vue (L’essentiel ou Tout voir), la période et le tri sont propres à chaqu
 - « Déjà lus » : même règle avec `vue=lus&texte=…`. Favoris : dans l’interface, qui les a déjà tous.
 
 ## Briefing
-- Préparé après la première collecte qui suit l’heure choisie (fuseau `Europe/Paris`), sur les dernières 24 heures. Avant cette heure, celui de la veille reste affiché.
+- Préparé après la première collecte qui suit l’heure choisie (fuseau de l’application, `BRIEFING_FUSEAU`), sur les dernières 24 heures. Avant cette heure, celui de la veille reste affiché.
 - Ordre du tri « Mes intérêts ». Au plus 2 sujets par grande affaire (ressemblance d’au moins 0,12 entre les textes de deux sujets) et 30 % par thème ; la limite de thème cède si les sujets manquent. Un seul sujet de justice et un seul de crypto, sans compter ceux repris par 4 médias.
 - Un sujet du briefing précédent ne revient que si de nouveaux médias en parlent.
 - Jusqu’à 3 ajouts dans la journée, pour un sujet né après la préparation et repris par 4 médias. Ils s’ajoutent au nombre choisi.
@@ -189,7 +189,9 @@ Calculé à l’affichage, jamais enregistré : une règle modifiée s’appliqu
 3. un sujet clairement étranger d’une source « France » va dans Monde ; Politique et Justice ne concernent que la France ;
 4. dans le doute, le thème de la source est gardé.
 
-Sources Économie : Argent et Bourse ou Crypto d’abord. Un titre qui parle ensuite de prix, d’emploi, d’entreprise ou de taxe (`ECONOMIQUE`) reste en Économie. Sinon, un conflit à l’étranger (`CONFLIT`) va dans Monde, et quelques mots nets (`SORTIES`) mènent à Tech, Culture ou Santé. Sources Sciences : Santé, Tech ou Environnement, par la rubrique ou par `SORTIES`.
+Sources Économie : Argent et Bourse ou Crypto d’abord. Un titre qui parle ensuite de prix, d’emploi, d’entreprise ou de taxe (`ECONOMIQUE`) reste en Économie. Sinon, un conflit ou une élection à l’étranger (`CONFLIT`) va dans Monde, et quelques mots nets (`SORTIES`) mènent à Sciences, Tech, Culture ou Santé. Sources Sciences : Santé, Tech ou Environnement, par la rubrique ou par `SORTIES`.
+
+Sources France : une cyberattaque (`CYBER`) va dans Tech, sauf si un mot fort de justice ou de politique l’accompagne. Un nom ambigu (Faure, Hollande, Horizons) demande un second indice ; une pièce, un roman ou une peluche (`OEUVRE`) en demande davantage.
 
 Les sources spécialisées (sport, santé, culture, local) gardent leur thème. Les sources crypto cèdent leurs sujets de Bourse et d’intelligence artificielle. Un sujet prend le thème de la majorité de ses articles.
 

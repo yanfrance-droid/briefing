@@ -190,7 +190,7 @@ Technique : Vite, React, TypeScript, Node, SQLite, Docker Compose.
 | 6 | Sauvegarde automatique, export, restauration | Restauration testée |
 | 7 | Facultatif : comparaison des moteurs IA sur 20 articles | Choix noté dans decisions.md |
 
-### Avancement au 29/12/2026
+### Avancement au 30/12/2026
 | Étape | État | Version |
 |---|---|---|
 | 0 à 4 | Terminées | — |
@@ -209,6 +209,7 @@ Technique : Vite, React, TypeScript, Node, SQLite, Docker Compose.
 | Hors plan : export toujours relisible, restauration coupée, d’après l’audit de la 0.8.5 | Terminé | 0.8.10 |
 | Hors plan : finitions (tests, fuseau de `/controle`, textes, adresse privée), d’après l’audit de la 0.8.5 | Terminé | 0.8.11 |
 | Hors plan : suite de l’audit (anti-pub, messages officiels, thèmes, flux inhabituels) | Terminé | 0.8.12 |
+| Hors plan : licence MIT | Terminé | 0.8.13 |
 | 7 | Facultative, non commencée | — |
 
 Pas encore fait : proposer de mettre en pause les sources jamais lues, et toute la version 2.

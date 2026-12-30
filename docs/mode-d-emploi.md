@@ -1,6 +1,6 @@
 # Mode d’emploi
 
-Pour la version 0.8.12. Tous les gestes ont aussi un bouton. Les images montrent des données inventées.
+Pour la version 0.8.13. Tous les gestes ont aussi un bouton. Les images montrent des données inventées.
 
 ## Commencer
 1. Ouvrir l’adresse de Briefing dans le navigateur. Hors de la maison, activer Tailscale sur le téléphone.
@@ -69,7 +69,7 @@ Toucher la loupe, en haut d’Actualités, de Favoris ou de Déjà lus, puis tap
 - Le bouton « retour » du téléphone ferme la recherche.
 
 ### Ce que le filtre anti-pub a écarté
-Bons plans, contenus sponsorisés, appels aux dons, offres d’abonnement et guides d’achat de fête.
+Bons plans, contenus sponsorisés, appels aux dons, offres d’abonnement et guides d’achat de fête. Dans le doute, l’article est gardé : une publicité peut donc passer.
 
 <img src="images/telephone-anti-pub.png" alt="Publicités écartées, avec la raison" width="260">
 

@@ -70,8 +70,9 @@ Une page se copie depuis le navigateur : `https://bsky.app/profile/…` ou `http
 | ANSM | Le flux ne contient que les publications du jour | Collecter plusieurs fois par jour ; un flux vide n’est pas une panne |
 | ANSM (actualités) | Le chapô se limite à « Publié le… » | Afficher le titre seul |
 | Sciences et Avenir | Un article daté du lendemain | Ramener une date future à l’heure de collecte |
+| Sciences et Avenir | Connexion coupée le 30/12/2026, sur un seul essai depuis le PC de développement | À surveiller dans Paramètres → Sources |
 | Futura, Challenges | Date dans un bloc CDATA | Le lecteur de flux doit le gérer |
-| AMF | A refusé (403) deux demandes simultanées, puis accepté | Une demande à la fois, toutes les 30 minutes |
+| AMF | A refusé (403) deux demandes simultanées, puis accepté ; de nouveau refusé le 30/12/2026, sur un seul essai depuis le PC de développement | Une demande à la fois, toutes les 30 minutes |
 | Coin Academy | Beaucoup de sujets de Bourse et d’intelligence artificielle | Rangés dans Argent et Bourse ou Tech |
 | TICpharma | Quelques articles par semaine | Délai « flux muet » propre à chaque source |
 | MeteoAlarm | Fins d’alerte souvent envoyées sans zone (5 sur 72 bulletins le 30/12/2026) | Ne pas les prendre pour des bulletins illisibles |

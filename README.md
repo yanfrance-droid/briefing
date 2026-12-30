@@ -60,3 +60,6 @@ npm run build
 npm start
 ```
 Puis ouvrir http://127.0.0.1:8787. Tests : `npm test` et `npm run types`. Refaire les images : `npm run captures`. Règles du projet : [CLAUDE.md](CLAUDE.md).
+
+## Licence
+Le code de Briefing est sous [licence MIT](LICENSE). Elle ne couvre pas les articles, flux, marques et données des médias et services consultés, qui restent soumis à leurs propres conditions.

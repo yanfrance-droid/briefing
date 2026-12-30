@@ -1,7 +1,8 @@
 {
   "name": "briefing",
-  "version": "0.8.12",
+  "version": "0.8.13",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=24"
