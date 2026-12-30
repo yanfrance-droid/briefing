@@ -1,12 +1,22 @@
 # Changelog
 
-## [Non publié]
+## [0.8.0] - 30/12/2026
 
 ### Ajouté
+- Recherche dans Actualités, Favoris et Déjà lus (loupe en haut), sans tenir compte des accents. Dans Actualités, elle couvre tous les articles conservés, même lus, masqués ou écartés.
+- Bouton « Tout lu » en haut de Briefing et d’Actualités. Il demande confirmation et s’annule pendant quelques secondes.
+- Source Brief IA, dans Tech.
+- 2 tests automatiques de plus, 74 au total.
 - Documentation : README et mode d’emploi, avec des images aux données inventées (`npm run captures`).
 
 ### Modifié
-- CLAUDE.md, PLAN.md et docs/ remis en accord avec la version 0.7.0.
+- Briefing : un sujet lu quitte la liste ; « Voir les sujets lus », en bas, les retrouve. Le nombre de sujets restant à lire est affiché.
+- « Tout marquer comme lu » n’est plus dans le panneau Période et tri, remplacé par « Tout lu ».
+- CLAUDE.md, PLAN.md et docs/ remis en accord avec l’application.
+
+### Corrigé
+- « Annuler », après un « tout marquer comme lu », rechargeait la mauvaise liste si l’on avait changé d’onglet ou de vue.
+- « Tout marquer comme lu » pouvait marquer un sujet publié après l’affichage de la liste.
 
 ## [0.7.0] - 29/12/2026
 

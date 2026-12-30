@@ -13,6 +13,7 @@ Application d’actualités personnelle : l’essentiel en 5 minutes, sans publi
 - **Tri** : 15 thèmes, doublons regroupés, publicités écartées, mots favoris ou exclus
 - **Repère de confiance** : « Officiel », « 5 médias » ou « Une seule source »
 - **Alertes** : vigilance météo, crues, grosses actualités
+- **Recherche** dans tous les articles conservés
 - **Favoris, déjà lus, mode lecture**
 - **Sauvegarde** chaque nuit, contrôlée, avec restauration depuis l’application
 

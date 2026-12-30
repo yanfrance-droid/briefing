@@ -81,4 +81,9 @@ Les décisions du 29/12/2026 viennent de `PLAN.md`, version 6 ; c’est la date 
 | 29/12/2026 | Un repère « Une seule source », sans note de fiabilité | L’application ne vérifie pas les faits |
 | 29/12/2026 | README et mode d’emploi séparés de la documentation technique | Demande de l’utilisateur ; un document pour s’en servir, un autre pour s’y retrouver |
 | 29/12/2026 | Images de la documentation faites par un outil, avec des données inventées | Dépôt public ; refaites à l’identique à chaque version |
+| 30/12/2026 | Un sujet lu quitte le briefing, avec un lien pour le retrouver | Même comportement que dans Actualités ; l’ancien, grisé, déroutait |
+| 30/12/2026 | « Tout lu » demande confirmation et ne marque que la vue affichée | Bouton en haut, facile à toucher par erreur |
+| 30/12/2026 | La recherche ignore thèmes masqués, mots exclus et filtre anti-pub | Une recherche est volontaire : rien ne doit manquer sans explication |
+| 30/12/2026 | Recherche sans index | Assez rapide, et rien à ajouter à la base ni aux sauvegardes |
+| 30/12/2026 | Brief IA en priorité normale, non fiable | Beaucoup d’articles, petit média, contenus partenaires |
 | 29/12/2026 | Titres réels de la mesure gardés hors du dépôt | Dépôt public ; les tests utilisent des titres inventés |

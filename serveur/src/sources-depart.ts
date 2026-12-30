@@ -36,6 +36,7 @@ export const sourcesDepart: SourceDepart[] = [
   s('coinacademy', 'Coin Academy', 'coinacademy', 'crypto', 'normale', false, 3 * JOUR, 'https://coinacademy.fr/feed/'),
   s('next', 'Next', 'next', 'tech', 'normale', false, 4 * JOUR, 'https://next.ink/feed/free'),
   s('numerama', 'Numerama', 'numerama', 'tech', 'normale', false, 2 * JOUR, 'https://www.numerama.com/feed/'),
+  s('briefia', 'Brief IA', 'briefia', 'tech', 'normale', false, 3 * JOUR, 'https://www.briefia.fr/rss.xml'),
   s('ansm-actualites', 'ANSM (actualités)', 'ansm', 'sante', 'normale', true, 10 * JOUR, 'https://ansm.sante.fr/rss/actualites'),
   s('ansm-securite', 'ANSM (sécurité)', 'ansm', 'materiel-medical', 'normale', true, 10 * JOUR, 'https://ansm.sante.fr/rss/informations_securite'),
   s('has-recommandations', 'HAS (recommandations)', 'has', 'sante', 'normale', true, 45 * JOUR, 'https://www.has-sante.fr/feed/Rss2.jsp?id=p_3081452'),

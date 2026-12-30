@@ -4,7 +4,7 @@ import { lireSources, ouvrirBase, type Base } from '../src/base.ts';
 import { lireBriefing, preparer } from '../src/briefing.ts';
 import { enregistrer } from '../src/collecte.ts';
 import { HEURE } from '../src/config.ts';
-import { chercher, lister, type Filtres } from '../src/evenements.ts';
+import { chercher, lister, marquerLus, rechercher, type Filtres } from '../src/evenements.ts';
 import { lireFlux } from '../src/flux.ts';
 import { raisonPub } from '../src/publicite.ts';
 import { lireReglages, modifierReglages } from '../src/reglages.ts';
@@ -123,4 +123,29 @@ test('briefing : un seul sujet de justice et de crypto, jamais de publicité ; u
   assert.ok(sujets.some((s) => s.titre.startsWith('Verdict')));
   assert.equal(sujets.filter((s) => s.theme === 'crypto').length, 1);
   assert.ok(!sujets.some((s) => /montre|isolé/.test(s.titre)));
+});
+
+test('la recherche trouve partout, sans accents, même les sujets lus ou écartés', () => {
+  const base = ouvrirBase(':memory:');
+  publier(base, 'Un vélo électrique traverse les Pyrénées', ['lemonde', 'rfi'], { quand: T - 40 * 24 * HEURE });
+  publier(base, 'Bon plan : un vélo pliant en promo', ['numerama'], { pub: true });
+  publier(base, 'Un ministre inaugure une école', ['lefigaro']);
+  publier(base, 'Le média Zorglub ferme', ['lefigaro'], { quand: T - 3 * HEURE });
+  modifierReglages(base, { motsExclus: ['Zorglub'] });
+  const trouver = (texte: string) => rechercher(base, texte, 0, 30).evenements.map((e) => e.titre);
+  const trouverLus = (texte: string) => chercher(base, { ...filtres(), vue: 'lus', texte }, T).map((e) => e.titre);
+  assert.deepEqual(trouver('VELOS'), ['Bon plan : un vélo pliant en promo', 'Un vélo électrique traverse les Pyrénées'], 'du plus récent au plus ancien');
+  assert.deepEqual(trouver('pyren rfi'), ['Un vélo électrique traverse les Pyrénées'], 'début de mot et nom de média');
+  assert.deepEqual(trouver('velo ecole'), [], 'tous les mots sont exigés');
+  assert.deepEqual(trouver('dia'), [], 'pas de milieu de mot');
+  assert.deepEqual(trouver('zorglub'), ['Le média Zorglub ferme']);
+  assert.deepEqual(trouver('%'), []);
+  assert.deepEqual(trouverLus('velo'), []);
+  marquerLus(base, rechercher(base, 'pyrenees', 0, 30).evenements.map((e) => e.id!), true, T);
+  assert.deepEqual(trouverLus('velo'), ['Un vélo électrique traverse les Pyrénées']);
+  assert.equal(trouver('velo').length, 2);
+  const page = rechercher(base, 'velo', 1, 1);
+  assert.deepEqual([page.total, page.evenements.length], [2, 1]);
+  publier(base, 'Le cœur du réseau', ['rfi']);
+  assert.deepEqual([trouver('coeur'), trouver('cœur')], [['Le cœur du réseau'], ['Le cœur du réseau']]);
 });

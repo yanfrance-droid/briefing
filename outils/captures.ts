@@ -80,11 +80,16 @@ try {
     if (!b) throw new Error('Bouton introuvable : ' + t);
     b.click(); await new Promise((r) => setTimeout(r, 500)); }
     document.activeElement?.blur(); await new Promise((r) => setTimeout(r, 300));`);
-  const capturer = async (nom: string, taille: [number, number, boolean], sombre: boolean, gestes: string[]) => {
+  const capturer = async (nom: string, taille: [number, number, boolean], sombre: boolean, gestes: string[], recherche = '') => {
     await ecran(taille[0], taille[1], sombre, taille[2]);
     await dire('Page.navigate', { url: adresse });
     await attendre(1200);
     await toucher(gestes);
+    if (recherche) {
+      await executer(`document.querySelector('[aria-label="Rechercher"]').click(); await new Promise((r) => setTimeout(r, 300));`);
+      await dire('Input.insertText', { text: recherche });
+      await attendre(900);
+    }
     const deborde = await executer('return document.documentElement.scrollWidth > innerWidth');
     if (deborde) throw new Error(`${nom} : la page est plus large que l’écran`);
     await photographier(nom);
@@ -97,6 +102,7 @@ try {
   await capturer('telephone-actualites', TELEPHONE, false, ['Actualités']);
   await capturer('telephone-actualites-sombre', TELEPHONE, true, ['Actualités']);
   await capturer('telephone-sujet', TELEPHONE, false, ['Actualités', 'Un accord mondial']);
+  await capturer('telephone-recherche', TELEPHONE, false, ['Actualités'], 'océans');
   await capturer('telephone-anti-pub', TELEPHONE, false, ['Actualités', 'Tout voir', '2 publicités']);
   await capturer('telephone-parametres', TELEPHONE, false, ['Paramètres']);
   await capturer('tablette-actualites', TABLETTE, false, ['Actualités', 'L’essentiel']);

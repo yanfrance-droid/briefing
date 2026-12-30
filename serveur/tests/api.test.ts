@@ -119,6 +119,15 @@ test('« tout marquer comme lu » respecte les filtres et s’annule', async () 
   assert.ok((await fil()).some((e) => e.id === id));
 });
 
+test('la recherche exige un mot raisonnable', async () => {
+  const id = publier('futura', 'Un nénuphar géant fleurit en serre');
+  const trouves = (await api<{ total: number; evenements: { id: number }[] }>('GET', 'evenements?vue=recherche&texte=nenuphar')).contenu;
+  assert.deepEqual([trouves.total, trouves.evenements[0]!.id], [1, id]);
+  for (const p of ['vue=recherche', 'vue=recherche&texte=%20', `vue=recherche&texte=${'a'.repeat(101)}`, 'vue=autre']) {
+    assert.equal((await api('GET', `evenements?${p}`)).code, 400, p);
+  }
+});
+
 test('sources : pause, protection et refus du réseau local', async () => {
   const s = (await api<SourceVue[]>('GET', 'sources')).contenu[0]!;
   const modifiees = (await api<SourceVue[]>('PATCH', `sources/${s.id}`, { active: false })).contenu;

@@ -1,6 +1,6 @@
 # Architecture
 
-État : version 0.7.0, étapes 1 à 6 développées. L’IA (étape 7) ne l’est pas.
+État : version 0.8.0, étapes 1 à 6 développées. L’IA (étape 7) ne l’est pas.
 
 ## Vue d’ensemble
 ```
@@ -79,7 +79,7 @@ Dates en millisecondes UTC.
 | `index.ts` | Démarrage et planification |
 | `serveur.ts` | HTTP : interface, page de contrôle, protections |
 | `api.ts` | Adresses de l’API |
-| `evenements.ts` | Listes, tris, lus, favoris, avis |
+| `evenements.ts` | Listes, tris, recherche, lus, favoris, avis |
 | `alertes.ts` | Vigilance météo, crues, grosses actualités |
 | `briefing.ts` | Choix des sujets, préparation, ajouts, archives |
 | `passe.ts` | « Il y a un an » |
@@ -140,6 +140,11 @@ Dates en millisecondes UTC.
 - **Tablette en paysage et PC** (à partir de 960 px) : menu à gauche, liste, détail à droite.
 
 La vue (L’essentiel ou Tout voir), la période et le tri sont propres à chaque appareil ; tout le reste est commun.
+
+## Recherche
+- `GET /api/evenements?vue=recherche&texte=…` : tous les mots sont exigés, au besoin répartis entre les articles d’un sujet ; un début de mot suffit, accents et pluriel ignorés. Du plus récent au plus ancien.
+- Ni index ni colonne : les articles sont relus à chaque recherche, environ 0,3 seconde pour 90 000 articles sur le PC de développement.
+- « Déjà lus » : même règle avec `vue=lus&texte=…`. Favoris : dans l’interface, qui les a déjà tous.
 
 ## Briefing
 - Préparé après la première collecte qui suit l’heure choisie (fuseau `Europe/Paris`), sur les dernières 24 heures. Avant cette heure, celui de la veille reste affiché.

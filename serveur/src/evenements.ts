@@ -37,6 +37,8 @@ export interface Filtres {
   theme: string | null;
   /** Sans précision : tout, sauf les publicités. */
   niveau?: Niveau;
+  /** Mots cherchés dans les titres, les résumés et les noms de médias. */
+  texte?: string;
 }
 
 const COLONNES = `SELECT a.evenement_id AS evenement, a.titre, a.chapo, a.url, a.publie_le, a.collecte_le,
@@ -58,6 +60,27 @@ export function contient(texte: string, expression: string): boolean {
     .match(/[a-z0-9]+/g) ?? []).map((m) => (m.length > 3 ? m.replace(/[sx]$/, '') : m)).join(' ')} `;
   const cherche = simplifier(expression);
   return cherche.trim() !== '' && simplifier(texte).includes(cherche);
+}
+
+const ACCENTS: Record<string, string> = { a: 'aàáâãäå', c: 'cç', e: 'eèéêë', i: 'iìíîï', n: 'nñ', o: 'oòóôõö', u: 'uùúûü', y: 'yýÿ' };
+
+/** Motif d'un début de mot, avec ou sans accents : bien plus rapide que de simplifier chaque article. */
+const motif = (mot: string) => new RegExp(`(?<![\\p{L}\\p{N}\\p{M}])${mot.replace(/oe|[a-z]/g, (l) =>
+  (l === 'oe' ? '(?:œ|[oòóôõö]\\p{M}*[eèéêë]\\p{M}*)' : `[${ACCENTS[l] ?? l}]\\p{M}*`))}`, 'iu');
+
+/** Sujets contenant tous les mots cherchés, au besoin répartis entre leurs articles, du plus récent au plus ancien. */
+function trouverSujets(base: Base, texte: string): number[] {
+  const cherches = (texte.replace(/œ/gi, 'oe').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().match(/[a-z0-9]+/g) ?? [])
+    .map((m) => motif(m.length > 3 ? m.replace(/[sx]$/, '') : m));
+  if (!cherches.length) return [];
+  const complet = 2 ** cherches.length - 1;
+  const presents = new Map<number, number>();
+  for (const l of base.prepare(`SELECT a.evenement_id AS id, a.titre || ' ' || a.chapo || ' ' || s.nom AS texte
+    FROM articles a JOIN sources s ON s.id = a.source_id ORDER BY a.publie_le DESC`).iterate() as Iterable<{ id: number; texte: string }>) {
+    const deja = presents.get(l.id) ?? 0;
+    if (deja !== complet) presents.set(l.id, cherches.reduce((p, mot, i) => (mot.test(l.texte) ? p | (1 << i) : p), deja));
+  }
+  return [...presents].filter(([, p]) => p === complet).map(([id]) => id);
 }
 
 function themeEvenement(lignes: Ligne[], principal: Ligne): string {
@@ -157,6 +180,7 @@ export const chercher = (base: Base, f: Filtres, maintenant = Date.now()): Evene
 function rassembler(base: Base, f: Filtres, maintenant: number): Evenement[] {
   const reglages = lireReglages(base);
   const suivi = lireSuivi(base);
+  const trouvables = f.texte === undefined ? null : new Set(trouverSujets(base, f.texte));
   const lignes = (f.vue === 'lus'
     ? base.prepare(`${COLONNES} WHERE a.evenement_id IN (SELECT evenement_id FROM etats) ORDER BY a.publie_le DESC`).all()
     : base.prepare(`${COLONNES} WHERE a.evenement_id IN (SELECT evenement_id FROM articles WHERE publie_le >= ? AND publie_le < ?)
@@ -166,6 +190,7 @@ function rassembler(base: Base, f: Filtres, maintenant: number): Evenement[] {
   const trouves: Evenement[] = [];
   const masques = new Set(reglages.themes.filter((t) => !t.actif).map((t) => t.id));
   for (const [id, groupe] of Map.groupBy(lignes, (l) => l.evenement)) {
+    if (trouvables && !trouvables.has(id)) continue;
     const e = resumer(id, groupe, suivi, reglages);
     if (f.theme && e.theme !== f.theme) continue;
     if (f.vue === 'lus') {
@@ -186,6 +211,16 @@ function rassembler(base: Base, f: Filtres, maintenant: number): Evenement[] {
   const gouts = f.tri === 'interets' ? lireGouts(base) : null;
   for (const e of trouves) notes.set(e, importance.get(e.id!)! * (gouts ? interet(e, gouts) : 1));
   return trouves.sort((a, b) => notes.get(b)! - notes.get(a)! || b.date - a.date);
+}
+
+/** Tous les sujets conservés, même lus, masqués ou écartés ; seuls ceux de la page demandée sont préparés. */
+export function rechercher(base: Base, texte: string, depuis: number, nombre: number): Liste {
+  const ids = trouverSujets(base, texte);
+  const suivi = lireSuivi(base);
+  const reglages = lireReglages(base);
+  const requete = base.prepare(`${COLONNES} WHERE a.evenement_id = ? ORDER BY a.publie_le DESC`);
+  return { total: ids.length, evenements: ids.slice(depuis, depuis + nombre)
+    .map((id) => resumer(id, requete.all(id) as unknown as Ligne[], suivi, reglages)) };
 }
 
 export function lister(base: Base, f: Filtres, depuis: number, nombre: number): Liste {

@@ -10,6 +10,7 @@ import { Parametres } from './Parametres.tsx';
 type Onglet = 'briefing' | 'fil' | 'favoris' | 'lus' | 'parametres';
 type Periode = '24h' | 'aujourdhui' | 'hier' | '7j' | 'plage';
 interface Choix { niveau: Niveau; theme: string; tri: Tri; periode: Periode; du: string; au: string }
+interface Confirmation { nombre: number; quoi: string; action: () => void }
 interface Message { texte: string; annuler?: () => void }
 
 const ONGLETS: [Onglet, string, NomIcone][] = [
@@ -68,6 +69,14 @@ function useChoix() {
   return [choix, modifier] as const;
 }
 
+const MIN_RECHERCHE = 2;
+const simplifier = (t: string) => ` ${t.replace(/œ/gi, 'oe').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ')}`;
+/** Même règle que le serveur, pour les favoris, déjà tous chargés. */
+const correspond = (e: EvenementDetail, texte: string) => {
+  const contenu = simplifier([e.titre, e.chapo, ...e.medias, ...e.articles.flatMap((a) => [a.titre, a.chapo, a.source])].join(' '));
+  return simplifier(texte).split(' ').filter(Boolean).every((m) => contenu.includes(` ${m.length > 3 ? m.replace(/[sx]$/, '') : m}`));
+};
+
 const cle = (e: Evenement) => (e.id === null ? `f${e.favori}` : String(e.id));
 
 export function App() {
@@ -86,6 +95,13 @@ export function App() {
   const [erreur, setErreur] = useState('');
   const [message, setMessage] = useState<Message | null>(null);
   const [enCours, setEnCours] = useState(false);
+  /** Texte de la recherche ; null quand elle est fermée. */
+  const [saisie, setSaisie] = useState<string | null>(null);
+  const [recherche, setRecherche] = useState('');
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const fenetre = useRef<HTMLDialogElement>(null);
+  // Les favoris sont triés sur place : inutile de les redemander à chaque lettre.
+  const texteServeur = onglet === 'fil' || onglet === 'lus' ? recherche : '';
   const feuille = useRef<HTMLDialogElement>(null);
   const demande = useRef(0);
   const chargeLe = useRef(0);
@@ -108,7 +124,8 @@ export function App() {
         const favoris = await lire<EvenementDetail[]>('favoris');
         recue = { total: favoris.length, evenements: favoris };
       } else {
-        const p = requete(onglet, choix);
+        const p = onglet === 'fil' && texteServeur ? new URLSearchParams({ vue: 'recherche' }) : requete(onglet, choix);
+        if (texteServeur) p.set('texte', texteServeur);
         p.set('depuis', String(depuis));
         recue = await lire<Liste>(`evenements?${p}`);
       }
@@ -131,14 +148,28 @@ export function App() {
     } finally {
       if (numero === demande.current) setEnCours(false);
     }
-  }, [onglet, choix, jour, signaler]);
+  }, [onglet, choix, jour, texteServeur, signaler]);
+
+  // « Annuler » peut être touché après un changement d'onglet ou de filtre : il recharge la liste affichée à ce moment-là.
+  const dernierCharger = useRef(charger);
+  dernierCharger.current = charger;
+
+  // La recherche part quand la frappe s'arrête.
+  useEffect(() => {
+    const texte = (saisie ?? '').trim();
+    const minuterie = setTimeout(() => setRecherche(texte.length < MIN_RECHERCHE ? '' : texte), texte ? 300 : 0);
+    return () => clearTimeout(minuterie);
+  }, [saisie]);
+
+  useEffect(() => { if (confirmation) fenetre.current?.showModal(); }, [confirmation]);
 
   useEffect(() => { lire<Reglages>('reglages').then(setReglages, (x: Error) => setErreur(x.message)); }, []);
   useEffect(() => {
-    setListe(null);
+    // Pendant une recherche, les résultats précédents restent affichés jusqu'aux suivants.
+    if (!texteServeur) setListe(null);
     scrollTo(0, 0);
     void charger();
-  }, [charger]);
+  }, [charger, texteServeur]);
 
   // Les alertes et les problèmes suivent les lieux et les réglages, puis se rafraîchissent tant que l'écran est visible.
   const reglesAlerte = reglages && JSON.stringify([reglages.lieux, reglages.alerteMeteo, reglages.alerteCrues, reglages.alerteActu]);
@@ -253,28 +284,34 @@ export function App() {
 
   // Un sujet traité quitte la liste, sans déplacer les autres avant l'action.
   const visibles = (liste?.evenements ?? []).map(aJour).filter((e) =>
-    (onglet === 'briefing' ? true : onglet === 'fil' ? !e.lu : onglet === 'lus' ? e.lu : e.favori !== null));
+    (onglet === 'favoris' && recherche && !correspond(e as EvenementDetail, recherche) ? false
+      : onglet === 'briefing' ? true : onglet === 'fil' ? !!recherche || !e.lu : onglet === 'lus' ? e.lu : e.favori !== null));
   const partis = (liste?.evenements.length ?? 0) - visibles.length;
+  const total = (liste?.total ?? 0) - partis;
+  const aLire = visibles.filter((e) => !e.lu && e.id !== null);
   const detail = ouvert && aJour(ouvert);
 
   const toutLu = async () => {
-    feuille.current?.close();
+    // Un sujet publié après l'affichage de la liste n'a pas été vu : il reste à lire.
+    const p = requete('fil', choix);
+    if (!p.has('fin')) p.set('fin', String(chargeLe.current));
     try {
-      const { ids } = await api<{ ids: number[] }>('POST', `lus/tout?${requete('fil', choix)}`);
-      await charger();
+      const { ids } = await api<{ ids: number[] }>('POST', `lus/tout?${p}`);
+      await dernierCharger.current();
       setMessage({
         texte: `${ids.length} sujet${ids.length > 1 ? 's' : ''} marqué${ids.length > 1 ? 's' : ''} comme lu${ids.length > 1 ? 's' : ''}`,
-        annuler: () => void api('POST', 'lus', { ids, lu: false }).then(() => charger(), signaler),
+        annuler: () => void api('POST', 'lus', { ids, lu: false }).then(() => dernierCharger.current(), signaler),
       });
     } catch (x) {
       signaler(x);
     }
   };
 
-  const finirBriefing = async (ids: number[]) => {
+  const finirBriefing = async () => {
+    const ids = aLire.map((e) => e.id!);
     const marquer = async (lu: boolean) => {
       await api('POST', 'lus', { ids, lu });
-      await charger();
+      await dernierCharger.current();
     };
     try {
       await marquer(true);
@@ -283,6 +320,11 @@ export function App() {
       signaler(x);
     }
   };
+
+  const demanderToutLu = () => setConfirmation(onglet === 'briefing'
+    ? { nombre: aLire.length, quoi: 'du briefing', action: () => void finirBriefing() }
+    : { nombre: total, quoi: [choix.niveau === 'essentiel' ? 'de « L’essentiel »' : choix.niveau === 'pubs' ? 'écartés par le filtre anti-pub' : 'de « Tout voir »',
+      choix.theme && `, thème ${THEMES[choix.theme]}`].filter(Boolean).join(''), action: () => void toutLu() });
 
   const masquerAlerte = (a: Alerte) => void api<Alertes>('POST', 'alertes/masquer', { cle: a.cle }).then(setAlertes, signaler);
   const lireAlerte = (a: Alerte) => void lire<EvenementDetail>(`evenements/${a.evenement}`).then(actions.ouvrir, signaler);
@@ -294,7 +336,7 @@ export function App() {
   // Clavier sur PC : J et K pour circuler, L, F, Entrée et Échap.
   useEffect(() => {
     const touche = (ev: KeyboardEvent) => {
-      if (ev.ctrlKey || ev.metaKey || ev.altKey || feuille.current?.open) return;
+      if (ev.ctrlKey || ev.metaKey || ev.altKey || feuille.current?.open || fenetre.current?.open) return;
       if ((ev.target as HTMLElement).closest('input, select, textarea')) return;
       const t = ev.key.toLowerCase();
       if (t === 'escape' && ouvert) return fermer();
@@ -328,6 +370,8 @@ export function App() {
       void charger();
     }
     setOnglet(o);
+    setSaisie(null);
+    setRecherche('');
     setJour(null);
   };
 
@@ -336,7 +380,7 @@ export function App() {
     scrollTo({ top: 0 });
   };
   const themes = reglages?.themes.filter((t) => t.actif) ?? [];
-  const sansLieu = choix.theme === 'local' && reglages?.lieux.length === 0;
+  const sansLieu = saisie === null && choix.theme === 'local' && reglages?.lieux.length === 0;
   const reglette = (
     <div className="reglette">
       <label>Période<select value={choix.periode} onChange={(e) => modifierChoix({ periode: e.target.value as Periode })}>
@@ -347,14 +391,13 @@ export function App() {
       </>}
       <label>Trier par<select value={choix.tri} onChange={(e) => modifierChoix({ tri: e.target.value as Tri })}>
         {TRIS.map(([v, nom]) => <option key={v} value={v}>{nom}</option>)}</select></label>
-      <button className="secondaire" disabled={!visibles.length} onClick={() => void toutLu()}><Icone nom="lu" />Tout marquer comme lu</button>
     </div>
   );
 
   return (
-    <div className="application" data-detail={!!detail} data-onglet={onglet}>
+    <div className="application" data-detail={!!detail} data-onglet={saisie === null ? onglet : 'recherche'}>
       <div className="bas">
-        {onglet === 'fil' && (
+        {onglet === 'fil' && saisie === null && (
           <div className="themes" role="group" aria-label="Thèmes">
             <button className="puce filtre" aria-label="Période et tri" onClick={() => feuille.current?.showModal()}><Icone nom="filtrer" /></button>
             {[{ id: '', nom: 'Tout' }, ...themes.map((t) => ({ id: t.id, nom: THEMES[t.id]! }))].map((t) => (
@@ -377,13 +420,26 @@ export function App() {
           : <p className="etat">{erreur || 'Chargement…'}</p>) : <>
           <header className="tete">
             <h1>{onglet === 'briefing' && briefing ? jourLong(briefing.jour) : ONGLETS.find(([id]) => id === onglet)![1]}</h1>
-            {onglet === 'briefing' && briefing && <p>{liste?.total ?? 0} sujets · préparé {quand(briefing.prepareLe)}</p>}
-            {onglet !== 'briefing' && liste && <p>{liste.total - partis} sujet{liste.total - partis > 1 ? 's' : ''}
-              {onglet === 'fil' && ` · ${PERIODES.find(([v]) => v === choix.periode)![1].toLowerCase()}`}</p>}
-            <button className="rond" aria-label="Actualiser" title="Actualiser" disabled={enCours} onClick={() => void charger()}><Icone nom="actualiser" /></button>
+            {onglet === 'briefing' && briefing && <p>{aLire.length ? `${aLire.length} à lire sur ${total}` : `${total} sujets`} · préparé {quand(briefing.prepareLe)}</p>}
+            {onglet !== 'briefing' && liste && <p>{total} sujet{total > 1 ? 's' : ''}
+              {recherche ? ' · recherche' : onglet === 'fil' && ` · ${PERIODES.find(([v]) => v === choix.periode)![1].toLowerCase()}`}</p>}
+            <div className="outils">
+              {(onglet === 'briefing' || (onglet === 'fil' && saisie === null)) && aLire.length > 0
+                && <button className="tout-lu" title="Tout marquer comme lu" onClick={demanderToutLu}><Icone nom="lu" />Tout lu</button>}
+              {onglet !== 'briefing' && <button className="rond" aria-label="Rechercher" title="Rechercher" aria-pressed={saisie !== null}
+                onClick={() => setSaisie(saisie === null ? '' : null)}><Icone nom="chercher" /></button>}
+              <button className="rond" aria-label="Actualiser" title="Actualiser" disabled={enCours} onClick={() => void charger()}><Icone nom="actualiser" /></button>
+            </div>
           </header>
-          {onglet === 'fil' && <div className="reglette-pc">{reglette}</div>}
-          {onglet === 'fil' && (choix.niveau === 'pubs'
+          {saisie !== null && <div className="recherche"><Icone nom="chercher" />
+            <input type="search" enterKeyHint="search" autoFocus maxLength={100} value={saisie} placeholder="Titre, résumé ou média"
+              aria-label={onglet === 'fil' ? 'Rechercher dans tous les articles conservés' : onglet === 'favoris' ? 'Rechercher dans les favoris' : 'Rechercher dans les sujets lus'}
+              onChange={(e) => setSaisie(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Escape') setSaisie(null); if (e.key === 'Enter') e.currentTarget.blur(); }} />
+            <button className="rond" aria-label="Fermer la recherche" onClick={() => setSaisie(null)}><Icone nom="fermer" /></button></div>}
+          {onglet === 'fil' && saisie !== null && !recherche && <p className="discret aide-recherche">Dans tous les articles conservés, même déjà lus ou écartés.</p>}
+          {onglet === 'fil' && saisie === null && <div className="reglette-pc">{reglette}</div>}
+          {onglet === 'fil' && saisie === null && (choix.niveau === 'pubs'
             ? <div className="ecartes"><p><b>Écartés par le filtre anti-pub</b><small>Un article utile s’y trouve ? Coupez le filtre dans Paramètres → Filtre anti-pub.</small></p>
               <button className="secondaire" onClick={() => montrer('tout')}>Retour</button></div>
             : <div className="niveaux segments" role="group" aria-label="Sujets affichés"><div>
@@ -398,15 +454,17 @@ export function App() {
           {onglet === 'briefing' && !jour && <Jaunes alertes={alertes?.alertes ?? []} />}
           {onglet === 'briefing' ? liste && !erreur && (briefing
             ? <PageBriefing briefing={briefing} sujets={visibles as SujetBriefing[]} actions={actions} choisi={detail && cle(detail)}
-                aller={setJour} voirTout={() => aller('fil')} marquerLus={(ids) => void finirBriefing(ids)} />
+                aller={setJour} voirTout={() => aller('fil')} marquerLus={demanderToutLu} />
             : <div className="etat"><h2>Le premier briefing se prépare</h2><p>Il arrive après la première collecte, dans quelques minutes.</p>
                 <button className="primaire" onClick={() => void charger()}>Actualiser</button></div>) : <>
           <ul className="liste">
-            {visibles.map((e) => <Carte key={cle(e)} e={e} actions={actions} choisie={!!detail && cle(detail) === cle(e)} />)}
+            {visibles.map((e) => <Carte key={cle(e)} e={e} actions={actions} griser={onglet === 'fil'} choisie={!!detail && cle(detail) === cle(e)} />)}
           </ul>
-          {liste && !erreur && (visibles.length < liste.total - partis
+          {liste && !erreur && (onglet !== 'favoris' && visibles.length < total
             ? <button className="secondaire large" disabled={enCours}
-                onClick={() => void charger(onglet === 'fil' ? visibles.length : liste.evenements.length)}>Afficher la suite</button>
+                onClick={() => void charger(onglet === 'fil' && !recherche ? visibles.length : liste.evenements.length)}>Afficher la suite</button>
+            : recherche ? <div className="etat"><h2>{visibles.length ? 'C’est tout' : 'Aucun résultat'}</h2>
+                {!visibles.length && <p>Essayez un seul mot, ou le début d’un mot.</p>}</div>
             : !sansLieu && <div className="etat">
                 <h2>{onglet === 'fil' ? 'Vous êtes à jour' : visibles.length ? 'C’est tout' : onglet === 'favoris' ? 'Aucun favori' : 'Aucun sujet lu'}</h2>
                 <p>{onglet === 'fil' ? (choix.niveau === 'essentiel' ? 'Vous avez vu l’essentiel pour ces filtres.' : 'Aucun autre sujet pour ces filtres.')
@@ -426,6 +484,14 @@ export function App() {
         onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}>
         <div>{reglette}<button className="primaire large" onClick={() => feuille.current?.close()}>Voir les sujets</button></div>
       </dialog>
+
+      {confirmation && <dialog ref={fenetre} className="operation" aria-labelledby="confirmation-titre" onClose={() => setConfirmation(null)}>
+        <div className="sceau question"><Icone nom="lu" /></div>
+        <h2 id="confirmation-titre">{confirmation.nombre > 1 ? `Marquer ${confirmation.nombre} sujets comme lus ?` : 'Marquer ce sujet comme lu ?'}</h2>
+        <p>{confirmation.nombre > 1 ? 'Sujets' : 'Sujet'} {confirmation.nombre > 1 ? confirmation.quoi : confirmation.quoi.replace('écartés', 'écarté')}. Vous pourrez annuler pendant quelques secondes.</p>
+        <div className="boutons"><button className="secondaire" onClick={() => fenetre.current?.close()}>Annuler</button>
+          <button className="primaire" onClick={() => { fenetre.current?.close(); confirmation.action(); }}>Tout marquer</button></div>
+      </dialog>}
 
       <div className="message" role="status" data-visible={!!message}>
         {message && <><span>{message.texte}</span>

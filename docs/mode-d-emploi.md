@@ -1,6 +1,6 @@
 # Mode d’emploi
 
-Pour la version 0.7.0. Tous les gestes ont aussi un bouton. Les images montrent des données inventées.
+Pour la version 0.8.0. Tous les gestes ont aussi un bouton. Les images montrent des données inventées.
 
 ## Commencer
 1. Ouvrir l’adresse de Briefing dans le navigateur. Hors de la maison, activer Tailscale sur le téléphone.
@@ -25,6 +25,7 @@ Les réglages, les favoris et les sujets lus sont les mêmes sur tous les appare
 
 - « Tu es à jour » marque la fin : il n’y a rien d’autre à lire.
 - Une info importante arrivée après la préparation s’ajoute avec la mention « Nouveau », 3 par jour au plus.
+- Un sujet lu quitte la liste. « Voir les sujets lus », tout en bas, les retrouve.
 - « Pourquoi » explique la présence de chaque sujet.
 - « Il y a un an » rappelle des faits du même jour.
 - En bas, un bouton ouvre le briefing de la veille.
@@ -48,7 +49,18 @@ Les boutons de thème n’affichent qu’un thème à la fois. Le bouton filtre,
 | Plus récents | Par heure |
 | Mes intérêts | L’importance, ajustée par vos 👍, vos 👎 et vos mots favoris |
 
-Ce que le filtre anti-pub a écarté :
+### Tout marquer comme lu
+Le bouton « Tout lu », en haut de Briefing et d’Actualités, demande confirmation, puis « Annuler » reste affiché quelques secondes. Il ne marque que la vue affichée : dans L’essentiel, le reste de « Tout voir » n’est pas touché.
+
+### Rechercher
+<img src="images/telephone-recherche.png" alt="Recherche d’un mot dans les actualités" width="260">
+
+Toucher la loupe, en haut d’Actualités, de Favoris ou de Déjà lus, puis taper au moins 2 lettres.
+- La recherche porte sur les titres, les résumés et les noms de médias. Les accents ne comptent pas, un début de mot suffit.
+- Avec plusieurs mots, le sujet doit tous les contenir.
+- Dans Actualités, elle couvre tous les articles conservés (90 jours par défaut), même déjà lus, masqués ou écartés comme publicités.
+
+### Ce que le filtre anti-pub a écarté
 
 <img src="images/telephone-anti-pub.png" alt="Publicités écartées, avec la raison" width="260">
 
@@ -130,6 +142,7 @@ Dans Paramètres → Sources, coller l’adresse d’un flux RSS, d’une page B
 | Un repère rouge est sur Paramètres | Ouvrir Paramètres → Journal : le problème y est décrit |
 | Une source est en panne | Attendre ; si cela dure, la mettre en pause |
 | Trop peu de sujets | Passer sur « Tout voir » ou allonger la période |
+| Un article reste introuvable | Toucher la loupe dans Actualités |
 | Un thème manque | Paramètres → Thèmes : il est peut-être masqué |
 | Un article utile est pris pour une publicité | Couper le filtre anti-pub |
 | Un sujet est mal rangé | Le noter pour améliorer les règles ; aucun réglage ne le déplace |

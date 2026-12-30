@@ -102,8 +102,8 @@ export function Entete({ e, nouveau }: { e: Evenement; nouveau?: boolean }) {
     {e.motFavori && <span className="badge doux">{e.motFavori}</span>}</p>;
 }
 
-export function Carte({ e, actions, choisie, nouveau, gout }: {
-  e: Evenement; actions: Actions; choisie: boolean; nouveau?: boolean; gout?: boolean;
+export function Carte({ e, actions, choisie, nouveau, gout, griser }: {
+  e: Evenement; actions: Actions; choisie: boolean; griser?: boolean; nouveau?: boolean; gout?: boolean;
 }) {
   const briefing = nouveau !== undefined;
   const gestes = useGlissement(e.id === null ? null : () => actions.lu(e), () => actions.favori(e));
@@ -112,7 +112,7 @@ export function Carte({ e, actions, choisie, nouveau, gout }: {
       <span className="geste geste-lu"><Icone nom="lu" />{e.lu ? 'Non lu' : 'Lu'}</span>
       <span className="geste geste-favori">{e.favori !== null ? 'Retirer' : 'Favori'}<Icone nom="favori" /></span>
       <article className="carte" data-carte={e.id ?? `f${e.favori}`} data-choisie={choisie}
-        data-lu={briefing && e.lu} {...gestes}>
+        data-lu={!!griser && e.lu} {...gestes}>
         <Entete e={e} nouveau={nouveau} />
         <h2><button className="titre" onClick={() => actions.ouvrir(e)}>{e.titre}</button></h2>
         {e.chapo && <p className="chapo">{e.chapo}</p>}

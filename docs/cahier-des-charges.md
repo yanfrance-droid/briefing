@@ -2,7 +2,7 @@
 
 Source : `PLAN.md`, version 6 du 29/12/2026. Ce document dit **ce que fait** l’application ; `architecture.md` dit comment, et `mode-d-emploi.md` comment s’en servir.
 
-État au 29/12/2026, version 0.7.0 : étapes 0 à 6 développées. Ce qui ne l’est pas est signalé.
+État au 30/12/2026, version 0.8.0 : étapes 0 à 6 développées. Ce qui ne l’est pas est signalé.
 
 ## Objectif
 Être informé en 5 minutes au lieu d’une heure, avec l’info urgente rapidement.
@@ -36,6 +36,8 @@ Un article payant n’affiche que son titre et son chapô.
 | L’essentiel | Sujets repris par 2 médias, officiels, locaux ou choisis par un mot favori ; le reste dans « Tout voir » | 0.7.0 |
 | Filtre anti-pub | Publicités écartées, consultables ; se coupe | 0.7.0 |
 | Repère de confiance | « Officiel », nombre de médias ou « Une seule source » | 0.7.0 |
+| Recherche | Dans Actualités (tous les articles conservés), Favoris et Déjà lus | 0.8.0 |
+| Tout lu | Marque la vue affichée, après confirmation, annulable | 0.8.0 |
 | Dates | Aujourd’hui, hier, 7 jours, plage au choix | 2 |
 | Affinage | 👍 / 👎, mots-clés favoris ou exclus | 2 |
 
@@ -97,7 +99,7 @@ Un seul moteur à la fois. Au plafond, à court de quota ou en cas de panne, ret
 ## Version 2
 - Quoi de neuf : n’afficher que ce qui a changé sur un sujet déjà lu
 - Suivre un sujet, avec chronologie
-- Recherche dans les favoris, les lus et les archives
+- Recherche dans les anciens briefings (faite en 0.8.0 pour les actualités, les favoris et les lus)
 - Écoute audio du briefing
 - Notifications sur le téléphone (Telegram ou ntfy), silence de 22 h à 7 h réglable, sauf alertes officielles graves
 

@@ -7,7 +7,7 @@ import { lireBriefing } from './briefing.ts';
 import { local } from './calendrier.ts';
 import { config } from './config.ts';
 import { apercu, exporter, importer } from './echange.ts';
-import { ajouterFavori, chercher, detail, donnerAvis, lister, listerFavoris, marquerLus, retirerFavori, type Filtres } from './evenements.ts';
+import { ajouterFavori, chercher, detail, donnerAvis, lister, listerFavoris, marquerLus, rechercher, retirerFavori, type Filtres } from './evenements.ts';
 import { journalTexte, lireJournal, noter, raison, signaler } from './journal.ts';
 import { lireArticle } from './lecture.ts';
 import { chercherCommunes } from './lieux.ts';
@@ -30,7 +30,15 @@ function lireFiltres(p: URLSearchParams): Filtres {
   if (!Number.isSafeInteger(debut) || !Number.isSafeInteger(fin)) throw new Invalide('Dates incorrectes');
   const niveau = p.get('niveau') ?? 'tout';
   if (niveau !== 'essentiel' && niveau !== 'tout' && niveau !== 'pubs') throw new Invalide('Liste inconnue');
-  return { vue: p.get('vue') === 'lus' ? 'lus' : 'fil', tri, theme, debut, fin, niveau };
+  const vue = p.get('vue') ?? 'fil';
+  if (vue !== 'fil' && vue !== 'lus') throw new Invalide('Liste inconnue');
+  return { vue, tri, theme, debut, fin, niveau, texte: lireTexte(p) };
+}
+
+function lireTexte(p: URLSearchParams): string | undefined {
+  const texte = p.get('texte')?.trim() || undefined;
+  if (texte && (texte.length > 100 || (texte.match(/[\p{L}\p{N}]+/gu) ?? []).length > 12)) throw new Invalide('Recherche trop longue');
+  return texte;
 }
 
 function lireIds(v: unknown): number[] {
@@ -60,7 +68,10 @@ const ROUTES: [string, RegExp, (a: Appel) => unknown][] = [
   ['GET', /^\/api\/evenements$/, ({ base, params }) => {
     const depuis = Number(params.get('depuis') ?? 0);
     if (!Number.isSafeInteger(depuis) || depuis < 0) throw new Invalide('Page incorrecte');
-    return lister(base, lireFiltres(params), depuis, 30);
+    if (params.get('vue') !== 'recherche') return lister(base, lireFiltres(params), depuis, 30);
+    const texte = lireTexte(params);
+    if (!texte) throw new Invalide('Indiquer un mot à chercher');
+    return rechercher(base, texte, depuis, 30);
   }],
   ['GET', /^\/api\/evenements\/(\d+)$/, ({ base, id }) => detail(base, id)],
   ['PUT', /^\/api\/evenements\/(\d+)\/favori$/, ({ base, id }) => ({ favori: ajouterFavori(base, id) })],

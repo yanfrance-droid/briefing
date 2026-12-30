@@ -1,6 +1,6 @@
 # Sources
 
-Flux testés le 29/12/2026 depuis le PC de développement : les 25 flux ci-dessous fonctionnent. La liste utilisée au premier démarrage est dans `serveur/src/sources-depart.ts`.
+Flux testés le 29/12/2026 depuis le PC de développement : les 25 flux ci-dessous fonctionnent ; Brief IA testé le 30/12/2026. La liste utilisée au premier démarrage est dans `serveur/src/sources-depart.ts`.
 
 La fiabilité sert à la règle d’urgence et reste ajustable.
 - Priorité haute : collecte toutes les 5 minutes ; normale : toutes les 30 minutes.
@@ -20,6 +20,7 @@ La fiabilité sert à la règle d’urgence et reste ajustable.
 | Challenges | https://www.challenges.fr/rss.xml | Économie | Normale | Non |
 | Next | https://next.ink/feed/free | Tech | Normale | Non |
 | Numerama | https://www.numerama.com/feed/ | Tech | Normale | Non |
+| Brief IA | https://www.briefia.fr/rss.xml | Tech | Normale | Non |
 | ANSM (actualités) | https://ansm.sante.fr/rss/actualites | Santé | Normale | Oui |
 | ANSM (sécurité) | https://ansm.sante.fr/rss/informations_securite | Matériel médical | Normale | Oui |
 | HAS (recommandations) | https://www.has-sante.fr/feed/Rss2.jsp?id=p_3081452 | Santé | Normale | Oui |
@@ -35,7 +36,9 @@ La fiabilité sert à la règle d’urgence et reste ajustable.
 | Cryptoast | https://cryptoast.fr/feed/ | Crypto | Normale | Non |
 | Coin Academy | https://coinacademy.fr/feed/ | Crypto | Normale | Non |
 
-Les cinq dernières datent de la version 0.7.0. « Non » : elles ne déclenchent jamais d’info urgente.
+Brief IA date de la version 0.8.0, les cinq dernières de la 0.7.0. « Non » : elles ne déclenchent jamais d’info urgente.
+
+Brief IA publie environ 50 articles par jour. Petit média édité par son fondateur, qui vend aussi des articles partenaires : un sujet qu’il est seul à traiter reste dans « Tout voir ».
 
 Les sources locales dépendent du lieu choisi dans les paramètres : stations « ici » (42 zones) et France 3 (13 régions), listées dans `serveur/src/lieux.ts`. Outre-mer : pas de flux trouvé.
 
