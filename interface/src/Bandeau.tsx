@@ -18,11 +18,13 @@ export function Rappel({ alertes, voir }: { alertes: Alerte[]; voir: () => void 
     <Icone nom="alerte" /><span><b>{genre(premiere)}</b> {premiere.titre}</span>{autres.length > 0 && <small>+ {autres.length}</small>}</button>}</div>;
 }
 
-/** Sans réponse des services officiels, l'absence de bandeau ne veut rien dire : l'écran doit le dire. */
-export function NonVerifiees({ muets, serveurDepuis }: { muets: Alertes['muets']; serveurDepuis: number | null }) {
+/** Sans réponse complète des services officiels, l'absence de bandeau ne veut rien dire : l'écran doit le dire. */
+export function NonVerifiees({ muets, incertains, serveurDepuis }: { muets: Alertes['muets']; incertains: Alertes['incertains']; serveurDepuis: number | null }) {
   if (serveurDepuis !== null) return <p className="non-verifiees" role="status"><b>Alertes non vérifiées</b> Serveur injoignable, {serveurDepuis ? `dernière vérification ${quand(serveurDepuis)}` : 'aucune vérification depuis l’ouverture'}.</p>;
-  return muets.map(({ service, depuis }) => <p key={service} className="non-verifiees" role="status">
-    <b>{service === 'meteo' ? 'Vigilance météo' : 'Vigilance crues'} non vérifiée</b> {depuis ? `Dernière réponse ${quand(depuis)}. ` : 'Aucune réponse. '}
+  const lignes = [...muets.map(({ service, depuis }) => ({ service, raison: depuis ? `Dernière réponse ${quand(depuis)}.` : 'Aucune réponse.' })),
+    ...incertains.map(({ service, cours }) => ({ service, raison: cours ? `Crue annoncée, département inconnu : ${cours}.` : 'Une partie des bulletins est illisible.' }))];
+  return lignes.map(({ service, raison }) => <p key={service} className="non-verifiees" role="status">
+    <b>{service === 'meteo' ? 'Vigilance météo' : 'Vigilance crues'} non vérifiée</b> {raison}{' '}
     <a href={service === 'meteo' ? 'https://vigilance.meteofrance.fr/' : 'https://www.vigicrues.gouv.fr/'} target="_blank" rel="noreferrer">Voir le site officiel</a></p>);
 }
 

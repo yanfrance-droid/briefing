@@ -574,7 +574,7 @@ export function App() {
           {erreur && <div className="etat" role="alert"><h2>Impossible de charger la liste</h2><p>{erreur}</p>
             <button className="primaire" onClick={() => void charger()}>Réessayer</button></div>}
           {!liste && !erreur && <p className="etat">Chargement…</p>}
-          {onglet === 'briefing' && !jour && <><NonVerifiees muets={alertes?.muets ?? []} serveurDepuis={alertesPerdues} /><Jaunes alertes={enVigueur} /></>}
+          {onglet === 'briefing' && !jour && <><NonVerifiees muets={alertes?.muets ?? []} incertains={alertes?.incertains ?? []} serveurDepuis={alertesPerdues} /><Jaunes alertes={enVigueur} /></>}
           {onglet === 'briefing' ? liste && !erreur && (briefing
             ? <PageBriefing briefing={briefing} sujets={visibles as SujetBriefing[]} actions={actions} choisi={detail && cle(detail)}
                 aller={setJour} voirTout={() => aller('fil')} marquerLus={demanderToutLu} />

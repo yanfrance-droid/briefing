@@ -107,3 +107,7 @@ Les décisions du 29/12/2026 viennent de `PLAN.md`, version 6 ; c’est la date 
 | 30/12/2026 | 3 médias en 3 heures au lieu de 30 minutes, et rien plus de 12 heures après la première annonce | Mesuré sur de vrais articles : une alerte manquée, deux arrivées un à deux jours trop tard |
 | 30/12/2026 | Actualiser relit le serveur, sans lancer de collecte | Les sources ont leur propre rythme ; les solliciter à chaque geste risquerait des refus |
 | 30/12/2026 | « Nouveaux sujets » : comparés à la même liste telle qu’elle était à l’affichage précédent | Compter les cartes apparues serait faux : un sujet lu en fait monter un ancien |
+| 30/12/2026 | Le rouge compte ses 6 heures depuis que la gravité est connue, et non depuis l’annonce | Un bilan alourdi 7 heures après ne donnait aucune alerte |
+| 30/12/2026 | Un sujet déjà lu peut passer au rouge, pas à l’orange | Lire les premiers articles ne doit pas cacher un bilan grave ; « masquer » reste possible |
+| 30/12/2026 | Une crue non située est annoncée « non vérifiée » avec le nom de la rivière, même si elle est peut-être loin | Le silence laissait croire qu’il n’y avait aucune crue |
+| 30/12/2026 | Seules les alertes en cours comptent comme illisibles, et un nom de département isolé inconnu n’est pas une panne | De vraies levées arrivent sans zone ; un avertissement permanent ne serait plus lu |

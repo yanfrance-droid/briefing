@@ -166,6 +166,8 @@ export interface Urgence {
   /** 3 : grave, récent et sérieux. 2 : grave et récent, d'ampleur encore inconnue. */
   niveau: 2 | 3;
   debut: number;
+  /** Premier titre qui annonce le fait. */
+  annonce: number;
 }
 
 /**
@@ -195,9 +197,9 @@ export function devenuUrgent(articles: ArticleUrgence[], mots: string[], theme =
   const debut = rafale(articles, REGLES_URGENCE.medias, REGLES_URGENCE.fenetre);
   const annonce = Math.min(...presents.filter((x) => vus.some((f) => f.motif.test(x.t)) || personnel(x)).map((x) => x.publieLe));
   if (debut === null || debut - annonce > REGLES_URGENCE.fraicheur) return null;
-  if (medias(serieux, personnel) >= 2 || (lourd && vus.length && medias(vus, (x) => bilan(x.t) >= REGLES_URGENCE.victimes) >= 2)) return { niveau: 3, debut };
+  if (medias(serieux, personnel) >= 2 || (lourd && vus.length && medias(vus, (x) => bilan(x.t) >= REGLES_URGENCE.victimes) >= 2)) return { niveau: 3, debut, annonce };
   const incertains = vus.filter((f) => !f.courant && !textes.some((t) => f.sauf?.test(t)));
-  return medias(incertains, () => false) >= 2 ? { niveau: 2, debut } : null;
+  return medias(incertains, () => false) >= 2 ? { niveau: 2, debut, annonce } : null;
 }
 
 /** Heure à laquelle un sujet a été repris très vite par beaucoup de médias, ou null. Les résultats sportifs le sont toujours. */

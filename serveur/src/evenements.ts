@@ -41,6 +41,8 @@ export interface Filtres {
   vu?: number;
   /** Garde aussi les thèmes masqués et les mots exclus, pour les infos urgentes. */
   toutThemes?: boolean;
+  /** Garde aussi les sujets déjà lus, pour les infos urgentes. */
+  avecLus?: boolean;
   /** Mots cherchés dans les titres, les résumés et les noms de médias. */
   texte?: string;
 }
@@ -224,7 +226,7 @@ function rassembler(base: Base, f: Filtres, maintenant: number): Evenement[] {
       if (e.lu) trouves.push(e);
       continue;
     }
-    if (e.lu || (!f.toutThemes && ecarte(e, reglages))) continue;
+    if ((e.lu && !f.avecLus) || (!f.toutThemes && ecarte(e, reglages))) continue;
     // Nombre de médias indépendants, priorité de la source, puis fraîcheur (moitié du poids perdue en 18 h).
     const poids = e.medias.length + (groupe.some((l) => l.priorite === 'haute') ? 0.5 : 0);
     importance.set(id, poids * 0.5 ** ((maintenant - e.date) / (18 * HEURE)));

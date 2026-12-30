@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.8.6] - 30/12/2026
+
+### Corrigé
+- Une alerte orange passe au rouge même si le bilan s’alourdit plus de 6 heures après les premiers articles, jusqu’à 12 heures après l’annonce. Le rouge reste affiché 6 heures à partir de ce moment, une seule fois par sujet.
+- Un sujet déjà lu peut devenir une « Info urgente ». Il ne donne toujours pas d’alerte orange.
+- Une crue orange ou rouge dont le département n’a pas pu être trouvé n’est plus passée sous silence : « Vigilance crues non vérifiée » s’affiche, avec le nom de la rivière.
+- Des bulletins météo illisibles ne sont plus pris pour une absence d’alerte : « Vigilance météo non vérifiée » s’affiche, et ce qui est lisible est gardé. Une vigilance sans heure de début vaut dès son envoi.
+- Quand un service officiel est très lent, une ancienne réponse ne remplace plus la plus récente.
+- Sur PC, les lignes « non vérifiée » sont alignées avec les sujets.
+
+### Ajouté
+- 6 tests automatiques de plus, 108 au total.
+
 ## [0.8.5] - 30/12/2026
 
 ### Ajouté

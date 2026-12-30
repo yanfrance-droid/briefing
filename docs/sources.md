@@ -74,6 +74,7 @@ Une page se copie depuis le navigateur : `https://bsky.app/profile/…` ou `http
 | AMF | A refusé (403) deux demandes simultanées, puis accepté | Une demande à la fois, toutes les 30 minutes |
 | Coin Academy | Beaucoup de sujets de Bourse et d’intelligence artificielle | Rangés dans Argent et Bourse ou Tech |
 | TICpharma | Quelques articles par semaine | Délai « flux muet » propre à chaque source |
+| MeteoAlarm | Fins d’alerte souvent envoyées sans zone (5 sur 72 bulletins le 30/12/2026) | Ne pas les prendre pour des bulletins illisibles |
 | franceinfo, La Tribune, Next, Numerama, Futura, L’Équipe | Répondent « inchangé » (304) | Éviter de retélécharger le flux |
 
 Presque tous les flux ne donnent qu’un chapô, de 200 à 400 caractères environ : assez pour 3 lignes. Next et Numerama incluent aussi du contenu plus long.

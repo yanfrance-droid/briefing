@@ -97,7 +97,7 @@ main { max-width: 44rem; margin: 0 auto; padding: calc(env(safe-area-inset-top, 
 .rappel span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .rappel small { color: inherit; font-size: .9rem; font-weight: 700 }
 .rappel:not(:empty) + .detail-texte { padding-top: 1.25rem }
-.non-verifiees { margin: 0 0 .75rem; padding: .65rem 1rem; border: 1px solid var(--trait); border-radius: .75rem; background: var(--creux); font-size: .92rem }
+.non-verifiees { margin-block: 0 .75rem; padding: .65rem 1rem; border: 1px solid var(--trait); border-radius: .75rem; background: var(--creux); font-size: .92rem }
 .non-verifiees a { display: inline-block; padding: .35rem 0; color: inherit; font-weight: 600 }
 [aria-busy="true"] .icone { opacity: .45 }
 .jaunes { display: grid; gap: .4rem; margin-bottom: .75rem }

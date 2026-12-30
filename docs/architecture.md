@@ -1,6 +1,6 @@
 # Architecture
 
-État : version 0.8.5, étapes 1 à 6 développées. L’IA (étape 7) ne l’est pas.
+État : version 0.8.6, étapes 1 à 6 développées. L’IA (étape 7) ne l’est pas.
 
 ## Vue d’ensemble
 ```
@@ -67,7 +67,7 @@ Dates en millisecondes UTC.
 | `reglages` | Paramètres communs aux appareils. Mots-clés, lieux et thèmes changent un par un (`POST /api/reglages/liste`) |
 | `etats` | Sujets lus et heure de lecture |
 | `favoris` | Favoris avec leur copie ; un retrait est annulable pendant un jour |
-| `alertes` | Dernière réponse de chaque service officiel, grosses actualités, test, zones des cours d’eau |
+| `alertes` | Dernière réponse de chaque service officiel, nombre de bulletins météo illisibles, grosses actualités, test, zones des cours d’eau |
 | `alertes_masquees` | Alertes fermées et niveau au moment de la fermeture |
 | `briefings` | Briefing de chaque jour, avec copie des sujets, sans limite de durée |
 | `passe` | Faits de l’année précédente, un enregistrement par jour |
@@ -80,7 +80,7 @@ Dates en millisecondes UTC.
 | `serveur.ts` | HTTP : interface, page de contrôle, protections |
 | `api.ts` | Adresses de l’API |
 | `evenements.ts` | Listes, tris, recherche, lus, favoris, avis |
-| `alertes.ts` | Vigilance météo, crues, alertes affichées et masquées, services muets |
+| `alertes.ts` | Vigilance météo, crues, alertes affichées et masquées, services muets ou incertains, un seul passage à la fois |
 | `urgences.ts` | Règles « Info urgente » et « Actualité importante » |
 | `briefing.ts` | Choix des sujets, préparation, ajouts, archives |
 | `passe.ts` | « Il y a un an » |
@@ -89,7 +89,7 @@ Dates en millisecondes UTC.
 | `calendrier.ts` | Jour et heure dans le fuseau de l’application |
 | `reglages.ts` | Lecture et contrôle des paramètres |
 | `sources.ts` | Gestion et test des sources |
-| `lieux.ts` | Recherche de ville, sources locales par département |
+| `lieux.ts` | Recherche de ville, sources locales par département, noms des départements |
 | `themes.ts` | Thème d’un article : rubrique de son adresse, puis mots du titre et du résumé |
 | `publicite.ts` | Filtre anti-pub |
 | `types.ts` | Types partagés avec l’interface |
@@ -160,8 +160,10 @@ La vue (L’essentiel ou Tout voir), la période et le tri sont propres à chaqu
 ## Alertes
 - **Météo et crues** : services officiels interrogés toutes les 10 minutes, et aussitôt après un changement de lieu. Rien n’est demandé sans lieu choisi. Toute la France est reçue ; le tri par département se fait dans l’application.
 - **Bulletins** : le plus récent remplace les précédents pour un même département et un même phénomène. Une alerte météo s’arrête à son heure de fin, même si le service ne répond plus ; une crue, 6 heures après la dernière réponse de Vigicrues.
-- **Cours d’eau** : rattachés aux départements par la commune de leurs stations de mesure, une seule fois. Une réponse vide est redemandée une heure plus tard.
-- **Grosse actualité** : trois questions, dans `devenuUrgent`. Trois oui donnent une alerte rouge ; un fait grave et récent d’ampleur inconnue, une orange. Affichée 6 heures. Les sujets déjà lus ne déclenchent rien.
+- **Bulletin illisible** : une alerte en cours sans niveau, date d’envoi ou zone est comptée, et une ligne « non vérifiée » s’affiche aussitôt. Si aucun département n’est reconnu ou si rien n’est lisible, la réponse précédente est gardée. Une levée sans zone est normale : MeteoAlarm en envoie chaque jour.
+- **Passages** : jamais deux à la fois. Un changement de ville pendant un passage en lance un autre juste après.
+- **Cours d’eau** : rattachés aux départements par la commune de leurs stations de mesure, une seule fois. Une réponse vide est redemandée une heure plus tard. Tant qu’une rivière en orange ou en rouge n’a pas de département, une ligne « non vérifiée » la nomme (`incertains`).
+- **Grosse actualité** : trois questions, dans `devenuUrgent`. Trois oui donnent une alerte rouge ; un fait grave et récent d’ampleur inconnue, une orange. L’orange est affichée 6 heures depuis l’annonce ; le rouge, 6 heures depuis que la gravité est connue, au plus tard 12 heures après l’annonce. Un rouge terminé est retenu 12 heures de plus sans être affiché, pour ne pas se rallumer. Un sujet déjà lu peut passer au rouge, jamais à l’orange.
   1. **Grave ?** Au moins 2 médias annoncent un événement de la liste. Chaque mot a sa famille (`FAMILLES`) : façons de l’écrire, ce qui le rend sérieux (`office`), ce qui l’en empêche (`sauf`).
   2. **Vient d’arriver ?** 3 médias fiables en 3 heures, au plus 12 heures après le premier titre grave. Écarté si la moitié des titres, 2 au moins, parlent de suites (`SUITE` : enquête, procès, hommages), de ce qui n’a pas eu lieu (`PAS_ARRIVE` : projet déjoué, menace, étude), d’un exercice (`EXERCICE`) ou d’une image (`FIGURE`). Un conflit doit citer un pays ou une armée, et ne pas durer déjà.
   3. **Sérieux ?** Au moins 3 morts, disparus ou victimes, comptés dans les titres (`bilan`), ou une gravité d’office : attentat, forte magnitude, lieu public visé, etc.

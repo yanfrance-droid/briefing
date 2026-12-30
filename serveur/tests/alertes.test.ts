@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
+import dns from 'node:dns/promises';
 import { readFileSync } from 'node:fs';
-import { test } from 'node:test';
-import { actualiserOfficielles, chercherUrgences, creerTest, lireAlertes, lireCrues, lireVigilances, masquer, servicesMuets } from '../src/alertes.ts';
+import { syncBuiltinESMExports } from 'node:module';
+import { test, type TestContext } from 'node:test';
+import { actualiserOfficielles, chercherUrgences, creerPassages, creerTest, lireAlertes, lireCrues, lireBulletins, masquer, servicesMuets } from '../src/alertes.ts';
 import { lireSources, ouvrirBase, type Base } from '../src/base.ts';
 import { enregistrer } from '../src/collecte.ts';
 import { HEURE, JOUR, MINUTE } from '../src/config.ts';
+import { marquerLus } from '../src/evenements.ts';
 import { DEFAUTS, lireReglages, modifierReglages } from '../src/reglages.ts';
 import { devenuImportant, devenuUrgent } from '../src/urgences.ts';
 
@@ -20,6 +23,7 @@ function bulletin(zones: string[], type: number, niveau: number, plus: { envoi?:
   });
   return { alert: { identifier: `id${++numero}`, sent: iso(envoi), msgType: 'Alert', status: 'Actual', references: plus.ref, info: [info('en-GB', 'Careful'), info('fr-FR', 'Restez chez vous')] } };
 }
+const lireVigilances = (json: string) => lireBulletins(json).vigilances;
 const flux = (...warnings: unknown[]) => JSON.stringify({ warnings });
 const poser = (base: Base, source: string, contenu: unknown, le = T) =>
   base.prepare('INSERT OR REPLACE INTO alertes VALUES (?, ?, ?)').run(source, JSON.stringify(contenu), le);
@@ -28,7 +32,7 @@ const lieu = (nom: string, departement: string, codeDepartement: string) => ({ c
 test('vigilance : seulement les départements choisis, la plus grave d’abord', () => {
   const base = ouvrirBase(':memory:');
   poser(base, 'meteo', lireVigilances(flux(bulletin(['Hautes Alpes', 'Isère'], 1, 1), bulletin(['Hautes Alpes'], 3, 3), bulletin(['Isère'], 9, 2))));
-  assert.deepEqual(lireAlertes(base, T), { alertes: [], muets: [], verifieLe: null }, 'rien sans lieu choisi');
+  assert.deepEqual(lireAlertes(base, T), { alertes: [], muets: [], incertains: [], verifieLe: null }, 'rien sans lieu choisi');
   modifierReglages(base, { lieux: [lieu('Gap', 'Hautes-Alpes', '05')] });
   const { alertes } = lireAlertes(base, T);
   assert.deepEqual(alertes.map((a) => [a.titre, a.niveau, a.lieu, a.conseil]), [
@@ -264,4 +268,175 @@ test('alertes rouges et orange : coupées séparément', () => {
   modifierReglages(ancienne, { alerteActu: false });
   ancienne.exec("DELETE FROM reglages WHERE cle = 'alerteImportante'");
   assert.equal(lireReglages(ancienne).alerteImportante, false);
+});
+
+/** Trois médias annoncent un fait, puis donnent un nouveau titre : article corrigé sur place, ou nouvel article. */
+const TROIS = ['lemonde', 'rfi', 'france24'];
+const publier = (base: Base, titre: string, quand: number, adresse: string, medias = TROIS) => medias.forEach((m, i) => {
+  const url = `https://${m}.fr/${adresse}`;
+  enregistrer(base, lireSources(base).find((s) => s.cle === m)!.id, [{ guid: url, url, titre, chapo: `récit de ${m}`, publieLe: quand + i * MINUTE }], quand + i * MINUTE);
+});
+const niveauxActu = (base: Base, quand: number) => {
+  chercherUrgences(base, quand);
+  return lireAlertes(base, quand).alertes.map((a) => a.niveau);
+};
+
+test('un bilan qui s’alourdit fait passer au rouge pendant 12 heures, pour 6 heures, une seule fois', () => {
+  for (const adresse of ['chili', 'bilan']) {
+    for (const [heures, attendu] of [[1, [3]], [4, [3]], [7, [3]], [11, [3]], [13, []]] as const) {
+      const base = ouvrirBase(':memory:');
+      publier(base, 'Séisme au Chili, les secours sur place', T, 'chili');
+      assert.deepEqual(niveauxActu(base, T + 5 * MINUTE), [2]);
+      const bilan = T + heures * HEURE;
+      publier(base, 'Séisme au Chili : 300 morts, les secours sur place', bilan, adresse);
+      assert.equal(base.prepare('SELECT count(DISTINCT evenement_id) AS n FROM articles').get()!.n, 1);
+      assert.deepEqual(niveauxActu(base, bilan + 5 * MINUTE), attendu, `${adresse}, ${heures} h`);
+      if (!attendu.length) continue;
+      assert.deepEqual(niveauxActu(base, bilan + 5 * HEURE), [3], 'encore affiché 5 h après');
+      for (let h = 7; h < 30; h++) assert.deepEqual(niveauxActu(base, bilan + h * HEURE), [], `${heures} h, rallumé ${h} h après`);
+    }
+  }
+});
+
+test('un sujet déjà lu passe au rouge, sans jamais donner d’orange', () => {
+  const lire = (base: Base, quand: number) => marquerLus(base, [Number(base.prepare('SELECT max(id) AS id FROM evenements').get()!.id)], true, quand);
+  // Alerte orange lue, puis bilan donné par les mêmes médias.
+  const bilan = ouvrirBase(':memory:');
+  publier(bilan, 'Séisme au Chili, les secours sur place', T, 'chili');
+  assert.deepEqual(niveauxActu(bilan, T + 5 * MINUTE), [2]);
+  lire(bilan, T + 10 * MINUTE);
+  publier(bilan, 'Séisme au Chili : 300 morts, les secours sur place', T + HEURE, 'chili');
+  assert.deepEqual(niveauxActu(bilan, T + HEURE + 5 * MINUTE), [3]);
+  masquer(bilan, lireAlertes(bilan, T + HEURE + 5 * MINUTE).alertes[0]!.cle, T + HEURE + 5 * MINUTE);
+  assert.deepEqual(niveauxActu(bilan, T + HEURE + 10 * MINUTE), [], 'masquer reste possible');
+  // Lu avec deux médias, puis repris par un troisième.
+  for (const [titre, attendu] of [['Attentat à Testville, plusieurs morts', [3]], ['Séisme au Chili, les secours sur place', []]] as const) {
+    const base = ouvrirBase(':memory:');
+    publier(base, titre, T, 'x', TROIS.slice(0, 2));
+    lire(base, T + 5 * MINUTE);
+    publier(base, titre, T + 10 * MINUTE, 'x', TROIS.slice(2));
+    assert.deepEqual(niveauxActu(base, T + 15 * MINUTE), attendu, titre);
+  }
+});
+
+/** Remplace les services officiels par des réponses inventées. Aucun accès au réseau. */
+const servir = (t: TestContext, repondre: (url: string) => string | Promise<string> | number) => {
+  t.mock.method(dns, 'lookup', async () => [{ address: '93.184.216.34', family: 4 }]);
+  syncBuiltinESMExports();
+  t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); });
+  t.mock.method(console, 'error', () => {});
+  t.mock.method(globalThis, 'fetch', async (url: URL) => {
+    const r = await repondre(String(url));
+    return typeof r === 'number' ? new Response('', { status: r }) : new Response(r);
+  });
+};
+const NIMES = [lieu('Nîmes', 'Gard', '30')];
+const pageCrues = (...cours: [string, string, string][]) => `<rss><channel>${cours.map(([nom, couleur, code]) =>
+  `<item><title>${nom} : ${couleur}</title><link>http://x.fr/#${code}</link></item>`).join('')}</channel></rss>`;
+const station = (url: string, commune = '30189') => JSON.stringify({ ListEntVigiCru: [url.includes('Tron') ? { aNMoinsUn: [{ CdEntVigiCruInferieur: 'S1' }] } : { CdCommune: commune }] });
+
+test('crue sans département connu : annoncée comme non vérifiée, puis située', async (t) => {
+  let etat: 'panne' | 'vide' | 'retablie' = 'panne';
+  let cours: [string, string, string][] = [['Le Brumeux', 'rouge', 'B1'], ['La Discrète', 'jaune', 'B2']];
+  servir(t, (url) => {
+    if (url.includes('meteoalarm')) return flux();
+    if (url.endsWith('/rss')) return pageCrues(...cours);
+    return etat === 'panne' ? 404 : etat === 'vide' ? '{}' : station(url);
+  });
+  const base = ouvrirBase(':memory:');
+  modifierReglages(base, { lieux: NIMES });
+  const voir = async (quand: number) => {
+    await actualiserOfficielles(base, quand);
+    const a = lireAlertes(base, quand);
+    return [a.incertains, a.alertes.map((x) => x.niveau)];
+  };
+  const inconnue = [{ service: 'crues', cours: 'Le Brumeux' }];
+  assert.deepEqual(await voir(T), [inconnue, []], 'service des stations en panne ; une rivière en jaune ne suffit pas');
+  etat = 'vide';
+  assert.deepEqual(await voir(T + 10 * MINUTE), [inconnue, []], 'réponse vide');
+  modifierReglages(base, { alerteCrues: false });
+  assert.deepEqual(lireAlertes(base, T + 10 * MINUTE).incertains, [], 'crues coupées');
+  modifierReglages(base, { alerteCrues: true });
+  etat = 'retablie';
+  assert.deepEqual(await voir(T + 80 * MINUTE), [[], [3]], 'département retrouvé');
+  cours = [];
+  assert.deepEqual(await voir(T + 90 * MINUTE), [[], []]);
+});
+
+test('bulletins météo illisibles : signalés, sans perdre ce qui est lisible', async (t) => {
+  type Bulletin = ReturnType<typeof bulletin>;
+  const change = (b: Bulletin, alert: object, info: object = {}) => ({ alert: { ...b.alert, info: b.alert.info.map((i) => ({ ...i, ...info })), ...alert } });
+  const rouge = () => bulletin(['Gard'], 1, 3);
+  let reponse = flux();
+  servir(t, (url) => (url.includes('meteoalarm') ? reponse : pageCrues()));
+  const voir = async (...bulletins: unknown[]) => {
+    const base = ouvrirBase(':memory:');
+    modifierReglages(base, { lieux: NIMES });
+    reponse = flux(...bulletins);
+    await actualiserOfficielles(base, T + MINUTE);
+    const a = lireAlertes(base, T + MINUTE);
+    return [a.alertes.map((x) => x.niveau), a.incertains.map((x) => x.service)];
+  };
+  const sain = [[3], []];
+  const signale = [[], ['meteo']];
+  assert.deepEqual(await voir(rouge()), sain);
+  assert.deepEqual(await voir(change(rouge(), {}, { onset: undefined })), sain, 'sans heure de début : celle de l’envoi');
+  assert.deepEqual(await voir(change(rouge(), { sent: '?' })), signale, 'envoi illisible');
+  assert.deepEqual(await voir(change(rouge(), {}, { parameter: [{ valueName: 'awareness_type', value: '1; x' }] })), signale, 'sans niveau');
+  assert.deepEqual(await voir(change(rouge(), {}, { parameter: [{ valueName: 'awareness_level', value: 'red' }] })), signale, 'niveau en texte');
+  assert.deepEqual(await voir(change(rouge(), {}, { area: [{ areaDesc: 'FR-30 Gard' }] })), signale, 'départements écrits autrement');
+  assert.deepEqual(await voir(change(rouge(), {}, { area: undefined })), signale, 'sans zone');
+  assert.deepEqual(await voir(change(rouge(), { info: undefined })), signale, 'sans contenu');
+  assert.deepEqual(await voir(rouge(), change(bulletin(['Var'], 3, 2), { sent: '?' })), [[3], ['meteo']], 'le reste est gardé');
+  // Rien à signaler : aucune alerte, alerte levée sans zone (cas réel et fréquent), alerte illisible mais terminée.
+  assert.deepEqual(await voir(), [[], []]);
+  assert.deepEqual(await voir(change(bulletin(['Gard'], 1, 0, { levee: true }), {}, { area: undefined })), [[], []]);
+  assert.deepEqual(await voir(change(bulletin(['Gard'], 1, 3, { fin: T }), {}, { area: undefined })), [[], []]);
+});
+
+test('réponse météo entièrement illisible : la vigilance précédente reste affichée', async (t) => {
+  let reponse = flux(bulletin(['Gard'], 1, 3));
+  servir(t, (url) => (url.includes('meteoalarm') ? reponse : pageCrues()));
+  const base = ouvrirBase(':memory:');
+  modifierReglages(base, { lieux: NIMES });
+  await actualiserOfficielles(base, T);
+  reponse = flux({ alert: { ...bulletin(['Gard'], 1, 3).alert, sent: '?' } });
+  await actualiserOfficielles(base, T + 10 * MINUTE);
+  const a = lireAlertes(base, T + 10 * MINUTE);
+  assert.deepEqual([a.alertes.map((x) => x.niveau), a.incertains.map((x) => x.service), a.verifieLe!.meteo], [[3], ['meteo'], T]);
+});
+
+test('vigilances : un seul passage à la fois, relancé si la ville change pendant ce temps', async (t) => {
+  let cours: [string, string, string][] = [['L’Ancienne', 'jaune', 'C1']];
+  let liberer = () => {};
+  const attente = new Promise<void>((ok) => { liberer = ok; });
+  let pages = 0;
+  servir(t, async (url) => {
+    if (url.includes('meteoalarm')) return flux();
+    if (url.endsWith('/rss')) { pages++; return pageCrues(...cours); }
+    if (url.includes('C1')) await attente;
+    return station(url);
+  });
+  const base = ouvrirBase(':memory:');
+  modifierReglages(base, { lieux: NIMES });
+  const passage = creerPassages(base);
+  const lent = passage(T);
+  await new Promise((ok) => setTimeout(ok, 30));
+  cours = [['La Récente', 'rouge', 'C2']];
+  modifierReglages(base, { lieux: [...NIMES, lieu('Arles', 'Bouches-du-Rhône', '13')] });
+  await passage(T + 15 * MINUTE);
+  assert.equal(pages, 1, 'pas de second passage pendant le premier');
+  liberer();
+  await lent;
+  await passage(T + 15 * MINUTE + 15_000);
+  assert.equal(pages, 2, 'relancé aussitôt après');
+  assert.match(lireAlertes(base, T + 16 * MINUTE).alertes[0]!.detail, /La Récente/);
+  await passage(T + 20 * MINUTE);
+  assert.equal(pages, 2, 'rien avant dix minutes');
+  // Un échec ne bloque pas les passages suivants.
+  let essais = 0;
+  const fragile = creerPassages(base, async () => { essais++; throw new Error('panne'); });
+  await assert.rejects(fragile(T));
+  await assert.rejects(fragile(T + 11 * MINUTE));
+  assert.equal(essais, 2);
 });

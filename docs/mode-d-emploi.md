@@ -1,6 +1,6 @@
 # Mode d’emploi
 
-Pour la version 0.8.5. Tous les gestes ont aussi un bouton. Les images montrent des données inventées.
+Pour la version 0.8.6. Tous les gestes ont aussi un bouton. Les images montrent des données inventées.
 
 ## Commencer
 1. Ouvrir l’adresse de Briefing dans le navigateur. Hors de la maison, activer Tailscale sur le téléphone.
@@ -104,15 +104,18 @@ Ce repère mesure la reprise d’une information, pas sa véracité. Briefing ne
 Un bandeau orange ou rouge apparaît en haut de l’écran pour :
 - une vigilance météo ou une crue dans vos départements ;
 - une « Info urgente » : un événement grave, récent et sérieux (victimes, danger ou forte ampleur), annoncé par 3 médias fiables en 3 heures ;
-- une « Actualité importante », en orange : un sujet repris par 6 médias fiables en une heure, ou un événement grave dont l’ampleur n’est pas encore connue. Elle passe au rouge si le bilan s’alourdit.
+- une « Actualité importante », en orange : un sujet repris par 6 médias fiables en une heure, ou un événement grave dont l’ampleur n’est pas encore connue. Elle passe au rouge si le bilan s’alourdit dans les 12 heures.
 
 Les deux dernières se coupent séparément dans Paramètres → Alertes.
 
 Une vigilance jaune n’est qu’une ligne dans l’onglet Briefing. La croix masque une alerte jusqu’à la fin de l’épisode ; la suivante s’affichera. Pendant la lecture d’un article sur téléphone ou tablette, l’alerte la plus grave tient sur une ligne : la toucher ramène aux alertes.
 
-« Vigilance non vérifiée » veut dire que le service officiel ne répond pas : l’absence de bandeau ne prouve alors rien, consulter le site officiel.
+« Vigilance non vérifiée » veut dire que l’absence de bandeau ne prouve rien : consulter le site officiel. La raison est indiquée :
+- le service officiel ne répond pas ;
+- une partie de ses bulletins est illisible ;
+- une crue est annoncée sans que son département soit connu. La rivière est nommée : elle peut être loin de chez vous.
 
-**À savoir** : le bandeau n’est visible que dans l’application, sans notification sur le téléphone. Une « Info urgente » est choisie d’après les mots des titres : elle peut manquer un événement ou se tromper. Elle s’affiche même si son thème est masqué ou si elle contient un mot exclu, mais pas si le sujet est déjà lu. Les vigilances météo et crues ne dépendent pas des thèmes. En cas de danger, suivre les consignes officielles et FR-Alert.
+**À savoir** : le bandeau n’est visible que dans l’application, sans notification sur le téléphone. Une « Info urgente » est choisie d’après les mots des titres : elle peut manquer un événement ou se tromper. Elle s’affiche même si son thème est masqué, si elle contient un mot exclu ou si le sujet est déjà lu. Les vigilances météo et crues ne dépendent pas des thèmes. En cas de danger, suivre les consignes officielles et FR-Alert.
 
 ## Les paramètres
 <img src="images/telephone-parametres.png" alt="Liste des paramètres" width="260">

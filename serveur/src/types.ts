@@ -120,6 +120,8 @@ export interface Alertes {
   alertes: Alerte[];
   /** Services officiels sans réponse : l'absence d'alerte ne prouve alors rien. */
   muets: { service: 'meteo' | 'crues'; depuis: number | null }[];
+  /** Services qui ont répondu, mais dont une alerte n'a pas pu être lue ou située. `cours` : rivières de département inconnu. */
+  incertains: { service: 'meteo' | 'crues'; cours: string }[];
   /** Dernière réponse des services officiels ; null sans lieu choisi. */
   verifieLe: { meteo: number | null; crues: number | null } | null;
 }

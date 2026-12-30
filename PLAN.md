@@ -202,7 +202,8 @@ Technique : Vite, React, TypeScript, Node, SQLite, Docker Compose.
 | Hors plan : L’essentiel allégé, thèmes Économie et Sciences, publicités, confort de lecture | Terminé | 0.8.3 |
 | Hors plan : défauts de l’audit du 30/12/2026 | Terminé | 0.8.4 |
 | Hors plan : actualisation visible, geste, alertes rouges et orange séparées | Terminé | 0.8.5 |
-| Hors plan : suite de l’audit (anti-pub, messages officiels, thèmes, flux inhabituels) | À faire | 0.8.6 |
+| Hors plan : alertes manquées ou non vérifiées, d’après l’audit de la 0.8.5 | Terminé | 0.8.6 |
+| Hors plan : suite de l’audit (anti-pub, messages officiels, thèmes, flux inhabituels) | À faire | 0.8.7 |
 | 7 | Facultative, non commencée | — |
 
 Pas encore fait : proposer de mettre en pause les sources jamais lues, et toute la version 2.
