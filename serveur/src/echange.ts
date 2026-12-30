@@ -9,6 +9,10 @@ import { THEMES } from './themes.ts';
 import type { ApercuImport, EvenementDetail, Priorite, Reglages } from './types.ts';
 
 const FORMAT = 1;
+/** Au-delà, un texte est raccourci : la collecte n'a pas de limite, et un seul favori ferait refuser tout le fichier. */
+const TITRE_MAX = 5000;
+const CHAPO_MAX = 50_000;
+const ARTICLES_MAX = 500;
 
 interface SourceExport { cle: string; nom: string; media: string; url: string; theme: string; priorite: Priorite; active: boolean; delaiMuet: number }
 interface FavoriExport { ajouteLe: number; sujet: EvenementDetail }
@@ -41,17 +45,18 @@ const liste = (v: unknown, max: number): Objet[] => {
   if (!Array.isArray(v) || v.length > max) throw abime();
   return v.map(objet);
 };
-const texte = (v: unknown, max = 5000): string => {
-  if (typeof v !== 'string' || v.length > max) throw abime();
-  return v;
+const texte = (v: unknown, max = TITRE_MAX): string => {
+  if (typeof v !== 'string') throw abime();
+  return v.slice(0, max);
 };
 const nombre = (v: unknown): number => {
   if (!Number.isSafeInteger(v) || (v as number) < 0) throw abime();
   return v as number;
 };
 const adresse = (v: unknown): string => {
-  if (!/^https?:\/\//i.test(texte(v)) || !URL.canParse(v as string)) throw abime();
-  return v as string;
+  // Jamais raccourcie : une adresse coupée ne mène nulle part.
+  if (typeof v !== 'string' || !/^https?:\/\//i.test(v) || !URL.canParse(v)) throw abime();
+  return v;
 };
 const theme = (v: unknown): string => {
   if (!THEMES.includes(v as string)) throw abime();
@@ -60,13 +65,15 @@ const theme = (v: unknown): string => {
 
 function lireSujet(v: unknown): EvenementDetail {
   const s = objet(v);
-  const articles = liste(s.articles, 500).map((a) => ({
+  if (!Array.isArray(s.articles)) throw abime();
+  // Du plus récent au plus ancien : les premiers suffisent.
+  const articles = s.articles.slice(0, ARTICLES_MAX).map(objet).map((a) => ({
     source: texte(a.source), reseau: a.reseau === 'Bluesky' || a.reseau === 'Mastodon' ? a.reseau : null, media: texte(a.media),
-    titre: texte(a.titre), chapo: texte(a.chapo, 50_000), url: adresse(a.url), publieLe: nombre(a.publieLe),
+    titre: texte(a.titre), chapo: texte(a.chapo, CHAPO_MAX), url: adresse(a.url), publieLe: nombre(a.publieLe),
   }));
   if (!articles.length || !Array.isArray(s.medias)) throw abime();
   return {
-    id: null, titre: texte(s.titre), chapo: texte(s.chapo, 50_000), theme: theme(s.theme), date: nombre(s.date),
+    id: null, titre: texte(s.titre), chapo: texte(s.chapo, CHAPO_MAX), theme: theme(s.theme), date: nombre(s.date),
     medias: s.medias.map((m) => texte(m)), nbArticles: nombre(s.nbArticles),
     lu: false, misAJour: false, favori: null, avis: 0, motFavori: null, officiel: s.officiel === true, essentiel: true, pub: null, articles,
   };
@@ -99,7 +106,8 @@ function comparer(base: Base, c: Contenu) {
     id: Number(l.id), retire: l.retire_le !== null,
     urls: new Set((JSON.parse(String(l.copie)) as EvenementDetail).articles.map((a) => a.url)),
   }));
-  const avis = new Set(base.prepare('SELECT le, titre FROM avis').all().map((a) => `${a.le} ${a.titre}`));
+  // Titre raccourci comme dans le fichier, sinon l'avis serait ajouté à chaque import.
+  const avis = new Set(base.prepare('SELECT le, titre FROM avis').all().map((a) => `${a.le} ${String(a.titre).slice(0, TITRE_MAX)}`));
   const existante = (s: SourceExport) => sources.find((x) => x.url === s.url || x.cle === s.cle);
   const connu = (f: FavoriExport) => favoris.find((x) => f.sujet.articles.some((a) => x.urls.has(a.url)));
   return {

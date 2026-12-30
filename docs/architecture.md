@@ -1,6 +1,6 @@
 # Architecture
 
-État : version 0.8.9, étapes 1 à 6 développées. L’IA (étape 7) ne l’est pas.
+État : version 0.8.10, étapes 1 à 6 développées. L’IA (étape 7) ne l’est pas.
 
 ## Vue d’ensemble
 ```
@@ -106,7 +106,8 @@ Dates en millisecondes UTC.
 | `journal.ts` | Journal, messages d’échec compréhensibles |
 | `surveillance.ts` | Pannes en cours, état général, démarrages |
 | `echange.ts` | Export et import |
-| `restaurer.ts` | Remplacement de la base, appelé par `restore.sh` |
+| `restaurer.ts` | Commandes appelées par `restore.sh` |
+| `remplacement.ts` | Remplacement du fichier de la base, et reprise après une coupure |
 | `etat.ts` | État d’une source |
 | `page.ts` | Page de contrôle, sur `/controle` |
 | `collecte-unique.ts`, `verifier.ts` | Commandes de contrôle |
@@ -257,6 +258,7 @@ Limite connue : deux articles sur le même fait, mais écrits avec des mots trè
 - Source supprimée ou remplacée pendant sa collecte : la réponse est abandonnée, sans trace.
 - Restauration dans l’application : la sauvegarde est copiée, mise au format actuel, puis chaque table est remplacée dans une seule transaction. L’état actuel est copié avant. Une collecte commencée avant la restauration n’écrit rien après.
 - Contrôle d’une sauvegarde : `integrity_check`, tables présentes, puis même nombre de lignes que la base. Résultat gardé dans `controles.json` ; un fichier modifié depuis est recontrôlé, un par minute.
+- Restauration par `restore.sh` : la sauvegarde est copiée et contrôlée à part, l’ancienne base mise dans `avant-restauration`, puis la nouvelle prend sa place d’un seul coup. Le fichier `en-cours` y reste jusque-là : tant qu’il est présent, l’ancienne base fait foi. L’application le vérifie au démarrage, avant d’ouvrir la base.
 - Contrôle d’une restauration : chaque table est comparée à la sauvegarde avant de valider la transaction ; un écart annule tout.
 - `journal.log`, à côté des sauvegardes et non dans la base, pour survivre à une restauration. Une ligne : date, action, `ok` ou `echec`, détail, séparés par des tabulations, puis nombre de fois et première date si elle s’est répétée dans la journée. Environ 1 000 lignes gardées. Un journal impossible à écrire ne bloque jamais l’opération.
 - L’export contient réglages, sources, favoris et avis ; ni les articles, ni les déjà lus, ni les briefings passés.

@@ -6,7 +6,7 @@ import type { Base } from './base.ts';
 import { lireBriefing } from './briefing.ts';
 import { local } from './calendrier.ts';
 import { config, HEURE, JOUR } from './config.ts';
-import { apercu, exporter, importer } from './echange.ts';
+import { apercu, exporter, importer, lireFichier } from './echange.ts';
 import { ajouterFavori, chercher, detail, donnerAvis, lister, listerFavoris, marquerLus, rechercher, retirerFavori, type Filtres } from './evenements.ts';
 import { disquePlein, journalTexte, lireJournal, noter, raison, signaler } from './journal.ts';
 import { lireArticle } from './lecture.ts';
@@ -169,7 +169,14 @@ const ROUTES: [string, RegExp, (a: Appel) => unknown][] = [
   }],
   ['GET', /^\/api\/export$/, ({ base, reponse }) => {
     reponse.setHeader('Content-Disposition', `attachment; filename="briefing-export-${local(Date.now()).jour}.json"`);
-    return exporter(base);
+    const fichier = exporter(base);
+    try {
+      lireFichier(fichier);
+    } catch (e) {
+      // Le fichier est donné quand même : il contient tout, mais il faut le savoir avant d'en avoir besoin.
+      noter('export', false, `Ce fichier serait refusé à l’import : ${raison(e)}`);
+    }
+    return fichier;
   }],
   ['POST', /^\/api\/import\/essai$/, ({ base, corps }) => apercu(base, corps)],
   ['POST', /^\/api\/import$/, async ({ base, corps }) => {

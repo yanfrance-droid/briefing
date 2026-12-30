@@ -5,6 +5,10 @@ set -euo pipefail
 
 DOSSIER="${BRIEFING_DOSSIER:-/opt/briefing}"
 COPIES_GARDEES=2
+# Présent tant qu'une restauration n'est pas terminée. Git ignore son propre dossier.
+MARQUE_RESTAURATION=.git/briefing-restauration
+# Ce que la sortie du script doit réparer : rien, relancer (application arrêtée), revenir (base peut-être remplacée).
+REPARER=rien
 
 erreur() { echo "❌ $*" >&2; exit 1; }
 outil() { docker compose run --rm --no-deps -T briefing node serveur/src/restaurer.ts "$@" </dev/null; }
@@ -34,13 +38,28 @@ choisir() {
   CHOIX="${fichiers[$((reponse - 1))]}"
 }
 
-revenir() {
-  echo "⚠️  Échec : remise de l'état précédent."
-  docker compose stop briefing || true
-  outil revenir || erreur "L'état précédent n'a pas pu être remis. Il est intact dans le volume, dossier avant-restauration."
+# Appelée à chaque sortie : échec, abandon, Ctrl+C ou connexion perdue. Briefing ne doit pas rester arrêté.
+sortie() {
+  local code=$?
+  # Le rattrapage va jusqu'au bout, même si Ctrl+C est répété ou si le terminal n'existe plus.
+  trap '' INT TERM HUP
+  trap - EXIT
+  set +e
+  [ "$REPARER" != rien ] || exit "$code"
+  if [ "$REPARER" = revenir ]; then
+    echo "⚠️  Échec ou interruption : remise de l'état précédent."
+    docker compose stop briefing
+    outil revenir || erreur "L'état précédent n'a pas pu être remis. Relancer : sudo $DOSSIER/restore.sh"
+  else
+    echo "→ Remise en marche de Briefing"
+  fi
   demarrer || erreur "Briefing ne redémarre pas. Voir : sudo docker logs briefing"
-  noter restauration echec "$CHOIX, par restore.sh : état précédent remis"
-  erreur "Restauration annulée, Briefing fonctionne comme avant."
+  rm -f "$MARQUE_RESTAURATION"
+  if [ "$REPARER" = revenir ]; then
+    noter restauration echec "$CHOIX, par restore.sh : état précédent remis"
+    echo "Restauration annulée, Briefing fonctionne comme avant." >&2
+  fi
+  exit "$code"
 }
 
 main() {
@@ -51,6 +70,17 @@ main() {
   # shellcheck source=outils/nettoyage.sh
   source outils/nettoyage.sh
   [ -d sauvegardes ] || erreur "Aucune sauvegarde dans $DOSSIER/sauvegardes."
+
+  trap sortie EXIT
+  trap 'exit 130' INT TERM
+  # Terminal disparu : y écrire ferait échouer le rattrapage.
+  trap 'exec >/dev/null 2>&1; exit 129' HUP
+  if [ -f "$MARQUE_RESTAURATION" ]; then
+    echo "⚠️  La restauration précédente a été interrompue."
+    REPARER=relancer
+    docker compose stop briefing
+    outil reprendre
+  fi
 
   CHOIX="${1:-}"
   if [ -n "$CHOIX" ]; then CHOIX="$(basename "$CHOIX")"; else choisir; fi
@@ -63,7 +93,11 @@ main() {
   [[ "$reponse" =~ ^[oO] ]] || { echo "Abandon, rien n'a été modifié."; exit 0; }
 
   echo "→ Arrêt de Briefing et copie de l'état actuel"
-  docker compose stop briefing || revenir
+  echo > "$MARQUE_RESTAURATION"
+  REPARER=relancer
+  docker compose stop briefing
+  # Reste éventuel d'une ancienne restauration : à régler avant de copier la base.
+  outil reprendre
   copie="avant-restauration-$(date +%Y%m%d-%H%M%S).db"
   if ! outil copier "$copie"; then
     copie=""
@@ -71,8 +105,11 @@ main() {
   fi
 
   echo "→ Restauration et redémarrage"
-  outil remplacer "$CHOIX" || revenir
-  demarrer || revenir
+  REPARER=revenir
+  outil remplacer "$CHOIX"
+  demarrer
+  REPARER=rien
+  rm -f "$MARQUE_RESTAURATION"
 
   if [ -n "$copie" ]; then
     outil terminer || true

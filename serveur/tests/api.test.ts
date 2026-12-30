@@ -316,3 +316,13 @@ test('une période de plus de 31 jours est refusée, et l’écran ajuste l’au
   assert.deepEqual(ajusterDates('2026-12-20', '2026-12-10', 'du'), { du: '2026-12-20', au: '2026-12-20', limite: false });
   assert.deepEqual(ajusterDates('2026-12-20', '2026-12-10', 'au'), { du: '2026-12-10', au: '2026-12-10', limite: false });
 });
+
+test('un export qui serait refusé à l’import est donné, et signalé au journal', async (t) => {
+  const erreurs = t.mock.method(console, 'error', () => {});
+  assert.equal((await api('GET', 'export')).code, 200);
+  assert.equal(erreurs.mock.callCount(), 0);
+  const { lastInsertRowid } = base.prepare("INSERT INTO avis (valeur, le, theme, titre) VALUES (1, 0, 'theme-disparu', 'x')").run();
+  assert.equal((await api('GET', 'export')).code, 200);
+  assert.match(String(erreurs.mock.calls[0]?.arguments[0]), /^Export : échec\. Ce fichier serait refusé/);
+  base.prepare('DELETE FROM avis WHERE id = ?').run(lastInsertRowid);
+});

@@ -1,6 +1,6 @@
 # Mode d’emploi
 
-Pour la version 0.8.9. Tous les gestes ont aussi un bouton. Les images montrent des données inventées.
+Pour la version 0.8.10. Tous les gestes ont aussi un bouton. Les images montrent des données inventées.
 
 ## Commencer
 1. Ouvrir l’adresse de Briefing dans le navigateur. Hors de la maison, activer Tailscale sur le téléphone.

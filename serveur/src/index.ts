@@ -7,10 +7,13 @@ import { config, HEURE, JOUR, MINUTE } from './config.ts';
 import { preparerPasse } from './passe.ts';
 import { Invalide, lireReglages } from './reglages.ts';
 import { noter, raison, signaler } from './journal.ts';
+import { reprendre } from './remplacement.ts';
 import { noterDemarrage, surveiller } from './surveillance.ts';
 import { sauvegarderSiBesoin, verifierSuivante } from './sauvegarde.ts';
 import { creerServeur } from './serveur.ts';
 
+// Avant d'ouvrir la base : après une restauration coupée, une base vide serait créée à la place de la bonne.
+if (reprendre(config.base)) noter('restauration', false, 'Interrompue : la base d’avant a été remise');
 const base = ouvrirBase(config.base);
 
 function nettoyer() {

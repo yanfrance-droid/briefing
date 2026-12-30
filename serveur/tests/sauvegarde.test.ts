@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import fs, { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -12,6 +12,7 @@ import { apercu, exporter, importer } from '../src/echange.ts';
 import { preparer, lireBriefing } from '../src/briefing.ts';
 import { ajouterFavori, donnerAvis, lister as listerSujets, listerFavoris, marquerLus, retirerFavori } from '../src/evenements.ts';
 import { FICHIER_JOURNAL, journalTexte, lireJournal, noter, raison } from '../src/journal.ts';
+import { remplacer, reprendre, revenir, terminer } from '../src/remplacement.ts';
 import { lireReglages, modifierReglages } from '../src/reglages.ts';
 import { supprimerSource } from '../src/sources.ts';
 import { etatDonnees, lister, restaurer, sauvegarder, sauvegarderSiBesoin, supprimer, verifier, verifierSuivante } from '../src/sauvegarde.ts';
@@ -188,6 +189,34 @@ test('export puis import dans une base neuve, sans doublon au deuxième import',
   verifier();
 });
 
+test('un favori très long ou très suivi n’empêche pas de relire l’export', async () => {
+  const base = remplie();
+  const lemonde = lireSources(base).find((s) => s.cle === 'lemonde')!.id;
+  const T = Date.now();
+  const titre = `Un phare rallumé ${'très '.repeat(1200)}`;
+  enregistrer(base, lemonde, [{ guid: 'l', url: `https://lemonde.fr/${'a'.repeat(6000)}`, titre, chapo: 'b'.repeat(60_000), publieLe: T }], T);
+  const suivi = publier(base, 'https://rfi.fr/suivi', 'Un volcan se réveille');
+  const ajouter = base.prepare(`INSERT INTO articles (source_id, evenement_id, guid, url, titre, chapo, publie_le, collecte_le) VALUES (?, ?, ?, ?, 'Volcan', '', ?, ?)`);
+  for (let i = 0; i < 600; i++) ajouter.run(lemonde, suivi, `v${i}`, `https://lemonde.fr/v${i}`, T - i * 1000, T);
+  const long = Number(base.prepare("SELECT evenement_id AS e FROM articles WHERE guid = 'l'").get()!.e);
+  ajouterFavori(base, long);
+  ajouterFavori(base, suivi);
+  donnerAvis(base, long, 1);
+  const f = fichier(base);
+  const neuve = ouvrirBase(':memory:');
+  for (let i = 0; i < 2; i++) await importer(neuve, f, accepter);
+  const favoris = listerFavoris(neuve);
+  assert.equal(favoris.length, 3);
+  assert.equal(neuve.prepare('SELECT count(*) AS n FROM avis').get()!.n, 2);
+  const [a, b] = ['Un phare', 'Un volcan'].map((d) => favoris.find((e) => e.titre.startsWith(d) || e.titre === 'Volcan' && d === 'Un volcan')!);
+  assert.deepEqual([a!.titre.length, a!.articles[0]!.chapo.length, a!.articles[0]!.url.length], [5000, 50_000, 6019]);
+  assert.equal(b!.articles.length, 500);
+  assert.ok(b!.articles[0]!.publieLe >= b!.articles[499]!.publieLe);
+  // Dans la base d'origine, un titre raccourci reste reconnu.
+  await importer(base, f, accepter);
+  assert.equal(base.prepare('SELECT count(*) AS n FROM avis').get()!.n, 2);
+});
+
 test('un favori importé reste lié au sujet encore présent', async () => {
   const f = fichier(remplie());
   const base = ouvrirBase(':memory:');
@@ -300,4 +329,121 @@ test('une info importante entre dans le briefing même après la suppression d�
   for (const m of ['lemonde', 'rfi', 'france24', 'lefigaro']) publierPar(m, 'Démission surprise du gouvernement norvégien', N + HEURE);
   preparer(base, N + HEURE + MINUTE);
   assert.equal(lireBriefing(base, null)!.sujets[0]!.titre, 'Démission surprise du gouvernement norvégien');
+});
+
+/** Une base et sa sauvegarde, reconnaissables à leur contenu ; `-wal` et `-shm` simulent des écritures pas encore rangées. */
+function preparerRemplacement(nom: string) {
+  const d = join(dossier, nom);
+  mkdirSync(d);
+  const chemin = join(d, 'briefing.db');
+  const source = join(d, 'copie.db');
+  const base = ouvrirBase(chemin);
+  modifierReglages(base, { motsFavoris: ['sauvegarde'] });
+  base.prepare('VACUUM INTO ?').run(source);
+  modifierReglages(base, { motsFavoris: ['actuelle'] });
+  base.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+  base.close();
+  writeFileSync(`${chemin}-wal`, '');
+  writeFileSync(`${chemin}-shm`, 'actuelle');
+  const lire = () => {
+    if (!existsSync(chemin)) return 'ABSENTE';
+    const shm = existsSync(`${chemin}-shm`) ? readFileSync(`${chemin}-shm`, 'utf8') : '';
+    // Sur une copie : ouvrir la base réécrirait ces fichiers.
+    fs.copyFileSync(chemin, join(d, 'lue.db'));
+    const b = new DatabaseSync(join(d, 'lue.db'));
+    const mot = JSON.parse(String(b.prepare("SELECT valeur FROM reglages WHERE cle = 'motsFavoris'").get()?.valeur ?? '["VIDE"]'))[0];
+    b.close();
+    return mot === 'actuelle' && shm !== 'actuelle' ? 'INCOMPLÈTE' : mot;
+  };
+  return { d, chemin, source, attente: join(d, 'avant-restauration'), lire };
+}
+
+test('remplacement coupé à n’importe quel moment : jamais de base perdue, vide ou incomplète', (t) => {
+  const ecritures = ['renameSync', 'rmSync', 'writeFileSync', 'mkdirSync', 'copyFileSync', 'fsyncSync'] as const;
+  let restantes = Infinity;
+  for (const nom of ecritures) {
+    const vraie = fs[nom] as (...a: unknown[]) => unknown;
+    t.mock.method(fs, nom, (...a: unknown[]) => {
+      // Courant coupé : plus aucune écriture, pas même le rattrapage.
+      if (restantes-- <= 0) throw new Error('coupure');
+      return vraie(...a);
+    });
+  }
+  const couper = (apres: number, action: () => void): boolean => {
+    restantes = apres;
+    try {
+      action();
+      return false;
+    } catch (e) {
+      assert.equal((e as Error).message, 'coupure');
+      return true;
+    } finally {
+      restantes = Infinity;
+    }
+  };
+  const vus = new Set<string>();
+  let n = 0;
+  for (let coupe = true; coupe; n++) {
+    const p = preparerRemplacement(`coupure-${n}`);
+    coupe = couper(n, () => remplacer(p.chemin, p.source));
+    reprendre(p.chemin);
+    const resultat = p.lire();
+    assert.ok(['actuelle', 'sauvegarde'].includes(resultat), `coupure après ${n} écritures : ${resultat}`);
+    vus.add(resultat);
+    // Une nouvelle restauration part de la base en place, et sait y revenir.
+    remplacer(p.chemin, p.source);
+    assert.equal(p.lire(), 'sauvegarde');
+    revenir(p.chemin);
+    assert.equal(p.lire(), resultat);
+    assert.ok(!existsSync(p.attente));
+  }
+  assert.ok(n > 10);
+  assert.deepEqual([...vus], ['actuelle', 'sauvegarde']);
+
+  // Le retour lui-même peut être coupé, plusieurs fois.
+  n = 0;
+  for (let coupe = true; coupe; n++) {
+    const p = preparerRemplacement(`retour-${n}`);
+    remplacer(p.chemin, p.source);
+    coupe = couper(n, () => revenir(p.chemin));
+    if (coupe && n > 0) couper(1, () => reprendre(p.chemin));
+    const commence = n > 0;
+    reprendre(p.chemin);
+    assert.equal(p.lire(), commence ? 'actuelle' : 'sauvegarde', `retour coupé après ${n} écritures`);
+  }
+});
+
+test('reste d’une restauration : ni base effacée, ni vieille base remise', () => {
+  // Dossier créé, rien encore déplacé.
+  const vide = preparerRemplacement('reste-vide');
+  mkdirSync(vide.attente);
+  revenir(vide.chemin);
+  assert.equal(vide.lire(), 'actuelle');
+
+  // Restauration réussie par une ancienne version, dont le reste n'a pas été retiré.
+  const vieux = preparerRemplacement('reste-vieux');
+  mkdirSync(vieux.attente);
+  writeFileSync(join(vieux.attente, 'briefing.db'), 'vieille base');
+  assert.equal(reprendre(vieux.chemin), false);
+  writeFileSync(join(vieux.d, 'abimee.db'), 'x'.repeat(5000));
+  assert.throws(() => remplacer(vieux.chemin, join(vieux.d, 'abimee.db')));
+  revenir(vieux.chemin);
+  assert.equal(vieux.lire(), 'actuelle');
+
+  // L'application démarre sur la base restaurée : elle ne la remet pas en cause, et le retour reste possible.
+  const p = preparerRemplacement('demarrage');
+  remplacer(p.chemin, p.source);
+  assert.equal(reprendre(p.chemin), false);
+  assert.equal(p.lire(), 'sauvegarde');
+  revenir(p.chemin);
+  assert.equal(p.lire(), 'actuelle');
+  terminer(p.chemin);
+  assert.equal(p.lire(), 'actuelle');
+
+  // Coupée avec un ancien outil, sans repère : la base manque, elle est remise.
+  const ancien = preparerRemplacement('sans-repere');
+  mkdirSync(ancien.attente);
+  for (const f of ['', '-wal', '-shm']) fs.renameSync(ancien.chemin + f, join(ancien.attente, `briefing.db${f}`));
+  assert.equal(reprendre(ancien.chemin), true);
+  assert.equal(ancien.lire(), 'actuelle');
 });

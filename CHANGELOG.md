@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.8.10] - 30/12/2026
+
+### Corrigé
+- Un favori au texte très long, ou regroupant plus de 500 articles, ne fait plus refuser tout le fichier à l’import : il est raccourci.
+- `restore.sh` coupé en cours de route ne peut plus effacer la base, ni remettre plus tard une vieille base.
+- `restore.sh` interrompu (Ctrl+C, connexion perdue) remet l’état d’avant et redémarre Briefing. Après une coupure de courant, le relancer suffit.
+
+### Ajouté
+- Chaque export est relu aussitôt ; s’il devait être refusé à l’import, une ligne du journal le dit.
+- 4 tests automatiques de plus, 125 au total.
+
 ## [0.8.9] - 30/12/2026
 
 ### Modifié

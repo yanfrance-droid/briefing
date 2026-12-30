@@ -9,7 +9,7 @@ const LIGNES_MAX = 1000;
 
 const SAUVEGARDES: Partial<Record<string, string>> = {
   'sauvegarde-auto': 'Sauvegarde automatique', 'sauvegarde-manuelle': 'Sauvegarde manuelle', 'sauvegarde-mise-a-jour': 'Sauvegarde avant mise à jour',
-  restauration: 'Restauration', verification: 'Vérification', import: 'Import', suppression: 'Suppression',
+  restauration: 'Restauration', verification: 'Vérification', import: 'Import', export: 'Export', suppression: 'Suppression',
 };
 /** Titre d'une réussite, puis d'un échec. */
 const SYSTEME: Partial<Record<string, [string, string]>> = {

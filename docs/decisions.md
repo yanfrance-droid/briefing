@@ -118,3 +118,5 @@ Les décisions du 29/12/2026 viennent de `PLAN.md`, version 6 ; c’est la date 
 | 30/12/2026 | Les dates futures sont ignorées, pas corrigées | Avec une horloge en retard au démarrage, ce sont les bonnes dates qui paraissent futures |
 | 30/12/2026 | Période de 31 jours au plus | Une liste de 365 jours bloquait l’application 15 secondes ; 31 jours demandent environ 2 secondes pour 365 000 articles sur le PC de développement |
 | 30/12/2026 | Messages Mastodon et Bluesky coupés à 5 000 caractères | Un message de 60 000 caractères bloquait l’application 5,7 secondes ; les vrais sont bien plus courts |
+| 30/12/2026 | À l’import, un texte trop long est raccourci, un champ incorrect fait refuser le fichier | Un seul favori ne doit pas bloquer tous les autres ; un fichier piégé ne doit rien modifier |
+| 30/12/2026 | Après une coupure, un repère dit quelle base est la bonne | Deviner d’après les fichiers présents pouvait effacer la base ou remettre une vieille |
