@@ -36,6 +36,26 @@ test('chaque sujet va dans son thème, et reste en place dans le doute', () => {
     ['france', 'L’Assemblée nationale rejette le projet de loi', 'politique'],
     ['france', 'Un suspect mis en examen pour meurtre à Lyon', 'justice'],
     ['france', 'Sécheresse : les nappes phréatiques au plus bas', 'environnement'],
+    ['france', 'Le lycée Faure rouvre après les travaux', 'france'],
+    ['france', 'L’avenue Hollande fermée à la circulation', 'france'],
+    ['france', 'Horizons lointains : les Français voyagent plus', 'france'],
+    ['france', 'La renaissance d’un village inventé', 'france'],
+    ['france', 'Le maréchal-ferrant, un métier qui attire', 'france'],
+    ['france', 'Attal remporte le tournoi d’échecs de Nantes', 'france'],
+    ['france', 'Gabriel Attal visite une usine', 'politique'],
+    ['france', 'Attal annonce sa candidature', 'politique'],
+    ['france', 'Faure réélu à la tête du Parti socialiste', 'politique'],
+    ['france', 'Un footballeur arrêté par une blessure', 'france'],
+    ['france', 'Un homme arrêté par la police à Lyon', 'justice'],
+    ['france', 'Le procès-verbal électronique arrive dans les communes', 'france'],
+    ['france', 'Le tribunal des élèves, une pièce jouée au collège', 'france'],
+    ['france', 'Ours en peluche : une boutique ouvre à Lyon', 'france'],
+    ['france', 'Un comédien de théâtre condamné à dix ans de prison après un spectacle', 'justice'],
+    ['france', 'Une association victime d’un piratage, plainte déposée', 'tech'],
+    ['france', 'Un homme condamné pour le piratage d’une mairie', 'justice'],
+    ['economie', 'Une présidentielle sans suspense en Serbie', 'monde'],
+    ['economie', 'Deux astronautes réparent la station spatiale', 'sciences'],
+    ['sciences', 'Énergies fossiles : la pollution progresse', 'environnement'],
     ['france', 'La fête des voisins revient ce week-end', 'france'],
     ['france', 'Donald Trump reçoit le président ukrainien à Washington', 'monde'],
     ['france', 'En Italie, un homme condamné à dix ans de prison pour meurtre', 'monde'],
@@ -118,8 +138,10 @@ test('l’essentiel : ni fiche technique ni message de communication d’un orga
 test('dons, abonnements et guides de fête sont écartés dans tous les médias', () => {
   const raison = (titre: string) => raisonPub({ url: 'https://x.fr/article/1', titre, theme: 'france', pub: null });
   for (const t of ['Soutenez notre journal avant minuit', 'Derniers jours pour découvrir nos abonnements cadeaux', 'Quel vin choisir pour les fêtes ?',
+    'Profitez de -50 % sur votre abonnement', 'Abonnement : −50 % pendant un an', 'Offrez un abonnement à vos proches', 'Abonnez-vous à notre lettre',
     'Dix idées cadeaux pour Noël', 'Les restaurants où fêter le Nouvel An']) assert.ok(raison(t), t);
   for (const t of ['Les dons aux associations reculent', 'Arnaque : ces faux messages « faites un don »', 'Pourquoi nos abonnements coûtent plus cher',
+    'Abonnez-vous à moins de sucre, dit le ministre', 'Soutenez votre journal : le Sénat vote une aide', 'Les abonnements : -10 % en un an',
     'Le prix du foie gras grimpe avant Noël', '« Soutenez-nous », demandent les pompiers', 'Un incendie ravage un restaurant à Noël',
     'Don du sang : les réserves au plus bas']) assert.equal(raison(t), null, t);
 });
@@ -127,9 +149,15 @@ test('dons, abonnements et guides de fête sont écartés dans tous les médias'
 test('le filtre anti-pub reconnaît les annonces sans jeter les actualités', () => {
   const raison = (titre: string, theme = 'tech', url = 'https://x.fr/article/1') => raisonPub({ url, titre, theme, pub: null });
   for (const t of ['Bon plan : ce casque chute de prix', 'Cet écran profite de 170 € de remise', 'Cette imprimante est à moins de 500 €',
+    'Ce casque Zorglub passe sous les 200 euros', 'Cet aspirateur chute à 1 149 €', 'Offre limitée : ce VPN à 2 € par mois',
+    'Soldes : les 10 meilleures offres sur les smartphones', '-40 % sur cette montre connectée', 'Vente flash sur les écrans', 'Une montre utile (en partenariat avec Zorglub)',
     'Les meilleurs VPN de 2027', 'Test du nouveau téléphone Zorglub', 'Jusqu’à 1 million d’euros de récompenses, comment participer ?']) assert.ok(raison(t), t);
   for (const t of ['L’État vise 5 milliards d’euros d’économies', 'Une fusée testée avec succès', 'La meilleure image jamais prise de Mars',
-    'Le prix des voitures électriques baisse', 'Ethereum teste une nouvelle défense']) assert.equal(raison(t), null, t);
+    'Test nucléaire : un pays inventé annonce un essai', 'Test de dépistage du cancer : une méthode validée', 'Test : le ministère essaie une alerte sur les téléphones',
+    'Le prix choc de l’électricité inquiète', 'Black Friday : la répression des fraudes alerte', 'Black Friday : les ventes reculent de 5 %', 'Programme de bonus : la plateforme condamnée',
+    'Comparatif : l’Europe en retard sur les puces', 'En partenariat avec la NASA, l’ESA lance une sonde', 'L’ESA lance une sonde en partenariat avec la NASA',
+    'Cette citadine passe sous les 20 000 euros', 'Le prix des voitures électriques baisse', 'Ethereum teste une nouvelle défense']) assert.equal(raison(t), null, t);
+  assert.equal(raison('Cette action passe sous les 10 euros', 'finance'), null);
   assert.equal(raison('Les soldes et le Black Friday divisent les commerçants', 'france'), null, 'les généralistes ne sont pas jugés au titre');
   assert.ok(raison('Un radiateur silencieux', 'france', 'https://x.fr/conso/bons-plans/radiateur'));
 });

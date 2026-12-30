@@ -31,8 +31,13 @@ export function adresseCollecte(url: string): string {
   return `https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor=${encodeURIComponent(page.compte)}&limit=50&filter=posts_no_replies`;
 }
 
+/** Rendez-vous, recrutement ou anecdote : en tête du message, tout le reste en parle. */
+const ANNONCE = /^\W*newsletter\b|\b(candidatez|nous recrutons|on recrute|recrute ses|we(’|')re hiring|webinaire|save the date|jeu[- ]concours|le saviez-vous)/i;
 /** Vœux, recrutement, dons et invitations : pas de l'actualité. */
 const SANS_INFO = /^\s*newsletter\b|\b(joyeux no[ëe]l|joyeuses f[êe]tes|bonnes f[êe]tes|bonne ann[ée]e|meilleurs v[œo]e?ux|candidatez|nous recrutons|on recrute|recrute ses|rejoignez[- ]?(nous|le|la)?|we(’|')re hiring|webinaire|inscrivez-vous|abonnez-vous|faites un don|le saviez-vous|save the date|jeu[- ]concours)/i;
+const VOEUX = /\b(joyeux no[ëe]l|joyeuses f[êe]tes|bonnes f[êe]tes|bonne ann[ée]e|meilleurs v[œo]e?ux)/i;
+/** Sujets trop sérieux pour être perdus à cause d'une formule de politesse ou d'une invitation. */
+const SERIEUX = /\b(vigilance|alertes?|urgence|danger\w*|temp[êe]tes?|cyclones?|crues?|inondations?|canicule|[ée]pid[ée]mies?|contamin\w+|rappel (de|du|des)|vuln[ée]rabilit[ée]s?|failles?|cyberattaques?|[ée]vacu\w+|d[ée]c[èe]s|morts?)(?![\p{L}])/iu;
 const LONGUEUR_TITRE = 150;
 /** Bien au-delà d'un vrai message : un texte démesuré bloquerait l'application pendant son découpage. */
 const MESSAGE_MAX = 5000;
@@ -51,10 +56,26 @@ function nettoyer(texte: string): string[] {
     .trim()).filter((l) => /[\p{L}\p{N}]{2}/u.test(l));
 }
 
+/** Retire les phrases d'invitation ; null si le message ne contient rien d'autre d'utile. */
+function utile(message: string): string | null {
+  if (!SANS_INFO.test(message)) return message;
+  // Les séparateurs sont gardés un rang sur deux, pour rendre le reste du message tel quel.
+  const morceaux = message.split(/((?<=[.!?…])\s+|\n+)/);
+  const premiere = morceaux.find((m) => /[\p{L}\p{N}]{2}/u.test(m)) ?? '';
+  if (ANNONCE.test(premiere)) return null;
+  const reste = morceaux.map((m) => {
+    if (!SANS_INFO.test(m)) return m;
+    // « Prudence sur les routes : abonnez-vous à nos alertes » : seul le début informe.
+    const debut = /^(.*?)\s+:\s/su.exec(m)?.[1] ?? '';
+    return SANS_INFO.test(debut) ? '' : debut;
+  }).join('');
+  return !SANS_INFO.test(premiere.split(/\s+:\s/)[0]!) && !VOEUX.test(message) || SERIEUX.test(reste) ? reste : null;
+}
+
 /** Sépare un message en titre et résumé ; null s'il n'apporte pas d'information. */
 export function decouper(brut: string): { titre: string; chapo: string } | null {
-  const message = brut.slice(0, MESSAGE_MAX);
-  if (SANS_INFO.test(message)) return null;
+  const message = utile(brut.slice(0, MESSAGE_MAX));
+  if (message === null) return null;
   const lignes = nettoyer(message);
   while (lignes.length > 1 && lignes[0]!.length < 15) lignes.splice(0, 2, `${lignes[0]} ${lignes[1]}`);
   const complet = lignes.join(' ');
@@ -113,7 +134,7 @@ export function lireBluesky(json: string, maintenant: number): ArticleRecu[] {
     const titreCarte = carte?.title?.replace(/\s+/g, ' ').trim() ?? '';
     const lien = titreCarte.length >= 15 ? adresseCanonique(carte!.uri) : null;
     const url = lien ?? `https://bsky.app/profile/${post.author.handle}/post/${post.uri.split('/').at(-1)}`;
-    const complet = nettoyer(message).join(' ');
+    const complet = nettoyer(utile(message) ?? '').join(' ');
     const theme = themeDrapeaux(message);
     // Un même article annoncé plusieurs fois n'est gardé qu'une fois, à sa première date.
     articles.set(url, {

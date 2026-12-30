@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.8.12] - 30/12/2026
+
+### Corrigé
+- Un message officiel n’est plus perdu parce qu’il se termine par une invitation (« Abonnez-vous aux notifications ») : seule cette phrase est retirée.
+- Filtre anti-pub : des actualités comme « Test nucléaire » ou « Black Friday : les ventes reculent » ne sont plus écartées ; les offres claires (« -50 % sur votre abonnement », « Ce casque passe sous les 200 euros ») le sont.
+- Thèmes : un nom ambigu (Faure, Hollande, Attal, Horizons, Renaissance) ne suffit plus pour Politique. Une cyberattaque va dans Tech, une élection à l’étranger dans Monde.
+- Sources ajoutées : titres mis en forme, liens incomplets, dates en français ou sans fuseau, résumés placés ailleurs et flux Atom préfixés sont lus correctement.
+
+### Ajouté
+- 4 tests automatiques de plus, 131 au total.
+
 ## [0.8.11] - 30/12/2026
 
 ### Corrigé

@@ -122,3 +122,6 @@ Les décisions du 29/12/2026 viennent de `PLAN.md`, version 6 ; c’est la date 
 | 30/12/2026 | Après une coupure, un repère dit quelle base est la bonne | Deviner d’après les fichiers présents pouvait effacer la base ou remettre une vieille |
 | 30/12/2026 | `npm test` donne à chaque fichier de tests un dossier temporaire | Les tests ajoutaient de fausses lignes au journal de `donnees/` |
 | 30/12/2026 | L’adresse privée reste dans l’historique Git | Inutilisable depuis Internet ; réécrire l’historique gênerait `update.sh` |
+| 30/12/2026 | Filtre anti-pub : dans le doute, l’article est gardé | Une publicité de trop gêne moins qu’une actualité perdue |
+| 30/12/2026 | Un nom politique ambigu demande un second indice | Faure, Hollande ou Horizons désignent aussi des lieux et des choses |
+| 30/12/2026 | Une date en chiffres se lit jour d’abord | L’application est française ; l’ordre américain ne sert que si l’autre est impossible |

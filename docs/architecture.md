@@ -1,6 +1,6 @@
 # Architecture
 
-État : version 0.8.11, étapes 1 à 6 développées. L’IA (étape 7) ne l’est pas.
+État : version 0.8.12, étapes 1 à 6 développées. L’IA (étape 7) ne l’est pas.
 
 ## Vue d’ensemble
 ```
@@ -208,9 +208,10 @@ Limite connue : les règles préfèrent ne pas déplacer un sujet plutôt que se
 
 ## L’essentiel et filtre anti-pub
 - **L’essentiel** : au moins 2 médias, dont un qui n’appartient pas à la presse crypto ; ou organisme officiel (ANSM, HAS, Santé publique France, Météo-France, Insee, ANSSI, AMF), thème local, mot favori. Un organisme seul ne suffit pas pour une fiche de sécurité de l’ANSM non adressée aux patients (`FICHE`, `POUR_TOUS`), ni pour un message de communication (`ANIMATION`), sauf mot d’alerte dans le titre (`ALERTE`).
-- **Publicité** : reconnue au dossier de l’adresse ou à la rubrique du flux (colonne `articles.pub`), puis au titre : dons, abonnements et guides de fête dans tous les médias (`PARTOUT`), sauf si le titre parle d’arnaque ou d’enquête ; autres offres pour les seules sources tech, sciences, crypto et finance. Un sujet n’est écarté que si tous ses articles sont commerciaux.
+- **Publicité** : reconnue au dossier de l’adresse ou à la rubrique du flux (colonne `articles.pub`), puis au titre : dons, abonnements et guides de fête dans tous les médias (`PARTOUT`), sauf si le titre parle d’arnaque, de justice, de loi ou de ventes (`ACTUALITE`) ; dans le doute, l’article est gardé. Autres offres pour les seules sources tech, sciences, crypto et finance. Un sujet n’est écarté que si tous ses articles sont commerciaux.
 - Mesure du 29/12/2026 : 11 publicités écartées sur 1 175 articles, aucune actualité écartée à tort ; sur 24 heures, 78 sujets dans L’essentiel sur 390.
 - Mesure du 30/12/2026 : L’essentiel passe de 86 à 74 sujets sur 3 jours, de 67 à 57 sur 24 heures ; 6 annonces de plus écartées sur 1 035 articles, aucune actualité.
+- Mesure du 30/12/2026 (0.8.12), avant et après sur 1 500 articles réels : 7 changent de thème, tous à raison ; les mêmes publicités sont écartées, aucune oubliée repérée ; un message officiel de plus gardé, l’annonce d’une tempête.
 - **Limites** : le nombre de médias mesure la reprise d’une information, pas sa véracité. Une publicité non signalée et au titre neutre passe.
 
 ## Tris
@@ -228,6 +229,7 @@ L’interface attend une réponse 15 secondes au plus (davantage pour une lectur
 ## Collecte
 - Toutes les 30 secondes, le serveur lance les sources arrivées à échéance : 5 minutes en priorité haute, 30 en normale ; 4 à la fois.
 - Une coupure ou une erreur du serveur distant donne lieu à 3 nouveaux essais ; un refus (403, 404) n’est pas réessayé avant l’échéance suivante.
+- Flux inhabituels : un lien incomplet part de l’adresse du site, une date sans fuseau est à l’heure de l’application, « 05/12/2026 » est le 5 décembre. Sans résumé, les 500 premiers caractères de l’article en tiennent lieu.
 - Un résumé est lu jusqu’à 100 000 caractères, un flux jusqu’à 1 000 articles.
 - Disque plein : l’erreur va au journal, la source n’est pas mise en cause et garde son rythme.
 - **En panne** : 3 collectes de suite en échec. **Muette** : aucun article récent dans le délai propre à la source.
@@ -236,7 +238,7 @@ L’interface attend une réponse 15 secondes au plus (davantage pour une lectur
 ## Bluesky et Mastodon
 - L’adresse de la page suffit. Bluesky est lu par son accès public, sans clé ; Mastodon par le flux RSS de la page.
 - Bluesky : réponses et partages écartés, ainsi que les comptes qui refusent la lecture sans connexion. Mastodon : le flux de la page est pris tel quel.
-- Messages sans information écartés par une liste d’expressions (vœux, recrutement, dons, invitations) et une longueur minimale. Le tri est imparfait : quelques messages promotionnels passent.
+- Vœux, recrutements, rendez-vous et messages trop courts sont écartés. Une invitation (« Inscrivez-vous… ») placée à côté d’une information est seule retirée ; un mot sérieux (vigilance, tempête, épidémie, faille) fait garder le reste. Le tri est imparfait : quelques messages promotionnels passent.
 - Titre : celui de l’article joint s’il y en a un, sinon la première phrase du message, coupée à 150 caractères au plus.
 - Dans un sujet, l’article d’un média est préféré au message pour le titre affiché.
 - Thème des comptes généralistes : les drapeaux du message indiquent France ou Monde.

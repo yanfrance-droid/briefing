@@ -208,7 +208,7 @@ Technique : Vite, React, TypeScript, Node, SQLite, Docker Compose.
 | Hors plan : flux piégé, horloge déréglée, longues périodes, d’après l’audit de la 0.8.5 | Terminé | 0.8.9 |
 | Hors plan : export toujours relisible, restauration coupée, d’après l’audit de la 0.8.5 | Terminé | 0.8.10 |
 | Hors plan : finitions (tests, fuseau de `/controle`, textes, adresse privée), d’après l’audit de la 0.8.5 | Terminé | 0.8.11 |
-| Hors plan : suite de l’audit (anti-pub, messages officiels, thèmes, flux inhabituels) | À faire | 0.8.12 |
+| Hors plan : suite de l’audit (anti-pub, messages officiels, thèmes, flux inhabituels) | Terminé | 0.8.12 |
 | 7 | Facultative, non commencée | — |
 
 Pas encore fait : proposer de mettre en pause les sources jamais lues, et toute la version 2.

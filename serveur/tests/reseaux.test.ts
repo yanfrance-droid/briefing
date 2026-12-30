@@ -42,6 +42,28 @@ test('un message devient un titre et un résumé lisibles', () => {
   }
 });
 
+test('une invitation ne fait pas perdre l’information qui l’accompagne', () => {
+  const lu = (m: string) => { const d = decouper(m); return d && `${d.titre} | ${d.chapo}`; };
+  const utiles: [string, string][] = [
+    ['🔴 Vigilance rouge crues : évitez tout déplacement. Inscrivez-vous à FR-Alert pour être prévenu.', 'Vigilance rouge crues : évitez tout déplacement | '],
+    ['La tempête Zorglub traversera le pays vendredi. Elle appelle à la prudence : abonnez-vous à nos notifications ! 📱',
+      'La tempête Zorglub traversera le pays vendredi | Elle appelle à la prudence'],
+    ['Les hôpitaux inventés sont saturés par la grippe.\nLe saviez-vous ? Le masque réduit la transmission.', 'Les hôpitaux inventés sont saturés par la grippe | Le masque réduit la transmission.'],
+    ['Une faille critique touche des pare-feux : corrigez sans attendre. Webinaire demain à 14 h.', 'Une faille critique touche des pare-feux : corrigez sans attendre | '],
+    ['Bonne année à tous ! Vigilance orange neige dans douze départements inventés.', 'Vigilance orange neige dans douze départements inventés | '],
+  ];
+  for (const [m, attendu] of utiles) assert.equal(lu(m), attendu);
+  for (const m of ['Webinaire : inscrivez-vous pour découvrir nos nouveaux outils statistiques en ligne.',
+    'Save the date : séminaire sur les épidémies de grippe, le 18 novembre à Testville. Inscrivez-vous gratuitement.',
+    'Notre équipe reste mobilisée jour et nuit pour vous informer. Bonne année et à bientôt !',
+    'Le saviez-vous ? Toute personne peut nous écrire pour poser une question sur nos services.',
+    'Attention : participez à notre jeu concours et inscrivez-vous au webinaire du mois prochain.']) assert.equal(lu(m), null, m);
+  // Article joint : l'invitation ne reste pas dans le résumé.
+  const embed = { external: { uri: 'https://x.fr/tempete', title: 'La tempête Zorglub arrive vendredi' } };
+  const [a] = lireBluesky(page(message('Une tempête traversera le pays vendredi après-midi. Abonnez-vous à notre lettre.', { embed })), T);
+  assert.deepEqual([a!.titre, a!.chapo], ['La tempête Zorglub arrive vendredi', 'Une tempête traversera le pays vendredi après-midi.']);
+});
+
 test('une idée reçue n’est jamais présentée comme un fait', () => {
   assert.equal(decouper('#IdéeReçue | « Les Français travaillent 35 heures par semaine. »\nLa durée habituelle est de 38,9 heures.')?.titre,
     'Idée reçue : « Les Français travaillent 35 heures par semaine. »');

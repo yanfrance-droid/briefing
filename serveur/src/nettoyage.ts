@@ -1,4 +1,5 @@
 import { decodeHTML } from 'entities';
+import { local } from './calendrier.ts';
 
 const BLOCS = /<\/?(?:p|div|br|li|ul|ol|h[1-6]|figure|figcaption|blockquote|table|tr|td|img|hr)\b[^>]*>/gi;
 
@@ -34,11 +35,13 @@ export function nettoyerChapo(brut: string): string {
 
 const SUIVI = /^(?:utm_.*|xtor|at_.*|fbclid|gclid|mc_cid|mc_eid)$/i;
 
-/** Adresse sans paramètres de suivi ni ancre ; null si elle n'est pas une adresse web. */
-export function adresseCanonique(brute: string): string | null {
+/** Adresse sans paramètres de suivi ni ancre ; null si elle n'est pas une adresse web. Une adresse incomplète part de `depuis`. */
+export function adresseCanonique(brute: string, depuis?: string): string | null {
+  const adresse = decodeHTML(brute.trim());
+  if (!adresse) return null;
   let url: URL;
   try {
-    url = new URL(decodeHTML(brute.trim()));
+    url = new URL(/^www\./i.test(adresse) ? `https://${adresse}` : adresse, depuis);
   } catch {
     return null;
   }
@@ -49,8 +52,43 @@ export function adresseCanonique(brute: string): string | null {
   return url.href;
 }
 
+const MOIS = ['jan', 'f[eé]v|feb', 'mar', 'avr|apr', 'mai|may', 'juin|jun', 'juil|jul', 'ao[uû]|aug', 'sep', 'oct', 'nov', 'd[eé]c'].map((m) => new RegExp(`^(${m})`));
+const HEURE_LUE = '(?:,?(?: |t)(?:[àa] )?(\\d{1,2})(?:[:h](\\d{2}))?(?::(\\d{2})(?:\\.\\d+)?)?)?';
+/** « mar. 29 décembre 2026 10:00 », « 29/12/2026 » (jour d'abord) et « 2026-12-29 10:00 ». */
+const EN_LETTRES = new RegExp(`^(?:\\p{L}+\\.?,? )?(\\d{1,2})(?:er)? (\\p{L}+)\\.?,? (\\d{4})${HEURE_LUE} ?(.*)$`, 'u');
+const EN_CHIFFRES = new RegExp(`^(\\d{1,2})/(\\d{1,2})/(\\d{4})${HEURE_LUE} ?(.*)$`);
+const SANS_FUSEAU = new RegExp(`^(\\d{4})-(\\d{2})-(\\d{2})${HEURE_LUE}$`);
+
+/** Décalage en minutes ; null pour l'heure de l'application, undefined si l'écriture est inconnue. */
+function decalage(zone: string): number | null | undefined {
+  if (!zone || zone === 'europe/paris') return null;
+  if (/^(z|ut|utc|gmt)$/.test(zone)) return 0;
+  if (zone === 'cet') return 60;
+  if (zone === 'cest') return 120;
+  const m = /^([+-])(\d{2}):?(\d{2})$/.exec(zone);
+  return m ? (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3])) : undefined;
+}
+
+/** Les écritures que `Date.parse` refuse ou comprend de travers : mois en français, jour en premier, heure sans fuseau. */
+function lireDate(brute: string): number {
+  const t = brute.trim().slice(0, 100).toLowerCase().replace(/\s+/g, ' ');
+  let m = EN_LETTRES.exec(t);
+  let [jour, mois, annee] = m ? [Number(m[1]), MOIS.findIndex((x) => x.test(m![2]!)) + 1, Number(m[3])] : [0, 0, 0];
+  if (!m && (m = EN_CHIFFRES.exec(t))) [jour, mois, annee] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  if (!m && (m = SANS_FUSEAU.exec(t)) && m[4]) [annee, mois, jour] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  // Mois en premier, à l'américaine : seulement si l'autre lecture est impossible.
+  if (mois > 12 && jour <= 12) [jour, mois] = [mois, jour];
+  const zone = decalage((m?.[7] ?? '').replace(/[()]/g, '').trim());
+  if (!m || zone === undefined || mois < 1 || mois > 12 || jour < 1 || jour > 31) return Date.parse(brute.trim());
+  const utc = Date.UTC(annee, mois - 1, jour, Number(m[4] ?? 0), Number(m[5] ?? 0), Number(m[6] ?? 0));
+  if (zone !== null) return utc - zone * 60_000;
+  const ici = (ms: number) => { const l = local(ms); return Date.parse(`${l.jour}T${l.heure}:00Z`) - Math.floor(ms / 60_000) * 60_000; };
+  // Deux fois : le décalage peut changer entre les deux instants, au passage à l'heure d'été.
+  return utc - ici(utc - ici(utc));
+}
+
 /** Date en millisecondes. Absente, illisible ou future : heure de collecte. */
 export function datePublication(brute: string, maintenant: number): number {
-  const date = Date.parse(brute.trim());
+  const date = lireDate(brute);
   return Number.isNaN(date) || date > maintenant ? maintenant : date;
 }

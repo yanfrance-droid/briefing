@@ -44,15 +44,16 @@ const MOTS: Record<string, { fort: RegExp; faible: RegExp }> = {
     faible: /\b(epargne|placements?|investisseurs?|actionnaires?|impots?|fiscal(e|ite)?|banques?|bancaires?|patrimoine|rendement|taux|credit|pret|inflation|retraite|virements?|cheques?|moyens? de paiement|heritage|donation)\b/g,
   },
   politique: {
-    fort: /\b(assemblee nationale|senat|senat(eur|rice)s?|deputee?s?|premiere? ministre|elysee|matignon|legislatives|municipales|senatoriales|conseil des ministres|motion de censure|49\.3|\brn\b|\blfi\b|rassemblement national|france insoumise|parti socialiste|\bps\b|les republicains|\blr\b|renaissance|horizons|ecologistes|reconquete|place publique|macron(ie|istes?)?|melenchon|le pen|bardella|retailleau|glucksmann|edouard philippe|attal|wauquiez|ruffin|faure|tondelier|zemmour|marechal|villepin|darmanin|lecornu|hollande|sarkozy|bayrou|budget 20\d\d|projet de loi|proposition de loi|remaniement)\b/g,
-    faible: /\b(ministres?|gouvernement|candidate?s?|candidature|electoral(e|es)?|elections?|electeurs?|scrutin|sondages?|presidentielles?|la gauche|la droite|extreme droite|ultradroite|parlement(aires?)?|elue?s?|depute|politiques?|meeting|opposition|coalition|budget)\b/g,
+    fort: /\b(assemblee nationale|senat|senat(eur|rice)s?|deputee?s?|premiere? ministre|elysee|matignon|legislatives|municipales|senatoriales|conseil des ministres|motion de censure|49\.3|\brn\b|\blfi\b|rassemblement national|france insoumise|parti socialiste|\bps\b|les republicains|\blr\b|ecologistes|macron(ie|istes?)?|melenchon|le pen|bardella|retailleau|glucksmann|edouard philippe|gabriel attal|wauquiez|francois ruffin|olivier faure|tondelier|zemmour|marion marechal|dominique de villepin|darmanin|lecornu|francois hollande|sarkozy|bayrou|budget 20\d\d|projet de loi|proposition de loi|remaniement)\b/g,
+    // Noms qui sont aussi ceux de lieux, d'autres personnes ou de choses : il faut un second indice.
+    faible: /\b(attal|ruffin|faure|marechal(?!-)|villepin|hollande|renaissance|horizons|reconquete|place publique|ministres?|gouvernement|candidate?s?|candidature|electoral(e|es)?|elections?|electeurs?|scrutin|sondages?|presidentielles?|la gauche|la droite|extreme droite|ultradroite|parlement(aires?)?|elue?s?|depute|politiques?|meeting|opposition|coalition|budget)\b/g,
   },
   justice: {
-    fort: /\b(mise?s? en examen|gardes? a vue|homicides?|meurtres?|assassinats?|assassinee?s?|feminicides?|viols?|violee?s?|cour d.assises|cour d.appel|assises|tribunal|proces|parquet|procureure?|condamnee?s?|requisitoire|ecrouee?s?|incarceree?s?|detention provisoire|prison (ferme|avec sursis)|ans de prison|mois de prison|relaxee?s?|acquittee?s?|narcotraf\w*|trafic de (drogue|stupefiants)|trafiquants?|cambriol\w*|braquages?|fusillade|coups de (feu|couteau)|poignardee?s?|agress(ion|ee?s?|eurs?)|agressions? sexuelles?|enlevements?|sequestr\w+|escroquer\w+|escrocs?|interpellee?s?|interpellations?|arretee?s? par|autopsie|rixe|incendie criminel|banditisme|abattue?s?|retrouvee?s? morte?s?|corps (sans vie|retrouve)|appel a temoins|alerte enlevement|refus d.obtemperer|police judiciaire|cold case|reclusion|reseau de prostitution|proxenet\w+|demantelee?s?|jugee?s? pour)\b/g,
+    fort: /\b(mise?s? en examen|gardes? a vue|homicides?|meurtres?|assassinats?|assassinee?s?|feminicides?|viols?|violee?s?|cour d.assises|cour d.appel|assises|tribunal|proces(?!-verba)|parquet(?! (flottant|en |massif|stratifie))|procureure?|condamnee?s?|requisitoire|ecrouee?s?|incarceree?s?|detention provisoire|prison (ferme|avec sursis)|ans de prison|mois de prison|relaxee?s?|acquittee?s?|narcotraf\w*|trafic de (drogue|stupefiants)|trafiquants?|cambriol\w*|braquages?|fusillade|coups de (feu|couteau)|poignardee?s?|agress(ion|ee?s?|eurs?)|agressions? sexuelles?|enlevements?|sequestr\w+|escroquer\w+|escrocs?|interpellee?s?|interpellations?|arretee?s? par (la |les |des |le |un |une )?(police|policiers?|policieres?|gendarm\w+|bac|brigade|raid|gign|enqueteurs|forces de l'ordre|douan\w+)|autopsie|rixe|incendie criminel|banditisme|abattue?s?|retrouvee?s? morte?s?|corps (sans vie|retrouve)|appel a temoins|alerte enlevement|refus d.obtemperer|police judiciaire|cold case|reclusion|reseau de prostitution|proxenet\w+|demantelee?s?|jugee?s? pour)\b/g,
     faible: /\b(enquetes?|police|policiers?|policieres?|gendarm\w+|suspects?|victimes?|plaintes?|justice|juges?|jugee?s?|avocate?s?|en fuite|delit de fuite|tuee?s?|mort|morte|deces|disparition|disparue?s?|accident|incendie|drame|vols?|volee?s?|violences?|detenue?s?|prison|blessee?s?|drogue|cannabis|cocaine|saisie|delinquan\w+|harcelement|recherches|introuvable|terroris\w+|bracelet electronique|tirs?|balles?|pompiers|couteau)\b/g,
   },
   environnement: {
-    fort: /\b(climatiques?|rechauffement|dereglement climatique|gaz a effet de serre|biodiversite|ecolog(ie|iques?)|pesticides?|glyphosate|chlordecone|pfas|polluants?|pollutions?|polluee?s?|deforestation|especes? (menacees?|protegees?|invasives?|sauvages?|en voie)|faune sauvage|animaux sauvages|energies? renouvelables?|eoliennes?|empreinte carbone|emissions? de (co2|carbone)|\bco2\b|decarbon\w+|el nino|la nina|montee des eaux|secheresses?|canicules?|fonte des glaces?|glaciers?|banquise|zones? humides?|nappes phreatiques|loups?|\bours\b|plastiques?|recyclage|mega-?bassines?|cop ?\d\d|neonicotinoides?|braconnage|environnementa(l|le|les|ux)|giec|coraux|recifs?|cyclones?|depression tropicale|coulees? de boue|intemperies)\b/g,
+    fort: /\b(climatiques?|rechauffement|dereglement climatique|gaz a effet de serre|biodiversite|ecolog(ie|iques?)|pesticides?|glyphosate|chlordecone|pfas|polluants?|pollutions?|polluee?s?|deforestation|especes? (menacees?|protegees?|invasives?|sauvages?|en voie)|faune sauvage|animaux sauvages|energies? renouvelables?|eoliennes?|empreinte carbone|emissions? de (co2|carbone)|\bco2\b|decarbon\w+|el nino|la nina|montee des eaux|secheresses?|canicules?|fonte des glaces?|glaciers?|banquise|zones? humides?|nappes phreatiques|loups?|\bours\b(?! (en peluche|d'or|d'argent))|plastiques?|recyclage|mega-?bassines?|cop ?\d\d|neonicotinoides?|braconnage|environnementa(l|le|les|ux)|giec|coraux|recifs?|cyclones?|depression tropicale|coulees? de boue|intemperies)\b/g,
     faible: /\b(climat|planete|environnement|nature|energies?|especes?|animaux|oiseaux|foret|forets|oceans?|mer|rivieres?|eau|inondations?|incendies?|temperatures?|chaleur|carbone|agricult\w+|dechets|chasse|peche|sols?|arbres?|parc national|transition|solaire|baleines?|insectes?|abeilles?|littoral|erosion|meteo|douceur|crues?)\b/g,
   },
 };
@@ -60,7 +61,8 @@ const MOTS: Record<string, { fort: RegExp; faible: RegExp }> = {
 /** Mots qui font sortir un sujet d'Économie ou de Sciences, cherchés dans le seul titre : un suffit. */
 const SORTIES: Record<string, [string, RegExp][]> = {
   economie: [
-    ['tech', /\b(intelligence artificielle|cyberattaques?|cyberattaquee?s?|hackers?|pirates? informatiques?|piratages?|piratee?s?|fuites? de donnees)\b/],
+    ['sciences', /\b(astronautes?|station spatiale|iss|exoplanetes?|telescopes?|rover)\b/],
+    ['tech', /\b(intelligence artificielle|ia|cyberattaques?|cyberattaquee?s?|hackers?|pirates? informatiques?|piratages?|piratee?s?|fuites? de donnees)\b/],
     ['culture', /\b(box[- ]office|films?|cinemas?|romanci(er|ere)s?|concerts?|presentat(eur|rice)|festivals?|musees?)\b/],
     ['sante', /^sante ?:|\b(esperance de vie|epidemies?|vaccins?|hopita(l|ux)|cancers?)\b/],
   ],
@@ -71,7 +73,10 @@ const SORTIES: Record<string, [string, RegExp][]> = {
 /** Un sujet qui parle d'argent ou d'entreprise reste en Économie, même s'il cite un ministre, un film ou l'IA. */
 const ECONOMIQUE = /\b(prix|taxes?|taxer|fisca\w+|impots?|budg\w+|bercy|emplois?|salair\w+|salaries?|licenci\w+|chomage|entreprises?|patrons?|pdg|usines?|industri\w+|marches?|dette|deficit|croissance|inflation|economi\w+|milliards?|millions? d'euros|chiffre d'affaires|commerce|commercia\w+|export\w+|concurrence|consommat\w+|investi\w+|depenses?|retraites?|greves?|loyers?|logements?)\b/;
 /** Conflits et diplomatie : dans la presse économique, seuls ces sujets étrangers vont dans Monde. */
-const CONFLIT = /\b(frappes?|raids?|guerres?|va-t-en-guerre|attaques? aeriennes?|missiles?|anti-drones?|militaires?|armees?|troupes|radars?|changement de regime|cessez-le-feu|diplomat\w+)\b/;
+const CONFLIT = /\b(frappes?|raids?|guerres?|va-t-en-guerre|attaques? aeriennes?|missiles?|anti-drones?|militaires?|armees?|troupes|radars?|changement de regime|cessez-le-feu|diplomat\w+|elections?|electoral\w*|presidentielles?|legislatives|scrutin|coup d'etat)\b/;
+/** Une œuvre ou un jouet : « Le tribunal des animaux, une pièce de théâtre » n'est pas un fait divers. */
+const OEUVRE = /\b(expositions?|piece (jouee|de theatre)|spectacles?|peluches?|romans?|comedie)\b/;
+const CYBER = /\b(cyberattaques?|cyberattaquee?s?|piratages?|pirates? informatiques?|fuites? de donnees|vols? de donnees)\b/;
 
 export const ETRANGER = /\b(etats-unis|americaine?s?|trump|vance|washington|new york|californie|texas|floride|canad\w+|mexi\w+|cuba\w*|havane|venezuel\w+|bresil\w*|argentin\w*|colombi\w+|perou|chili|haiti\w*|russ(e|es|ie)|moscou|poutine|kremlin|ukrain\w+|kiev|zelensky|belarus|bielorussie|polog?n\w*|polonaise?s?|allemagne|allemande?s?|berlin|espagn\w+|madrid|portug\w+|itali\w+|rome|vatican|royaume-uni|britanni\w+|londres|irland\w+|belg(e|es|ique)|bruxelles|pays-bas|neerland\w+|suisse|autrich\w+|hongr\w+|serb\w+|grece|grecque?s?|turqui\w+|turcs?|turque|erdogan|roumani\w+|bulgari\w+|suede|suedoise?s?|norveg\w+|finland\w+|danemark|groenland|islande|israel\w*|netanyahou|gaza|hamas|palestin\w+|cisjordanie|liban\w*|hezbollah|syri\w+|irak\w*|iran\w*|teheran|yemen\w*|arabie saoudite|qatar\w*|emirats|egypt\w+|libye\w*|tunisi\w+|algerie|algerien\w*|maroc\w*|mali|malien\w*|niger|nigeria\w*|burkina\w*|tchad\w*|soudan\w*|ethiopi\w+|somali\w+|kenya\w*|congo\w*|rdc|rwanda\w*|cameroun\w*|senegal\w*|cote d.ivoire|afrique|chin(e|ois|oise|oises)|pekin|taiwan\w*|hongkong|hong kong|japon\w*|tokyo|coree|inde|indiens?|indienne|new delhi|pakistan\w*|afghan\w+|talibans?|bangladesh|birmanie|indonesi\w+|thailand\w+|vietnam\w*|philippin\w+|australi\w+|nouvelle-zelande|onu|otan|union europeenne)\b/;
 const FRANCAIS = /\b(franc(e|ais|aise|aises)|paris\w*|macron|melenchon|le pen|bardella|elysee|assemblee nationale|senat|lyon|marseille|toulouse|bordeaux|lille|nantes|strasbourg|rennes|nice|cannes|montpellier|corse|bretagne|normandie|alsace|martinique|guadeloupe|guyane|reunion|mayotte|nouvelle-caledonie|polynesie|outre-mer|antilles)\b|\b(departement|prefet|prefecture)\b/;
@@ -94,7 +99,7 @@ function rubrique(url: string): string | null {
   return null;
 }
 
-const TERRE_ANCIENNE = /\b(geolog\w+|tectonique\w*|fossiles?|dinosaures?|paleo\w+|prehist\w+|astronom\w+|exoplanetes?|galax\w+|hubble|telescopes?|planete naine|il y a (plus de |environ |pres de )?\d+([ .]\d{3})* (ans|millions))\b/;
+const TERRE_ANCIENNE = /\b(geolog\w+|tectonique\w*|(?<!(energies?|combustibles?|carburants?) )fossiles?|dinosaures?|paleo\w+|prehist\w+|astronom\w+|exoplanetes?|galax\w+|hubble|telescopes?|planete naine|il y a (plus de |environ |pres de )?\d+([ .]\d{3})* (ans|millions))\b/;
 const IA = /\b(ia|openai|chatgpt|anthropic|microsoft|google|nvidia|tesla|perplexity|hyperscalers?|puces|cyber\w+)\b/;
 
 /** Sujet d'une source crypto : il n'en sort que si rien dans son titre ne parle de crypto. */
@@ -161,8 +166,11 @@ function calculer(url: string, themeSource: string, titre: string, chapo: string
     const sortie = SORTIES[base]!.find(([, motif]) => motif.test(t))?.[0];
     if (sortie) return sortie;
   }
+  // Les victimes d'une cyberattaque ne font pas un fait divers ; un suspect jugé, si.
+  if (base === 'france' && CYBER.test(t) && !trouves(t, MOTS.justice!.fort) && !trouves(t, MOTS.politique!.fort)) return 'tech';
+  const seuil = OEUVRE.test(t) ? 8 : 4;
   const notes = PRECISABLES[base]!.filter((x) => MOTS[x]).filter((x) => enFrance || (x !== 'politique' && x !== 'justice'))
-    .map((x) => [x, points(x, t, c)] as const).filter(([, n]) => n >= 4);
+    .map((x) => [x, points(x, t, c)] as const).filter(([, n]) => n >= seuil);
   const meilleur = notes.reduce<readonly [string, number] | null>((m, n) => (!m || n[1] > m[1] ? n : m), null);
   if (meilleur) return meilleur[0];
   return base === 'france' && etranger ? 'monde' : base;
