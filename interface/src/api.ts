@@ -1,15 +1,26 @@
 export type * from '../../serveur/src/types.ts';
 
+/** Attente maximale en secondes : une réponse ordinaire arrive en moins de 2 s, une grosse sauvegarde peut durer. */
+const ATTENTES: [RegExp, number][] = [[/^(sauvegarde|import)/, 600], [/^sources/, 90], [/^lecture/, 45], [/./, 15]];
+
 export async function api<T>(methode: string, chemin: string, corps?: unknown): Promise<T> {
+  const signal = AbortSignal.timeout(ATTENTES.find(([motif]) => motif.test(chemin))![1] * 1000);
+  // Les deux pannes gardent le même début : la restauration s'en sert pour dire que son résultat est inconnu.
+  const panne = () => new Error(signal.aborted ? 'Serveur injoignable : il ne répond pas. Réessayer dans un instant.'
+    : 'Serveur injoignable. Hors de la maison, vérifier que Tailscale est actif.');
   let r: Response;
   try {
-    r = await fetch(`/api/${chemin}`, methode === 'GET' ? {} : {
-      method: methode, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps ?? {}),
+    r = await fetch(`/api/${chemin}`, methode === 'GET' ? { signal } : {
+      signal, method: methode, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps ?? {}),
     });
   } catch {
-    throw new Error('Serveur injoignable. Hors de la maison, vérifier que Tailscale est actif.');
+    throw panne();
   }
-  const contenu = await r.json().catch(() => null);
+  const contenu = await r.json().catch(() => {
+    // La réponse a commencé puis s'est interrompue : ce n'est pas une réponse vide.
+    if (r.ok) throw panne();
+    return null;
+  });
   if (!r.ok) throw new Error(contenu?.erreur ?? 'Le serveur a rencontré un problème');
   return contenu as T;
 }

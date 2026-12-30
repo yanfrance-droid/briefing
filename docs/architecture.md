@@ -1,6 +1,6 @@
 # Architecture
 
-État : version 0.8.0, étapes 1 à 6 développées. L’IA (étape 7) ne l’est pas.
+État : version 0.8.1, étapes 1 à 6 développées. L’IA (étape 7) ne l’est pas.
 
 ## Vue d’ensemble
 ```
@@ -80,10 +80,12 @@ Dates en millisecondes UTC.
 | `serveur.ts` | HTTP : interface, page de contrôle, protections |
 | `api.ts` | Adresses de l’API |
 | `evenements.ts` | Listes, tris, recherche, lus, favoris, avis |
-| `alertes.ts` | Vigilance météo, crues, grosses actualités |
+| `alertes.ts` | Vigilance météo, crues, alertes affichées et masquées, services muets |
+| `urgences.ts` | Règles « Info urgente » et « Actualité importante » |
 | `briefing.ts` | Choix des sujets, préparation, ajouts, archives |
 | `passe.ts` | « Il y a un an » |
-| `lecture.ts` | Mode lecture |
+| `lecture.ts` | Mode lecture : téléchargement, délai |
+| `extraction.ts`, `fil-lecture.ts` | Texte d’une page, extrait dans un fil séparé |
 | `calendrier.ts` | Jour et heure dans le fuseau de l’application |
 | `reglages.ts` | Lecture et contrôle des paramètres |
 | `sources.ts` | Gestion et test des sources |
@@ -94,7 +96,8 @@ Dates en millisecondes UTC.
 | `config.ts` | Port, base, fréquences, durées |
 | `sources-depart.ts` | Liste ajoutée au premier démarrage |
 | `base.ts` | Schéma, transactions, purge |
-| `telechargement.ts` | Requêtes HTTP, réessais, cache (304) |
+| `telechargement.ts` | Requêtes HTTP, réessais, redirections, cache (304) |
+| `adresses.ts` | Refus des adresses du réseau local |
 | `flux.ts`, `nettoyage.ts` | Lecture RSS et Atom, texte, dates, adresses |
 | `reseaux.ts` | Pages Bluesky et Mastodon : adresses, tri des messages, titre et résumé |
 | `doublons.ts` | Regroupement en événements |
@@ -155,15 +158,19 @@ La vue (L’essentiel ou Tout voir), la période et le tri sont propres à chaqu
 ## Alertes
 - **Météo et crues** : services officiels interrogés toutes les 10 minutes, et aussitôt après un changement de lieu. Rien n’est demandé sans lieu choisi. Toute la France est reçue ; le tri par département se fait dans l’application.
 - **Bulletins** : le plus récent remplace les précédents pour un même département et un même phénomène. Une alerte météo s’arrête à son heure de fin, même si le service ne répond plus ; une crue, 6 heures après la dernière réponse de Vigicrues.
-- **Cours d’eau** : rattachés aux départements par la commune de leurs stations de mesure, une seule fois.
+- **Cours d’eau** : rattachés aux départements par la commune de leurs stations de mesure, une seule fois. Une réponse vide est redemandée une heure plus tard.
 - **Grosse actualité** : 3 médias fiables en 30 minutes, avec un mot grave dans les titres d’au moins 2 médias. Les récits d’après-coup (procès, hommage, etc.) et les dépêches identiques ne comptent pas. Affichée 6 heures. Les thèmes masqués, les mots exclus et les sujets déjà lus ne déclenchent rien.
-- **Limites** : le bandeau n’est visible que dans l’application. Une info grave sans mot de la liste ne déclenche rien ; « frappes », « guerre » et « incendie » en sont absents, trop fréquents dans l’actualité courante.
+- **Mots graves** : certains reconnaissent d’autres façons d’écrire (`FAMILLES`). Incendie, inondations, avalanche, naufrage et collision ne comptent qu’avec plusieurs victimes dans un titre. Un conflit doit citer un pays ou une armée, et ne compte plus si ces pays étaient déjà en conflit les jours précédents. Les sens figurés (`FIGURE`) sont écartés.
+- **Actualité importante** : 6 médias fiables en une heure, sans mot grave, sauf en sport. Bandeau orange, qui passe au rouge si le sujet devient grave.
+- **Alerte masquée** : elle le reste pour l’épisode en cours. Elle revient si elle s’aggrave, ou si elle avait disparu depuis 3 heures.
+- **Service muet** : après 40 minutes sans réponse, une ligne l’annonce dans Briefing.
+- **Limites** : le bandeau n’est visible que dans l’application. La règle repose sur des mots : elle peut manquer un événement ou se tromper. La modifier demande de la mesurer sur de vrais sujets et sur les cas de `alertes.test.ts`.
 
 ## Il y a un an
 Le briefing archivé du même jour s’il existe, sinon la page d’archives de franceinfo. Les titres proches sont regroupés ; les sujets ayant le plus d’articles sont retenus, 5 au plus, 3 au plus par zone. Limite connue : un sujet anecdotique mais très repris peut apparaître.
 
 ## Mode lecture
-Le serveur télécharge la page à la demande et n’en garde que le texte, en mémoire, jamais dans la base. Seules les adresses déjà connues de l’application sont acceptées. Un refus du site ou un article payant n’est pas contourné.
+Le serveur télécharge la page à la demande et n’en garde que le texte, en mémoire, jamais dans la base. Seules les adresses déjà connues de l’application sont acceptées. Un refus du site ou un article payant n’est pas contourné. L’extraction se fait dans un fil séparé, arrêté après 10 secondes : une page piégée ne bloque pas l’application.
 
 ## Thème d’un sujet
 Calculé à l’affichage, jamais enregistré : une règle modifiée s’applique aussitôt aux articles déjà reçus. Dans l’ordre :
@@ -196,11 +203,18 @@ Limite connue : les règles préfèrent ne pas déplacer un sujet plutôt que se
 - **Intérêts** : importance, ajustée par les 👍 / 👎 (thème et mots du titre) et les mots favoris.
 
 ## Protections
-L’application n’a pas de mot de passe. Le serveur refuse les demandes venues d’un autre site web, les noms de domaine extérieurs, et les flux situés sur le réseau local.
+L’application n’a pas de mot de passe. Le serveur refuse les demandes venues d’un autre site web, les noms de domaine extérieurs, et les flux situés sur le réseau local. Chaque redirection est contrôlée de la même façon, 5 au plus.
+
+Reste possible : un site qui changerait d’adresse entre le contrôle et la demande. Le risque est faible, car seules les sources choisies sont interrogées.
+
+## Réseau coupé ou lent
+L’interface attend une réponse 15 secondes au plus (davantage pour une lecture, l’ajout d’une source, une sauvegarde ou un import). Après une erreur, elle réessaie toutes les 15 secondes et au retour du réseau. Sans réponse aux demandes d’alertes, Briefing l’indique.
 
 ## Collecte
 - Toutes les 30 secondes, le serveur lance les sources arrivées à échéance : 5 minutes en priorité haute, 30 en normale ; 4 à la fois.
 - Une coupure ou une erreur du serveur distant donne lieu à 3 nouveaux essais ; un refus (403, 404) n’est pas réessayé avant l’échéance suivante.
+- Un résumé est lu jusqu’à 100 000 caractères, un flux jusqu’à 1 000 articles.
+- Disque plein : l’erreur va au journal, la source n’est pas mise en cause et garde son rythme.
 - **En panne** : 3 collectes de suite en échec. **Muette** : aucun article récent dans le délai propre à la source.
 - Un article de plus de 30 jours à son arrivée est ignoré.
 

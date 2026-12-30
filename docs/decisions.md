@@ -87,3 +87,9 @@ Les décisions du 29/12/2026 viennent de `PLAN.md`, version 6 ; c’est la date 
 | 30/12/2026 | Recherche sans index | Assez rapide, et rien à ajouter à la base ni aux sauvegardes |
 | 30/12/2026 | Brief IA en priorité normale, non fiable | Beaucoup d’articles, petit média, contenus partenaires |
 | 29/12/2026 | Titres réels de la mesure gardés hors du dépôt | Dépôt public ; les tests utilisent des titres inventés |
+| 30/12/2026 | Une alerte masquée ne l’est que pour l’épisode en cours | Une nouvelle tempête doit toujours s’afficher |
+| 30/12/2026 | Urgence : mots graves élargis, sens figurés écartés, conflits déjà en cours ignorés | 11 grands événements inventés sur 15 étaient manqués |
+| 30/12/2026 | Sujet repris par 6 médias en une heure affiché en orange, sans mot grave | Aucune liste de mots ne peut tout prévoir |
+| 30/12/2026 | Annoncer les vigilances non vérifiées dans Briefing | L’absence de bandeau pouvait passer pour « tout va bien » |
+| 30/12/2026 | Extraction du texte dans un fil séparé, arrêté après 10 secondes | La bibliothèque utilisée peut être bloquée par une page piégée |
+| 30/12/2026 | Mise à jour coupée reprise depuis sa version de départ | Git se croyait à jour alors que rien n’avait redémarré |

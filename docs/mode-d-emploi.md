@@ -1,6 +1,6 @@
 # Mode d’emploi
 
-Pour la version 0.8.0. Tous les gestes ont aussi un bouton. Les images montrent des données inventées.
+Pour la version 0.8.1. Tous les gestes ont aussi un bouton. Les images montrent des données inventées.
 
 ## Commencer
 1. Ouvrir l’adresse de Briefing dans le navigateur. Hors de la maison, activer Tailscale sur le téléphone.
@@ -94,11 +94,14 @@ Ce repère mesure la reprise d’une information, pas sa véracité. Briefing ne
 
 Un bandeau orange ou rouge apparaît en haut de l’écran pour :
 - une vigilance météo ou une crue dans vos départements ;
-- une « Info urgente » : un sujet grave publié par 3 médias fiables en 30 minutes.
+- une « Info urgente » : un sujet grave publié par 3 médias fiables en 30 minutes ;
+- une « Actualité importante », en orange : un sujet repris par 6 médias fiables en une heure.
 
-Une vigilance jaune n’est qu’une ligne dans l’onglet Briefing. La croix masque une alerte.
+Une vigilance jaune n’est qu’une ligne dans l’onglet Briefing. La croix masque une alerte jusqu’à la fin de l’épisode ; la suivante s’affichera. Pendant la lecture d’un article sur téléphone ou tablette, l’alerte la plus grave tient sur une ligne : la toucher ramène aux alertes.
 
-**À savoir** : le bandeau n’est visible que dans l’application, sans notification sur le téléphone. Une « Info urgente » ne s’affiche pas si son thème est masqué, si elle contient un mot exclu ou si le sujet est déjà lu ; les vigilances météo et crues ne dépendent pas des thèmes. En cas de danger, suivre les consignes officielles et FR-Alert.
+« Vigilance non vérifiée » veut dire que le service officiel ne répond pas : l’absence de bandeau ne prouve alors rien, consulter le site officiel.
+
+**À savoir** : le bandeau n’est visible que dans l’application, sans notification sur le téléphone. Une « Info urgente » est choisie d’après les mots des titres : elle peut manquer un événement ou se tromper. Elle ne s’affiche pas si son thème est masqué, si elle contient un mot exclu ou si le sujet est déjà lu ; les vigilances météo et crues ne dépendent pas des thèmes. En cas de danger, suivre les consignes officielles et FR-Alert.
 
 ## Les paramètres
 <img src="images/telephone-parametres.png" alt="Liste des paramètres" width="260">
@@ -139,6 +142,7 @@ Dans Paramètres → Sources, coller l’adresse d’un flux RSS, d’une page B
 |---|---|
 | L’application ne s’ouvre pas dehors | Vérifier que Tailscale est actif sur le téléphone |
 | Elle ne s’ouvre pas à la maison | Vérifier que la machine est allumée, puis voir [exploitation.md](exploitation.md) |
+| « Serveur injoignable » | Attendre : l’application réessaie seule toutes les 15 secondes |
 | Un repère rouge est sur Paramètres | Ouvrir Paramètres → Journal : le problème y est décrit |
 | Une source est en panne | Attendre ; si cela dure, la mettre en pause |
 | Trop peu de sujets | Passer sur « Tout voir » ou allonger la période |
@@ -152,4 +156,4 @@ Sur la machine où Briefing est installé :
 ```
 sudo /opt/briefing/update.sh
 ```
-Les données sont sauvegardées avant. La version installée est affichée en bas de Paramètres.
+Les données sont sauvegardées avant. Si la mise à jour est coupée, relancer la même commande : elle reprend. La version installée est affichée en bas de Paramètres.

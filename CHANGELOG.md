@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.8.1] - 30/12/2026
+
+### Ajouté
+- Pendant la lecture d’un article, sur téléphone et tablette, l’alerte la plus grave reste affichée sur une ligne.
+- Briefing signale quand la météo ou les crues n’ont pas pu être vérifiées, au lieu de laisser croire que tout va bien.
+- « Actualité importante », en orange : un sujet repris par 6 médias fiables en une heure, même sans mot grave.
+- 11 tests automatiques de plus, 85 au total.
+
+### Modifié
+- « Info urgente » reconnaît davantage d’événements (tirs, effondrement, avion ou train accidenté, incendie meurtrier, mort du président, etc.) et écarte les sens figurés, comme « explosion des prix ». Une liste de mots graves modifiée à la main est conservée telle quelle.
+- Alerte de crue : 3 cours d’eau nommés, puis le nombre des autres.
+
+### Corrigé
+- Une alerte masquée cachait aussi toutes les suivantes du même type et du même niveau, même des mois plus tard.
+- Ouverte sans réseau, l’application restait sans alertes ni réglages après « Réessayer ». Elle se rétablit maintenant seule.
+- Un serveur muet laissait l’écran sur « Chargement… » sans fin.
+- Une mise à jour coupée était ensuite annoncée « déjà à jour » alors que l’ancienne version tournait. Elle reprend au lancement suivant.
+- Un cours d’eau reçu sans département n’était plus jamais recherché. Un bulletin sans heure de fin était ignoré, et un changement de format de Vigicrues passait pour « aucune crue ».
+- Disque plein : le message le dit, et les sources ne sont plus mises en cause.
+
+### Sécurité
+- Un flux piégé pouvait bloquer l’application ; le nettoyage des textes est maintenant immédiat, et « Lire ici » s’arrête après 10 secondes.
+- Une redirection vers le réseau local est refusée, pour les flux comme pour les articles.
+
 ## [0.8.0] - 30/12/2026
 
 ### Ajouté

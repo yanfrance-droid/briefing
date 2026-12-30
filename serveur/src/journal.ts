@@ -83,10 +83,12 @@ export const journalTexte = (dossier = config.sauvegardes): string => {
     ...(l.fois > 1 ? [`${l.fois} fois depuis le ${date(l.depuis)}`] : [])].join(' | ')).join('\r\n');
 };
 
+export const disquePlein = (e: unknown): boolean => /ENOSPC|disk is full/i.test(e instanceof Error ? e.message : String(e));
+
 /** Message compréhensible à partir d'une erreur technique. */
 export function raison(e: unknown): string {
   const m = e instanceof Error ? e.message : String(e);
-  if (/ENOSPC|disk is full/i.test(m)) return 'le disque de la machine est plein';
+  if (disquePlein(e)) return 'le disque de la machine est plein';
   if (/EACCES|EPERM|EROFS|ENOTDIR|EEXIST|unable to open|readonly/i.test(m)) return 'le dossier des sauvegardes est inaccessible';
   if (/not a database|malformed|fichier abîmé/i.test(m)) return 'le fichier est abîmé';
   if (/ENOENT/.test(m)) return 'le fichier est introuvable';

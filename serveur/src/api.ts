@@ -8,7 +8,7 @@ import { local } from './calendrier.ts';
 import { config } from './config.ts';
 import { apercu, exporter, importer } from './echange.ts';
 import { ajouterFavori, chercher, detail, donnerAvis, lister, listerFavoris, marquerLus, rechercher, retirerFavori, type Filtres } from './evenements.ts';
-import { journalTexte, lireJournal, noter, raison, signaler } from './journal.ts';
+import { disquePlein, journalTexte, lireJournal, noter, raison, signaler } from './journal.ts';
 import { lireArticle } from './lecture.ts';
 import { chercherCommunes } from './lieux.ts';
 import { Invalide, lireReglages, modifierReglages } from './reglages.ts';
@@ -211,6 +211,6 @@ export async function repondreApi(base: Base, requete: IncomingMessage, reponse:
   } catch (e) {
     if (e instanceof Invalide) return envoyer(400, { erreur: e.message });
     signaler(`Demande ${methodeEtChemin(requete, url)}`, e);
-    envoyer(500, { erreur: 'Le serveur a rencontré un problème' });
+    envoyer(500, { erreur: disquePlein(e) ? 'Le disque de la machine est plein : rien n’a été enregistré.' : 'Le serveur a rencontré un problème' });
   }
 }

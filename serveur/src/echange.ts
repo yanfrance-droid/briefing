@@ -4,7 +4,7 @@ import { config, JOUR } from './config.ts';
 import { sourcesLocales } from './lieux.ts';
 import { DEFAUTS, Invalide, lireReglages, modifierReglages, validerReglages } from './reglages.ts';
 import type { SourceDepart } from './sources-depart.ts';
-import { adressePublique } from './sources.ts';
+import { adressePublique } from './adresses.ts';
 import { THEMES } from './themes.ts';
 import type { ApercuImport, EvenementDetail, Priorite, Reglages } from './types.ts';
 

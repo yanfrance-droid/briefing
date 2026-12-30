@@ -198,6 +198,7 @@ Technique : Vite, React, TypeScript, Node, SQLite, Docker Compose.
 | 6 | Terminée ; restauration aussi depuis l’application, journal | 0.6.0 à 0.6.3 |
 | Hors plan : L’essentiel, filtre anti-pub, repères de confiance, 15 thèmes | Terminé | 0.7.0 |
 | Hors plan : recherche (avancée de la version 2), « Tout lu », Brief IA | Terminé | 0.8.0 |
+| Hors plan : alertes plus sûres, pannes et contenus piégés | Terminé | 0.8.1 |
 | 7 | Facultative, non commencée | — |
 
 Pas encore fait : proposer de mettre en pause les sources jamais lues, et toute la version 2.

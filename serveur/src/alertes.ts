@@ -1,23 +1,27 @@
 import { decodeXML } from 'entities';
 import type { Base } from './base.ts';
 import { HEURE, JOUR, MINUTE } from './config.ts';
-import { chercher, contient, detail } from './evenements.ts';
+import { chercher, detail } from './evenements.ts';
 import { lireReglages } from './reglages.ts';
 import { telecharger } from './telechargement.ts';
 import type { Alerte, Alertes, NiveauAlerte } from './types.ts';
+import { conflitConnu, devenuImportant, devenuUrgent, REGLES_URGENCE } from './urgences.ts';
 
 const METEO = 'https://feeds.meteoalarm.org/api/v1/warnings/feeds-france';
 const CRUES = 'https://www.vigicrues.gouv.fr/territoire/rss';
 const STATIONS = 'https://www.vigicrues.gouv.fr/services';
 
 export const REGLES_ALERTE = {
-  /** Même info publiée par autant de médias fiables pendant cette durée. */
-  medias: 3,
-  fenetre: 30 * MINUTE,
   /** Durée d'affichage d'une grosse actualité. */
   dureeActu: 6 * HEURE,
   /** Sans nouvelles de Vigicrues depuis ce délai, ses alertes ne sont plus affichées. */
   perime: 6 * HEURE,
+  /** Un service muet depuis ce délai est signalé : quatre essais manqués, un raté isolé n'est pas une panne. */
+  muet: 40 * MINUTE,
+  /** Une alerte masquée qui a disparu depuis ce délai est terminée : la suivante sera montrée. */
+  episode: 3 * HEURE,
+  /** Cours d'eau nommés dans le bandeau. */
+  rivieres: 3,
 };
 
 /** Vigilance d'un phénomène, telle que reçue : toute la France est gardée, le tri par lieu se fait à la lecture. */
@@ -82,7 +86,8 @@ export function lireVigilances(json: string): Vigilance[] {
     const phenomene = PHENOMENES[type] ?? i.event.replace(/^vigilance \S+ /i, '').replace(/^./, (c) => c.toUpperCase());
     return i.area.map((a) => ({
       departement: nomSimple(a.areaDesc), phenomene, crues: type === 12, niveau, conseil: i.instruction ?? '',
-      debut: Date.parse(i.onset), fin: Date.parse(i.expires), envoi: Date.parse(b.sent),
+      // Une alerte sans heure de fin reste affichée un jour, plutôt que d'être perdue.
+      debut: Date.parse(i.onset), fin: Date.parse(i.expires) || Date.parse(i.onset) + JOUR, envoi: Date.parse(b.sent),
     }));
   });
 
@@ -97,11 +102,15 @@ export function lireVigilances(json: string): Vigilance[] {
 /** Lit la liste des cours d'eau en vigilance publiée par Vigicrues. */
 export function lireCrues(xml: string): Omit<Crue, 'departements'>[] {
   if (!/<rss[\s>]/.test(xml)) throw new Error('Réponse de Vigicrues inattendue');
-  return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].flatMap(([, item]) => {
+  const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)];
+  const crues = items.flatMap(([, item]) => {
     const titre = /<title>\s*([\s\S]+?)\s*:\s*(jaune|orange|rouge)\s*<\/title>/i.exec(item!);
     const code = /<link>[^<]*#(\w+)\s*<\/link>/.exec(item!)?.[1];
     return titre && code ? [{ code, nom: decodeXML(titre[1]!), niveau: COULEURS[titre[2]!.toLowerCase()]! }] : [];
   });
+  // Des lignes présentes mais illisibles : mieux vaut signaler une panne qu'annoncer « aucune crue ».
+  if (items.length && !items.some(([, i]) => /:\s*(vert|jaune|orange|rouge)\s*<\/title>|\baucun/i.test(i!))) throw new Error('Réponse de Vigicrues inattendue');
+  return crues;
 }
 
 const garder = (base: Base, source: string, contenu: unknown, le: number) =>
@@ -124,14 +133,19 @@ async function departementsDe(code: string): Promise<string[]> {
   return [...new Set(communes.flatMap((c) => (/^\d[\dAB]\d{3}$/.test(c?.CdCommune ?? '') ? [c!.CdCommune!.slice(0, 2)] : [])))];
 }
 
+/** Cours d'eau restés sans département : heure du dernier essai. */
+const zonesVides = new Map<string, number>();
+
 async function actualiserCrues(base: Base, maintenant: number): Promise<void> {
   const crues = lireCrues(await prendre(CRUES));
   const zones = lireSource<Record<string, string[]>>(base, 'zones-crues')?.contenu ?? {};
   // Les zones ne changent pas : quelques nouveaux cours d'eau à chaque passage, les plus graves d'abord.
-  const inconnus = crues.filter((c) => !zones[c.code]).sort((a, b) => b.niveau - a.niveau).slice(0, 10);
+  // Une réponse vide n'est pas retenue : elle est redemandée une heure plus tard.
+  const inconnus = crues.filter((c) => !zones[c.code]?.length && maintenant - (zonesVides.get(c.code) ?? 0) >= HEURE).sort((a, b) => b.niveau - a.niveau).slice(0, 10);
   for (const c of inconnus) {
     try {
       zones[c.code] = await departementsDe(c.code);
+      if (!zones[c.code]!.length) zonesVides.set(c.code, maintenant);
     } catch (e) {
       console.error(`Vigicrues, zone de ${c.nom} :`, (e as Error).message);
     }
@@ -160,28 +174,8 @@ export async function actualiserOfficielles(base: Base, maintenant = Date.now())
       console.error('Alertes :', message);
     }
   }
-}
-
-/** Récits d'après-coup : le mot grave est présent, mais il n'y a pas d'urgence. */
-const APRES_COUP = /\b(proc[èe]s|jug[ée]e?s?|condamn\w+|anniversaire|comm[ée]mor\w+|hommages?|ans apr[èe]s|il y a \w+ ans|apr[èe]s l['’]|t[ée]moignages?|survivant\w*|simulation|exercice)(?![\p{L}])/iu;
-
-/** Heure à laquelle un sujet est devenu une urgence, ou null. */
-export function devenuUrgent(articles: { media: string; titre: string; chapo: string; publieLe: number }[], mots: string[]): number | null {
-  const graves = articles.filter((a) => !APRES_COUP.test(a.titre) && mots.some((m) => contient(a.titre, m)));
-  // Un seul titre ne suffit pas : un mot peut être employé au sens figuré.
-  if (new Set(graves.map((a) => a.media)).size < 2) return null;
-  const tries = [...articles].sort((a, b) => a.publieLe - b.publieLe);
-  for (const premier of tries) {
-    const medias = new Map<string, string>();
-    for (const a of tries) {
-      if (a.publieLe < premier.publieLe || a.publieLe > premier.publieLe + REGLES_ALERTE.fenetre) continue;
-      // Une même dépêche reprise mot pour mot compte pour un seul média.
-      const texte = nomSimple(a.titre + a.chapo);
-      if (!medias.has(a.media) && ![...medias.values()].includes(texte)) medias.set(a.media, texte);
-      if (medias.size >= REGLES_ALERTE.medias) return a.publieLe;
-    }
-  }
-  return null;
+  // Note que les alertes masquées durent encore, même si personne n'ouvre l'application.
+  lireAlertes(base, maintenant);
 }
 
 /** Cherche les grosses actualités après chaque collecte. */
@@ -192,17 +186,22 @@ export function chercherUrgences(base: Base, maintenant = Date.now()): void {
   // Par adresse d'article et non par nom : une source ajoutée peut porter le nom d'un média fiable.
   const fiable = base.prepare('SELECT 1 FROM articles a JOIN sources s ON s.id = a.source_id WHERE a.url = ? AND s.fiable = 1');
   const recents = chercher(base, { vue: 'fil', tri: 'date', theme: null, debut: maintenant - REGLES_ALERTE.dureeActu, fin: maintenant + HEURE }, maintenant)
-    .filter((e) => e.medias.length >= REGLES_ALERTE.medias);
+    .filter((e) => e.medias.length >= REGLES_URGENCE.medias);
   const nouvelles = recents.flatMap((e): Alerte[] => {
-    if (avant.some((a) => a.evenement === e.id)) return [];
-    const debut = devenuUrgent(detail(base, e.id!)!.articles.filter((a) => fiable.get(a.url)), motsUrgents);
+    const deja = avant.find((a) => a.evenement === e.id);
+    if (deja?.niveau === 3) return [];
+    const articles = detail(base, e.id!)!.articles.filter((a) => fiable.get(a.url));
+    const connu = () => conflitConnu(base, articles.map((a) => a.titre), Math.min(...articles.map((a) => a.publieLe)));
+    const urgent = devenuUrgent(articles, motsUrgents, e.theme, connu);
+    const debut = urgent ?? (deja ? null : devenuImportant(articles, e.theme));
     if (debut === null || debut + REGLES_ALERTE.dureeActu <= maintenant) return [];
     return [{
-      cle: `actu:${e.id}`, type: 'actu', niveau: 3, titre: e.titre, lieu: '', detail: `${e.medias.length} médias en parlent`,
+      cle: `actu:${e.id}`, type: 'actu', niveau: urgent === null ? 2 : 3, titre: e.titre, lieu: '', detail: `${e.medias.length} médias en parlent`,
       conseil: '', url: null, evenement: e.id, debut, fin: debut + REGLES_ALERTE.dureeActu,
     }];
   });
-  garderSiChange(base, [...nouvelles, ...avant]);
+  // Un sujet important devenu grave remplace sa première annonce.
+  garderSiChange(base, [...nouvelles, ...avant.filter((a) => !nouvelles.some((n) => n.cle === a.cle))]);
 
   function garderSiChange(b: Base, alertes: Alerte[]): void {
     if (alertes.length || lireSource(b, 'actu')) garder(b, 'actu', alertes, maintenant);
@@ -217,6 +216,26 @@ export function creerTest(base: Base, maintenant = Date.now()): void {
     debut: maintenant, fin: maintenant + 10 * MINUTE,
   };
   garder(base, 'test', [test], maintenant);
+}
+
+/** Les plus graves d'abord ; le site officiel donne la liste complète. */
+function nommer(noms: string[]): string {
+  const autres = noms.length - REGLES_ALERTE.rivieres;
+  return autres > 1 ? `${noms.slice(0, REGLES_ALERTE.rivieres).join(', ')} et ${autres} autres` : noms.join(', ');
+}
+
+const demarrage = Date.now();
+
+/** Services officiels attendus mais sans réponse, avec l'heure de la dernière. */
+export function servicesMuets(base: Base, maintenant = Date.now(), depart = demarrage): { service: 'meteo' | 'crues'; depuis: number | null }[] {
+  const { lieux, alerteMeteo, alerteCrues } = lireReglages(base);
+  if (!lieux.length) return [];
+  return ([['meteo', alerteMeteo || alerteCrues], ['crues', alerteCrues]] as const).flatMap(([service, attendu]) => {
+    const le = base.prepare('SELECT le FROM alertes WHERE source = ?').get(service)?.le;
+    // Après un arrêt, laisser le temps d'un premier essai.
+    const muet = attendu && maintenant - Math.max(Number(le ?? 0), depart) >= REGLES_ALERTE.muet;
+    return muet ? [{ service, depuis: le ? Number(le) : null }] : [];
+  });
 }
 
 /** Alertes à afficher pour les lieux et les réglages actuels, les plus graves d'abord. */
@@ -249,7 +268,7 @@ export function lireAlertes(base: Base, maintenant = Date.now()): Alertes {
       alertes.push({
         cle: `crues:${code}:Crues`, type: 'crues', titre: 'Crues', lieu: nom,
         niveau: Math.max(rivieres[0]!.niveau, ...officielle.map((v) => v.niveau)) as NiveauAlerte,
-        detail: `Cours d’eau : ${rivieres.map((c) => c.nom).join(', ')}`, conseil: officielle[0]?.conseil ?? '',
+        detail: `Cours d’eau : ${nommer(rivieres.map((c) => c.nom))}`, conseil: officielle[0]?.conseil ?? '',
         url: 'https://www.vigicrues.gouv.fr/', evenement: null, ...heures,
       });
     }
@@ -261,18 +280,21 @@ export function lireAlertes(base: Base, maintenant = Date.now()): Alertes {
   }
   alertes.push(...temporaires('test'));
 
+  // Une alerte masquée ne l'est que pour l'épisode en cours.
+  base.prepare('DELETE FROM alertes_masquees WHERE vue_le < ?').run(maintenant - REGLES_ALERTE.episode);
   const masquees = new Map(base.prepare('SELECT cle, niveau FROM alertes_masquees').all().map((l) => [String(l.cle), Number(l.niveau)]));
-  const vue = base.prepare('UPDATE alertes_masquees SET vue_le = ? WHERE cle = ?');
-  for (const a of alertes) if (masquees.has(a.cle)) vue.run(maintenant, a.cle);
+  // Le niveau masqué suit celui de l'alerte : redescendue en jaune puis revenue en orange, elle est de nouveau montrée.
+  const vue = base.prepare('UPDATE alertes_masquees SET vue_le = ?, niveau = min(niveau, ?) WHERE cle = ?');
+  for (const a of alertes) if (masquees.has(a.cle)) vue.run(maintenant, a.niveau, a.cle);
   return {
     alertes: alertes.filter((a) => a.niveau > (masquees.get(a.cle) ?? 0)).sort((a, b) => b.niveau - a.niveau),
+    muets: servicesMuets(base, maintenant),
     verifieLe: lieux.length ? { meteo: meteo?.le ?? null, crues: crues?.le ?? null } : null,
   };
 }
 
-/** L'alerte masquée ne revient que si elle s'aggrave, ou si elle réapparaît après une journée d'absence. */
+/** L'alerte masquée revient si elle s'aggrave, ou pour un nouvel épisode. */
 export function masquer(base: Base, cle: unknown, maintenant = Date.now()): void {
-  base.prepare('DELETE FROM alertes_masquees WHERE vue_le < ?').run(maintenant - JOUR);
   const alerte = lireAlertes(base, maintenant).alertes.find((a) => a.cle === cle);
   if (!alerte) return;
   base.prepare('INSERT OR REPLACE INTO alertes_masquees (cle, niveau, vue_le) VALUES (?, ?, ?)').run(alerte.cle, alerte.niveau, maintenant);

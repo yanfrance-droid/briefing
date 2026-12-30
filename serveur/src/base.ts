@@ -157,7 +157,8 @@ export function transaction<T>(base: Base, action: () => T): T {
     base.exec('COMMIT');
     return resultat;
   } catch (e) {
-    base.exec('ROLLBACK');
+    // Disque plein : SQLite a déjà annulé, et un second refus cacherait la vraie raison.
+    if (base.isTransaction) base.exec('ROLLBACK');
     throw e;
   }
 }

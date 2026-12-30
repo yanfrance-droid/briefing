@@ -6,6 +6,8 @@ set -euo pipefail
 
 DOSSIER="${BRIEFING_DOSSIER:-/opt/briefing}"
 SAUVEGARDES_GARDEES=3
+# Présent tant qu'une mise à jour n'est pas terminée ; contient la version de départ. Git ignore son propre dossier.
+MARQUE=.git/briefing-mise-a-jour
 
 erreur() { echo "❌ $*" >&2; exit 1; }
 
@@ -32,12 +34,13 @@ revenir() {
   git reset --quiet --hard "$1"
   docker tag briefing:precedente briefing:local
   docker compose up -d --no-build --wait --wait-timeout 120 || erreur "L'ancienne version ne redémarre pas non plus."
+  rm -f "$MARQUE"
   nettoyer
   erreur "Mise à jour annulée, l'ancienne version fonctionne."
 }
 
 main() {
-  local forcer=false avant apres
+  local forcer=false reprise=false avant apres
   case "${1:-}" in
     "") ;;
     --forcer) forcer=true ;;
@@ -48,6 +51,21 @@ main() {
   # shellcheck source=outils/nettoyage.sh
   source outils/nettoyage.sh
   [ -f .env ] || erreur "Le fichier .env est absent. Lancer d'abord install.sh."
+
+  # Coupure pendant la mise à jour précédente : repartir de sa version de départ, sinon Git paraît déjà à jour.
+  if [ -f "$MARQUE" ]; then
+    avant="$(cat "$MARQUE")"
+    if git cat-file -e "$avant^{commit}" 2>/dev/null; then
+      echo "→ La mise à jour précédente a été interrompue : reprise"
+      reprise=true
+      rm -f .git/index.lock
+      git reset --quiet --hard "$avant"
+    else
+      rm -f "$MARQUE"
+      forcer=true
+    fi
+  fi
+
   [ -z "$(git status --porcelain --untracked-files=no)" ] \
     || erreur "Des fichiers ont été modifiés à la main dans $DOSSIER. Rien n'a été changé."
 
@@ -55,13 +73,17 @@ main() {
   git fetch --quiet
   avant="$(git rev-parse HEAD)"
   apres="$(git rev-parse '@{upstream}')"
-  if [ "$avant" = "$apres" ] && ! $forcer; then
+  if [ "$avant" = "$apres" ] && ! $forcer && ! $reprise; then
     echo "✅ Briefing est déjà à jour (version $(version))."
     return
   fi
 
   sauvegarder
-  docker tag briefing:local briefing:precedente
+  # À la reprise, briefing:local peut déjà être la nouvelle version : l'ancienne reste celle mise de côté.
+  if ! $reprise || ! docker image inspect briefing:precedente >/dev/null 2>&1; then
+    docker tag briefing:local briefing:precedente
+  fi
+  echo "$avant" > "$MARQUE"
   retenir_cache
   git merge --quiet --ff-only '@{upstream}'
   git --no-pager log --oneline "$avant..HEAD"
@@ -69,6 +91,7 @@ main() {
   echo "→ Construction et redémarrage"
   docker compose build --pull || revenir "$avant"
   docker compose up -d --wait --wait-timeout 120 || revenir "$avant"
+  rm -f "$MARQUE"
   nettoyer
   noter mise-a-jour ok "Version $(version) installée"
   echo "✅ Briefing est à jour (version $(version))."

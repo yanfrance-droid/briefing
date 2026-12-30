@@ -1,47 +1,27 @@
-import { Readability } from '@mozilla/readability';
-import { parseHTML } from 'linkedom';
+import { Worker } from 'node:worker_threads';
+import { adressePublique } from './adresses.ts';
 import type { Base } from './base.ts';
+import type { Analyse } from './extraction.ts';
 import { Invalide } from './reglages.ts';
-import { adressePublique } from './sources.ts';
 import { telecharger } from './telechargement.ts';
-import type { Bloc, Lecture } from './types.ts';
+import type { Lecture } from './types.ts';
 
-/** Phrases d'habillage des sites, sans intérêt dans le texte. */
-const HABILLAGE = /^(publi[ée] le\b.{0,120}|mis à jour le\b.{0,80}|publicit[ée]|l['’][ée]quipepublicit[ée].*|(à|a) lire (aussi|également).*|lire aussi.*|cela vous intéressera aussi.*|\[en vidéo\].*|pour afficher ce contenu.*|temps de lecture.*|partager.{0,40}|s['’]abonner.*|réagir|commenter|newsletter.*|podcast|flux rss|ajoutez .{2,30} à votre écran d['’]accueil.*|en cliquant sur.*|quel plaisir de vous retrouver.*|mots-clés associés.*|l['’][ée]quipe|afp ?,?|\d+ (commentaire|réaction)s?.*|les commentaires (sont|ont été) .*|en vous abonnant, .*|shorts|exemple : \S+@\S+|toute l['’]actu .{2,40}|.*(accepter les cookies|cookies ou (autres )?traceurs).*)$/i;
-const COUPURE = /pour accéder à la suite|la suite (de cet article )?est réservée|il vous reste .{1,20} à lire/i;
+const DELAI_ANALYSE = 10_000;
 
-const net = (t: string | null) => (t ?? '').replace(/\(?nouvelle fenêtre\)?/gi, '').replace(/\s+/g, ' ').trim();
-
-/** Extrait le texte de l'article en blocs simples : aucun code du site n'est conservé. */
-export function extraireTexte(html: string): Bloc[] {
-  const { document } = parseHTML(html);
-  const article = new Readability(document as never).parse();
-  if (!article?.content) return [];
-  const racine = parseHTML(`<!doctype html><html><body>${article.content}</body></html>`).document.body;
-  const blocs: Bloc[] = [];
-  const vus = new Set<string>();
-  for (const n of racine.querySelectorAll('p, h2, h3, h4, li, blockquote')) {
-    // Un paragraphe placé dans une citation ou une liste est repris par son parent.
-    if (n.parentElement?.closest('blockquote, li, p')) continue;
-    if (n.closest('figure, figcaption, aside, nav')) continue;
-    const texte = net(n.textContent);
-    // Un bloc fait uniquement de liens renvoie vers d'autres articles.
-    const liens = [...n.querySelectorAll('a')].reduce((s, a) => s + net(a.textContent).length, 0);
-    if (n.tagName !== 'BLOCKQUOTE' && liens > texte.length * 0.7) continue;
-    if (texte.length < 3 || COUPURE.test(texte) || HABILLAGE.test(texte) || vus.has(texte)) continue;
-    vus.add(texte);
-    const type = /^H/.test(n.tagName) ? 'titre' : n.tagName === 'LI' ? 'liste' : n.tagName === 'BLOCKQUOTE' ? 'citation' : 'texte';
-    blocs.push({ type, texte });
-  }
-  // Le titre de l'article est déjà affiché ; un intertitre final n'annonce plus rien.
-  // Aux deux bouts, les fragments sans phrase sont des rubriques, signatures ou boutons.
-  const miette = (b: Bloc | undefined) => b !== undefined && (b.type === 'titre' || (b.texte.length < 60 && !/[.!?…»"]$/.test(b.texte)));
-  while (miette(blocs[0])) blocs.shift();
-  while (miette(blocs.at(-1))) blocs.pop();
-  return blocs;
-}
-
-const payant = (html: string) => /"isAccessibleForFree"\s*:\s*"?false/i.test(html);
+/** Analyse dans un fil séparé, arrêté s'il dure trop : l'application continue de répondre. */
+export const analyserAPart = (html: string, delai = DELAI_ANALYSE): Promise<Analyse> => new Promise((ok, echec) => {
+  const fil = new Worker(new URL('./fil-lecture.ts', import.meta.url), { workerData: html, resourceLimits: { maxOldGenerationSizeMb: 256 } });
+  const minuterie = setTimeout(() => {
+    echec(new Error('Analyse trop longue'));
+    void fil.terminate();
+  }, delai);
+  fil.once('message', ok);
+  fil.once('error', echec);
+  fil.once('exit', () => {
+    clearTimeout(minuterie);
+    echec(new Error('Analyse interrompue'));
+  });
+});
 
 const memoire = new Map<string, Lecture>();
 
@@ -64,11 +44,13 @@ export async function lireArticle(base: Base, url: unknown): Promise<Lecture> {
     // Un refus du site est respecté : le résumé et le lien restent disponibles.
     throw new Invalide('Ce site ne permet pas la lecture dans l’application.');
   }
-  if (payant(html)) throw new Invalide('Article réservé aux abonnés du site.');
-  const blocs = extraireTexte(html);
+  const { payant, partiel, blocs } = await analyserAPart(html).catch(() => {
+    throw new Invalide('Le texte de cet article n’a pas pu être récupéré.');
+  });
+  if (payant) throw new Invalide('Article réservé aux abonnés du site.');
   const mots = blocs.reduce((n, b) => n + b.texte.split(' ').length, 0);
   if (mots < 60) throw new Invalide('Le texte de cet article n’a pas pu être récupéré.');
-  const lecture: Lecture = { blocs, minutes: Math.max(1, Math.round(mots / 230)), partiel: COUPURE.test(html) };
+  const lecture: Lecture = { blocs, minutes: Math.max(1, Math.round(mots / 230)), partiel };
   // Mémoire courte : le texte complet n'est jamais enregistré dans la base.
   memoire.set(url, lecture);
   if (memoire.size > 50) memoire.delete(memoire.keys().next().value!);

@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chercherUrgences, creerTest, devenuUrgent, lireAlertes, lireCrues, lireVigilances, masquer } from '../src/alertes.ts';
+import { chercherUrgences, creerTest, lireAlertes, lireCrues, lireVigilances, masquer, servicesMuets } from '../src/alertes.ts';
 import { lireSources, ouvrirBase, type Base } from '../src/base.ts';
 import { enregistrer } from '../src/collecte.ts';
 import { HEURE, JOUR, MINUTE } from '../src/config.ts';
 import { DEFAUTS, modifierReglages } from '../src/reglages.ts';
+import { devenuImportant, devenuUrgent } from '../src/urgences.ts';
 
 const T = Date.parse('2026-12-29T16:00:00Z');
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -26,7 +27,7 @@ const lieu = (nom: string, departement: string, codeDepartement: string) => ({ c
 test('vigilance : seulement les départements choisis, la plus grave d’abord', () => {
   const base = ouvrirBase(':memory:');
   poser(base, 'meteo', lireVigilances(flux(bulletin(['Hautes Alpes', 'Isère'], 1, 1), bulletin(['Hautes Alpes'], 3, 3), bulletin(['Isère'], 9, 2))));
-  assert.deepEqual(lireAlertes(base, T), { alertes: [], verifieLe: null }, 'rien sans lieu choisi');
+  assert.deepEqual(lireAlertes(base, T), { alertes: [], muets: [], verifieLe: null }, 'rien sans lieu choisi');
   modifierReglages(base, { lieux: [lieu('Gap', 'Hautes-Alpes', '05')] });
   const { alertes } = lireAlertes(base, T);
   assert.deepEqual(alertes.map((a) => [a.titre, a.niveau, a.lieu, a.conseil]), [
@@ -76,7 +77,6 @@ test('une alerte masquée revient si elle s’aggrave ou après une journée d�
   assert.equal(nombre(T + HEURE), 1, 'orange puis rouge');
   masquer(base, 'meteo:30:Vent violent', T + HEURE);
   vigilance(3, T + 5 * JOUR);
-  masquer(base, 'autre', T + 5 * JOUR);
   assert.equal(nombre(T + 5 * JOUR), 1, 'nouvel épisode');
 });
 
@@ -105,6 +105,83 @@ test('une urgence est trouvée dans les articles collectés, puis expire', () =>
   assert.equal(alertes.length, 1);
   assert.ok(alertes[0]!.type === 'actu' && alertes[0]!.evenement);
   assert.equal(lireAlertes(base, T + 7 * HEURE).alertes.length, 0);
+});
+
+test('une alerte masquée ne cache pas l’épisode suivant, même des mois plus tard', () => {
+  const base = ouvrirBase(':memory:');
+  modifierReglages(base, { lieux: [lieu('Nîmes', 'Gard', '30')] });
+  const vigilance = (niveau: number, envoi: number) => poser(base, 'meteo', lireVigilances(flux(bulletin(['Gard'], 1, niveau, { envoi, fin: envoi + 8 * HEURE }))), envoi);
+  const graves = (quand: number) => lireAlertes(base, quand).alertes.filter((a) => a.niveau > 1).length;
+  vigilance(2, T);
+  masquer(base, 'meteo:30:Vent violent', T);
+  for (let h = 0; h < 8; h++) assert.equal(graves(T + h * HEURE), 0, 'reste masquée pendant tout l’épisode');
+  for (const jours of [1, 60, 300]) {
+    vigilance(2, T + jours * JOUR);
+    assert.equal(graves(T + jours * JOUR), 1, `nouvelle tempête ${jours} jours après`);
+    masquer(base, 'meteo:30:Vent violent', T + jours * JOUR);
+  }
+  vigilance(1, T + 300 * JOUR + HEURE);
+  assert.equal(graves(T + 300 * JOUR + HEURE), 0);
+  vigilance(2, T + 300 * JOUR + 2 * HEURE);
+  assert.equal(graves(T + 300 * JOUR + 2 * HEURE), 1, 'orange, jaune puis de nouveau orange');
+});
+
+test('un service officiel muet est signalé, sauf s’il est coupé dans les réglages', () => {
+  const base = ouvrirBase(':memory:');
+  modifierReglages(base, { lieux: [lieu('Nîmes', 'Gard', '30')] });
+  poser(base, 'meteo', [], T);
+  poser(base, 'crues', [], T - 2 * HEURE);
+  const muets = (quand: number) => servicesMuets(base, quand, T - JOUR).map((m) => m.service);
+  assert.deepEqual(muets(T), ['crues']);
+  assert.deepEqual(muets(T + HEURE), ['meteo', 'crues']);
+  assert.deepEqual(servicesMuets(base, T, T - MINUTE), [], 'le temps d’un premier essai après un démarrage');
+  modifierReglages(base, { alerteCrues: false });
+  assert.deepEqual(muets(T), []);
+});
+
+test('crues : tout au vert n’est pas une panne, un format inconnu en est une', () => {
+  const page = (titre: string) => `<rss><channel><item><title>${titre}</title><link>http://x.fr/#A1</link></item></channel></rss>`;
+  assert.deepEqual(lireCrues('<rss><channel></channel></rss>'), []);
+  assert.deepEqual(lireCrues(page('Loire : vert')), []);
+  assert.throws(() => lireCrues(page('Loire (niveau 3)')));
+});
+
+test('vigilance sans heure de fin : gardée un jour', () => {
+  const b = bulletin(['Gard'], 1, 3);
+  for (const i of b.alert.info) i.expires = '';
+  assert.deepEqual(lireVigilances(flux(b)).map((v) => [v.niveau, v.fin - v.debut]), [[3, JOUR]]);
+});
+
+const sujet = (...titres: string[]) => titres.map((t, i) => article(`m${i}`, t, i * 5, `résumé ${'abcdef'[i]}`));
+test('info urgente : les grands événements passent, les sens figurés non', () => {
+  const urgent = (theme: string, ...t: string[]) => devenuUrgent(sujet(...t), DEFAUTS.motsUrgents, theme) !== null;
+  for (const [theme, ...t] of [
+    ['monde', 'Le Japon frappé : tirs de missiles sur Tokyo', 'Tokyo bombardée', 'Japon : ce que l’on sait'],
+    ['justice', 'Tirs dans un lycée', 'Un homme armé ouvre le feu dans un lycée', 'Lycée : la police intervient'],
+    ['france', 'Un immeuble s’effondre', 'Effondrement d’un immeuble', 'Immeuble : les secours sur place'],
+    ['france', 'Un hôtel en feu', 'Incendie dans un hôtel : douze morts', 'Hôtel : le bilan'],
+    ['politique', 'Le président est mort', 'Mort du président de la République', 'Hommages'],
+    ['france', 'Collision entre deux trains : huit morts', 'Deux trains se percutent', 'Trains : les secours'],
+    ['france', 'Une voiture fonce sur la foule', 'Un homme fonce dans la foule', 'Voiture : ce que l’on sait'],
+  ] as [string, ...string[]][]) assert.ok(urgent(theme, ...t), t[0]);
+  for (const [theme, ...t] of [
+    ['economie', 'Explosion des prix', 'Explosion des prix de l’énergie', 'Prix'],
+    ['politique', 'Séisme politique', 'Un séisme politique', 'Vote'],
+    ['politique', 'Entre les ministres, la guerre est déclarée', 'Guerre déclarée entre deux ministres', 'Ministres'],
+    ['sport', 'Fusillade de buts', 'Une fusillade offensive', 'Match'],
+    ['finance', 'Crash à la Bourse', 'Le crash boursier', 'Bourse'],
+    ['france', 'Un hangar en feu', 'Incendie dans un hangar', 'Hangar'],
+    ['politique', 'Mort du président du club', 'Le président de l’association est mort', 'Club'],
+  ] as [string, ...string[]][]) assert.ok(!urgent(theme, ...t), t[0]);
+  const conflit = sujet('Le Japon mène des frappes contre la Chine', 'Frappes contre la Chine', 'Chine');
+  assert.equal(devenuUrgent(conflit, DEFAUTS.motsUrgents, 'monde', () => true), null, 'un conflit qui dure n’est pas une nouvelle');
+});
+
+test('actualité importante : six médias en une heure, sans mot grave, jamais en sport', () => {
+  const s = sujet('a', 'b', 'c', 'd', 'e', 'f').map((a, i) => ({ ...a, titre: `Annonce ${'uvwxyz'[i]}` }));
+  assert.equal(devenuImportant(s, 'france'), T + 25 * MINUTE);
+  assert.equal(devenuImportant(s.slice(1), 'france'), null);
+  assert.equal(devenuImportant(s, 'sport'), null);
 });
 
 test('l’alerte de test est annoncée comme telle et disparaît seule', () => {

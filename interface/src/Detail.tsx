@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { lire, quand, type Evenement, type EvenementDetail } from './api.ts';
+import { lire, quand, type Alerte, type Evenement, type EvenementDetail } from './api.ts';
+import { Rappel } from './Bandeau.tsx';
 import { BoutonsAction, Entete, pourquoi, type Actions } from './Carte.tsx';
 import { Icone } from './icones.tsx';
 import { Lire } from './Lire.tsx';
 
-export function Detail({ e, actions, fermer }: { e: Evenement; actions: Actions; fermer: () => void }) {
+export function Detail({ e, actions, fermer, alertes, voirAlertes }: {
+  e: Evenement; actions: Actions; fermer: () => void; alertes: Alerte[]; voirAlertes: () => void;
+}) {
   // Un favori porte sa propre copie : rien à demander au serveur.
   const copie = 'articles' in e ? (e as EvenementDetail).articles : null;
   const [articles, setArticles] = useState(copie);
@@ -22,6 +25,7 @@ export function Detail({ e, actions, fermer }: { e: Evenement; actions: Actions;
 
   return (
     <section className="detail" ref={panneau} tabIndex={-1} aria-label="Détail du sujet">
+      <Rappel alertes={alertes} voir={voirAlertes} />
       <div className="detail-texte">
         <Entete e={e} />
         <h1>{e.titre}</h1>

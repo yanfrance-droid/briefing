@@ -26,6 +26,9 @@ const lecteur = new XMLParser({
   isArray: (nom) => nom === 'item' || nom === 'entry' || nom === 'link',
 });
 
+/** Les flux suivis en donnent 200 au plus. */
+const ARTICLES_MAX = 1000;
+
 type Noeud = Record<string, unknown>;
 
 function texte(valeur: unknown): string {
@@ -71,7 +74,7 @@ export function lireFlux(xml: string, maintenant: number): ArticleRecu[] {
   const racine = racineFlux(xml);
   const mastodon = /^Mastodon/.test(texte(racine.generator));
   const articles: ArticleRecu[] = [];
-  for (const e of (racine.item ?? racine.entry ?? []) as Noeud[]) {
+  for (const e of ((racine.item ?? racine.entry ?? []) as Noeud[]).slice(0, ARTICLES_MAX)) {
     const url = adresseCanonique(lien(e.link));
     let titre = texteSimple(texte(e.title));
     let chapo = nettoyerChapo(texte(e.description ?? e.summary));

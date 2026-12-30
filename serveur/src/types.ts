@@ -105,6 +105,8 @@ export interface Alerte {
 
 export interface Alertes {
   alertes: Alerte[];
+  /** Services officiels sans réponse : l'absence d'alerte ne prouve alors rien. */
+  muets: { service: 'meteo' | 'crues'; depuis: number | null }[];
   /** Dernière réponse des services officiels ; null sans lieu choisi. */
   verifieLe: { meteo: number | null; crues: number | null } | null;
 }

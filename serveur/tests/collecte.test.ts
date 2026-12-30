@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
 import { lireSources, ouvrirBase, purger, type Source } from '../src/base.ts';
+import { adresseLocale } from '../src/adresses.ts';
 import { collecterEcheances, collecterSource, enregistrer } from '../src/collecte.ts';
 import { HEURE, JOUR } from '../src/config.ts';
 import { etatSource } from '../src/etat.ts';
@@ -115,12 +116,47 @@ test('le téléchargement réessaie après une coupure, pas après un refus', as
   t.after(() => serveur.close());
   const racine = `http://127.0.0.1:${(serveur.address() as AddressInfo).port}`;
   const vide = { etag: null, modifieHttp: null };
-  const r = await telecharger(racine, vide, { pauses: [1, 1] });
+  const r = await telecharger(racine, vide, { pauses: [1, 1], locale: async () => false });
   assert.deepEqual([r.xml, r.etag, r.essais], ['<rss/>', '"v1"', 2]);
-  assert.equal((await telecharger(`${racine}/cache`, { ...vide, etag: '"v1"' })).inchange, true);
+  assert.equal((await telecharger(`${racine}/cache`, { ...vide, etag: '"v1"' }, { locale: async () => false })).inchange, true);
   appels = 0;
-  await assert.rejects(telecharger(`${racine}/refus`, vide, { pauses: [1, 1] }), /403/);
+  await assert.rejects(telecharger(`${racine}/refus`, vide, { pauses: [1, 1], locale: async () => false }), /403/);
   assert.equal(appels, 1);
+});
+
+test('une redirection vers le réseau local est refusée, une boucle aussi', async (t) => {
+  let interne = 0;
+  const serveur = createServer((q, r) => {
+    if (q.url === '/interne') interne++;
+    r.writeHead(q.url === '/interne' ? 200 : 302, { location: q.url === '/boucle' ? '/boucle' : '/interne' }).end('secret');
+  });
+  await new Promise<void>((ok) => serveur.listen(0, '127.0.0.1', ok));
+  t.after(() => serveur.close());
+  const racine = `http://127.0.0.1:${(serveur.address() as AddressInfo).port}`;
+  const demander = (chemin: string, locale: (u: URL) => Promise<boolean>) => telecharger(racine + chemin, { etag: null, modifieHttp: null }, { pauses: [], locale });
+  await assert.rejects(demander('/', async (u) => u.pathname === '/interne'), /réseau local/);
+  assert.equal(interne, 0, 'l’adresse interne n’a jamais été appelée');
+  await assert.rejects(demander('/boucle', async () => false), /Trop de redirections/);
+  assert.equal((await demander('/', async () => false)).xml, 'secret', 'une redirection normale est suivie');
+  await assert.rejects(telecharger(racine, { etag: null, modifieHttp: null }, { pauses: [] }), /réseau local/);
+});
+
+test('les écritures détournées d’une adresse locale sont refusées', async () => {
+  for (const u of ['http://127.0.0.1/', 'http://192.168.0.1/', 'http://[::1]/', 'http://[::ffff:192.168.0.1]/', 'http://[64:ff9b::c0a8:1]/',
+    'http://[2002:c0a8:1::]/', 'http://100.64.0.1/', 'http://2130706433/', 'http://[fd00::1]/']) assert.ok(await adresseLocale(new URL(u)), u);
+  for (const u of ['http://9.9.9.9/', 'http://[2606:4700::1111]/', 'http://[64:ff9b::909:909]/']) assert.ok(!await adresseLocale(new URL(u)), u);
+});
+
+test('disque plein : la source n’est pas mise en cause et garde son rythme', async () => {
+  const base = nouvelleBase();
+  let essais = 0;
+  const plein = async () => { essais++; throw new Error('database or disk is full'); };
+  await collecterEcheances(base, true, plein);
+  const premiers = essais;
+  assert.ok(premiers > 0);
+  assert.ok(lireSources(base).every((s) => s.echecs === 0));
+  await collecterEcheances(base, false, plein);
+  assert.equal(essais, premiers, 'pas de nouvel essai immédiat');
 });
 
 test('la page de contrôle neutralise le code contenu dans un titre', () => {

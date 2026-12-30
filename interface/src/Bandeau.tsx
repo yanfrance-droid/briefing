@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { quand, type Alerte } from './api.ts';
+import { quand, type Alerte, type Alertes } from './api.ts';
 import { Icone } from './icones.tsx';
 import { periode } from './periode.ts';
 
@@ -7,6 +7,24 @@ const COULEURS = { 1: 'jaune', 2: 'orange', 3: 'rouge' } as const;
 
 const precision = (a: Alerte) => [a.lieu, a.detail, a.type === 'actu' ? quand(a.debut!) : a.type === 'test' ? '' : periode(a.debut, a.fin)]
   .filter(Boolean).join(' · ');
+
+const genre = (a: Alerte) => (a.type === 'actu' ? (a.niveau === 3 ? 'Info urgente' : 'Actualité importante')
+  : a.type === 'test' ? 'Test' : `Vigilance ${COULEURS[a.niveau]}`);
+
+/** Rappel sur une ligne pendant la lecture d'un article, qui recouvre les bandeaux sur téléphone et tablette. */
+export function Rappel({ alertes, voir }: { alertes: Alerte[]; voir: () => void }) {
+  const [premiere, ...autres] = alertes.filter((a) => a.niveau > 1);
+  return <div className="rappel" role="status">{premiere && <button className={`alerte-${COULEURS[premiere.niveau]}`} onClick={voir}>
+    <Icone nom="alerte" /><span><b>{genre(premiere)}</b> {premiere.titre}</span>{autres.length > 0 && <small>+ {autres.length}</small>}</button>}</div>;
+}
+
+/** Sans réponse des services officiels, l'absence de bandeau ne veut rien dire : l'écran doit le dire. */
+export function NonVerifiees({ muets, serveurDepuis }: { muets: Alertes['muets']; serveurDepuis: number | null }) {
+  if (serveurDepuis !== null) return <p className="non-verifiees" role="status"><b>Alertes non vérifiées</b> Serveur injoignable, {serveurDepuis ? `dernière vérification ${quand(serveurDepuis)}` : 'aucune vérification depuis l’ouverture'}.</p>;
+  return muets.map(({ service, depuis }) => <p key={service} className="non-verifiees" role="status">
+    <b>{service === 'meteo' ? 'Vigilance météo' : 'Vigilance crues'} non vérifiée</b> {depuis ? `Dernière réponse ${quand(depuis)}. ` : 'Aucune réponse. '}
+    <a href={service === 'meteo' ? 'https://vigilance.meteofrance.fr/' : 'https://www.vigicrues.gouv.fr/'} target="_blank" rel="noreferrer">Voir le site officiel</a></p>);
+}
 
 /** Alertes orange et rouges, en haut de chaque écran. */
 export function Bandeau({ alertes, masquer, lire }: { alertes: Alerte[]; masquer: (a: Alerte) => void; lire: (a: Alerte) => void }) {
@@ -18,7 +36,7 @@ export function Bandeau({ alertes, masquer, lire }: { alertes: Alerte[]; masquer
     {montrees.map((a) => <article key={a.cle} className={`alerte alerte-${COULEURS[a.niveau]}`}>
       <Icone nom="alerte" />
       <div>
-        <p className="alerte-genre">{a.type === 'actu' ? 'Info urgente' : a.type === 'test' ? 'Test' : `Vigilance ${COULEURS[a.niveau]}`}</p>
+        <p className="alerte-genre">{genre(a)}</p>
         <h2>{a.titre}</h2>
         <p>{precision(a)}</p>
         <div className="alerte-pied">

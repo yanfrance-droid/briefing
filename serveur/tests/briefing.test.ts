@@ -6,7 +6,8 @@ import { local, unAnAvant, weekend } from '../src/calendrier.ts';
 import { enregistrer } from '../src/collecte.ts';
 import { HEURE, JOUR, MINUTE } from '../src/config.ts';
 import { marquerLus } from '../src/evenements.ts';
-import { extraireTexte, lireArticle } from '../src/lecture.ts';
+import { extraireTexte } from '../src/extraction.ts';
+import { analyserAPart, lireArticle } from '../src/lecture.ts';
 import { adresseArchives, extraireFaits } from '../src/passe.ts';
 import { modifierReglages } from '../src/reglages.ts';
 
@@ -22,6 +23,14 @@ const titres = (base: Base, jour: string | null = null) => lireBriefing(base, jo
 const NUIT = Date.parse('2026-12-29T02:00:00Z');
 const sujets = ['Baleine échouée', 'Tunnel effondré', 'Trésor romain', 'Usine rachetée', 'Pont rouvert', 'Volcan réveillé', 'Musée cambriolé',
   'Train déraillé', 'Loup aperçu', 'Barrage fissuré', 'Phare vendu', 'Moulin restauré', 'Verger gelé'];
+
+test('une page piégée est abandonnée sans bloquer l’application', async () => {
+  const { payant, blocs } = await analyserAPart(`<html><body><article>${Array.from({ length: 30 }, (_, i) => `<p>Phrase numéro ${i}, avec des mots, pour lire tranquillement.</p>`).join('')}</article></body></html>`);
+  assert.ok(!payant && blocs.length > 0);
+  const debut = Date.now();
+  await assert.rejects(analyserAPart(`<html><body>${'<div><p>Une phrase, longue, avec virgules.</p>'.repeat(30_000)}</body></html>`, 300));
+  assert.ok(Date.now() - debut < 5000);
+});
 
 test('le briefing attend l’heure, respecte le nombre et garde ses archives', () => {
   const base = ouvrirBase(':memory:');

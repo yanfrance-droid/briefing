@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, lire, quand, THEMES, type Alerte, type Alertes, type Briefing, type Evenement, type EvenementDetail, type Liste, type Niveau, type Probleme, type Reglages, type SujetBriefing, type Tri } from './api.ts';
-import { Bandeau, Jaunes } from './Bandeau.tsx';
+import { Bandeau, Jaunes, NonVerifiees } from './Bandeau.tsx';
 import { jourLong, PageBriefing } from './Briefing.tsx';
 import { Carte, type Actions } from './Carte.tsx';
 import { Detail } from './Detail.tsx';
@@ -88,6 +88,9 @@ export function App() {
   const liste = recue?.pour === onglet ? recue : null;
   const [briefing, setBriefing] = useState<Briefing | null>(null);
   const [alertes, setAlertes] = useState<Alertes | null>(null);
+  /** Dernière vérification réussie (0 : aucune), quand le serveur ne répond plus aux demandes d'alertes. */
+  const [alertesPerdues, setAlertesPerdues] = useState<number | null>(null);
+  const alertesLe = useRef(0);
   const [problemes, setProblemes] = useState<Probleme[] | null>(null);
   const [jour, setJour] = useState<string | null>(null);
   const [modifs, setModifs] = useState<Record<string, Partial<Evenement>>>({});
@@ -108,11 +111,20 @@ export function App() {
 
   const signaler = useCallback((x: unknown) => setMessage({ texte: x instanceof Error ? x.message : String(x) }), []);
 
-  const charger = useCallback(async (depuis = 0) => {
+  const sansReglages = useRef(true);
+  const chargerReglages = useCallback(() => lire<Reglages>('reglages').then((r) => {
+    sansReglages.current = false;
+    setReglages(r);
+  }), []);
+
+  /** `discret` : nouvel essai automatique, qui laisse le message d'erreur affiché en attendant. */
+  const charger = useCallback(async (depuis = 0, discret = false) => {
+    // Sans les réglages, pas d'alertes : ils sont redemandés tant qu'ils manquent.
+    if (sansReglages.current) void chargerReglages().then(() => onglet === 'parametres' && setErreur(''), (x: Error) => onglet === 'parametres' && setErreur(x.message));
     if (onglet === 'parametres') return;
     const numero = ++demande.current;
     setEnCours(true);
-    if (!depuis) setErreur('');
+    if (!depuis && !discret) setErreur('');
     try {
       let recue: Liste;
       if (onglet === 'briefing') {
@@ -137,6 +149,7 @@ export function App() {
           return { pour: onglet, ...recue, evenements: [...(l?.evenements ?? []), ...recue.evenements.filter((e) => !connus.has(cle(e)))] };
         });
       } else {
+        setErreur('');
         setListe({ ...recue, pour: onglet });
         setModifs({});
         chargeLe.current = Date.now();
@@ -148,7 +161,7 @@ export function App() {
     } finally {
       if (numero === demande.current) setEnCours(false);
     }
-  }, [onglet, choix, jour, texteServeur, signaler]);
+  }, [onglet, choix, jour, texteServeur, signaler, chargerReglages]);
 
   // « Annuler » peut être touché après un changement d'onglet ou de filtre : il recharge la liste affichée à ce moment-là.
   const dernierCharger = useRef(charger);
@@ -163,7 +176,17 @@ export function App() {
 
   useEffect(() => { if (confirmation) fenetre.current?.showModal(); }, [confirmation]);
 
-  useEffect(() => { lire<Reglages>('reglages').then(setReglages, (x: Error) => setErreur(x.message)); }, []);
+  // Après une panne, l'application se rétablit seule : au retour du réseau, sinon toutes les 15 secondes.
+  useEffect(() => {
+    if (!erreur) return;
+    const reprendre = () => { if (document.visibilityState === 'visible') void dernierCharger.current(0, true); };
+    const minuterie = setInterval(reprendre, 15_500);
+    addEventListener('online', reprendre);
+    return () => {
+      clearInterval(minuterie);
+      removeEventListener('online', reprendre);
+    };
+  }, [erreur]);
   useEffect(() => {
     // Pendant une recherche, les résultats précédents restent affichés jusqu'aux suivants.
     if (!texteServeur) setListe(null);
@@ -174,20 +197,26 @@ export function App() {
   // Les alertes et les problèmes suivent les lieux et les réglages, puis se rafraîchissent tant que l'écran est visible.
   const reglesAlerte = reglages && JSON.stringify([reglages.lieux, reglages.alerteMeteo, reglages.alerteCrues, reglages.alerteActu]);
   useEffect(() => {
-    if (!reglesAlerte) return;
     const actualiser = () => {
       if (document.visibilityState !== 'visible') return;
-      lire<Alertes>('alertes').then(setAlertes, () => {});
+      if (sansReglages.current) return void chargerReglages().catch(() => setAlertesPerdues(alertesLe.current));
+      lire<Alertes>('alertes').then((a) => {
+        alertesLe.current = Date.now();
+        setAlertesPerdues(null);
+        setAlertes(a);
+      }, () => setAlertesPerdues(Date.now() - alertesLe.current > 150_000 ? alertesLe.current : null));
       lire<Probleme[]>('problemes').then(setProblemes, () => {});
     };
     actualiser();
     const minuterie = setInterval(actualiser, 60_000);
     document.addEventListener('visibilitychange', actualiser);
+    addEventListener('online', actualiser);
     return () => {
       clearInterval(minuterie);
+      removeEventListener('online', actualiser);
       document.removeEventListener('visibilitychange', actualiser);
     };
-  }, [reglesAlerte]);
+  }, [reglesAlerte, chargerReglages]);
 
   // Au retour dans l'application après 10 minutes, la liste est rafraîchie.
   useEffect(() => {
@@ -290,6 +319,8 @@ export function App() {
   const total = (liste?.total ?? 0) - partis;
   const aLire = visibles.filter((e) => !e.lu && e.id !== null);
   const detail = ouvert && aJour(ouvert);
+  // Sans réseau, une alerte terminée ne doit pas rester affichée.
+  const enVigueur = (alertes?.alertes ?? []).filter((a) => !a.fin || a.fin > Date.now());
 
   const toutLu = async () => {
     // Un sujet publié après l'affichage de la liste n'a pas été vu : il reste à lire.
@@ -414,10 +445,11 @@ export function App() {
       </div>
 
       <main>
-        <Bandeau alertes={alertes?.alertes ?? []} masquer={masquerAlerte} lire={lireAlerte} />
+        <Bandeau alertes={enVigueur} masquer={masquerAlerte} lire={lireAlerte} />
         {onglet === 'parametres' ? (reglages
           ? <Parametres reglages={reglages} setReglages={setReglages} signaler={signaler} alertes={alertes} testerAlerte={testerAlerte} problemes={problemes} />
-          : <p className="etat">{erreur || 'Chargement…'}</p>) : <>
+          : erreur ? <div className="etat" role="alert"><h2>Impossible de charger les paramètres</h2><p>{erreur}</p>
+              <button className="primaire" onClick={() => void charger()}>Réessayer</button></div> : <p className="etat">Chargement…</p>) : <>
           <header className="tete">
             <h1>{onglet === 'briefing' && briefing ? jourLong(briefing.jour) : ONGLETS.find(([id]) => id === onglet)![1]}</h1>
             {onglet === 'briefing' && briefing && <p>{aLire.length ? `${aLire.length} à lire sur ${total}` : `${total} sujets`} · préparé {quand(briefing.prepareLe)}</p>}
@@ -428,7 +460,7 @@ export function App() {
                 && <button className="tout-lu" title="Tout marquer comme lu" onClick={demanderToutLu}><Icone nom="lu" />Tout lu</button>}
               {onglet !== 'briefing' && <button className="rond" aria-label="Rechercher" title="Rechercher" aria-pressed={saisie !== null}
                 onClick={() => setSaisie(saisie === null ? '' : null)}><Icone nom="chercher" /></button>}
-              <button className="rond" aria-label="Actualiser" title="Actualiser" disabled={enCours} onClick={() => void charger()}><Icone nom="actualiser" /></button>
+              <button className="rond" aria-label="Actualiser" title="Actualiser" aria-busy={enCours} onClick={() => void charger()}><Icone nom="actualiser" /></button>
             </div>
           </header>
           {saisie !== null && <div className="recherche"><Icone nom="chercher" />
@@ -451,7 +483,7 @@ export function App() {
           {erreur && <div className="etat" role="alert"><h2>Impossible de charger la liste</h2><p>{erreur}</p>
             <button className="primaire" onClick={() => void charger()}>Réessayer</button></div>}
           {!liste && !erreur && <p className="etat">Chargement…</p>}
-          {onglet === 'briefing' && !jour && <Jaunes alertes={alertes?.alertes ?? []} />}
+          {onglet === 'briefing' && !jour && <><NonVerifiees muets={alertes?.muets ?? []} serveurDepuis={alertesPerdues} /><Jaunes alertes={enVigueur} /></>}
           {onglet === 'briefing' ? liste && !erreur && (briefing
             ? <PageBriefing briefing={briefing} sujets={visibles as SujetBriefing[]} actions={actions} choisi={detail && cle(detail)}
                 aller={setJour} voirTout={() => aller('fil')} marquerLus={demanderToutLu} />
@@ -478,7 +510,8 @@ export function App() {
         </>}
       </main>
 
-      {detail && <Detail key={cle(detail)} e={detail} actions={actions} fermer={fermer} />}
+      {detail && <Detail key={cle(detail)} e={detail} actions={actions} fermer={fermer}
+        alertes={enVigueur.filter((a) => a.evenement === null || a.evenement !== detail.id)} voirAlertes={() => { fermer(); setTimeout(() => scrollTo({ top: 0 }), 50); }} />}
 
       <dialog ref={feuille} className="feuille" aria-label="Période et tri"
         onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}>

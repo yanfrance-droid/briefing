@@ -2,6 +2,11 @@ import type { Base } from './base.ts';
 import { ISSU_DE, THEMES } from './themes.ts';
 import type { Lieu, Reglages } from './types.ts';
 
+/** Liste d'origine jusqu'à la version 0.8.0, enregistrée telle quelle par un import : elle suit la nouvelle. */
+const ANCIENS_MOTS = ['attentat', 'attaque terroriste', 'attaque au couteau', 'fusillade', 'prise d’otages', 'explosion', 'séisme',
+  'tremblement de terre', 'tsunami', 'évacuation', 'évacués', 'accident nucléaire', 'crash', 'déraillement', 'état d’urgence',
+  'couvre-feu', 'confinement', 'coup d’État', 'alerte enlèvement', 'rupture de barrage', 'cyclone', 'éruption'];
+
 export const DEFAUTS: Reglages = {
   themes: THEMES.map((id) => ({ id, actif: true })),
   motsFavoris: [],
@@ -20,9 +25,9 @@ export const DEFAUTS: Reglages = {
   alerteMeteo: true,
   alerteCrues: true,
   alerteActu: true,
-  motsUrgents: ['attentat', 'attaque terroriste', 'attaque au couteau', 'fusillade', 'prise d’otages', 'explosion', 'séisme',
-    'tremblement de terre', 'tsunami', 'évacuation', 'évacués', 'accident nucléaire', 'crash', 'déraillement', 'état d’urgence',
-    'couvre-feu', 'confinement', 'coup d’État', 'alerte enlèvement', 'rupture de barrage', 'cyclone', 'éruption'],
+  // Certains reconnaissent aussi d'autres façons d'écrire : voir FAMILLES dans urgences.ts.
+  motsUrgents: [...ANCIENS_MOTS, 'bombardement', 'effondrement', 'nuage toxique', 'panne d’électricité géante', 'mort du président',
+    'incendie', 'inondations', 'avalanche', 'naufrage', 'collision', 'véhicule dans la foule'],
   sauvegardeAuto: true,
   sauvegardeHeure: '03:30',
   sauvegardeFrequence: 'jour',
@@ -107,6 +112,7 @@ const REGLES: { [C in keyof Reglages]: (v: unknown) => Reglages[C] } = {
 export function lireReglages(base: Base): Reglages {
   const lignes = base.prepare('SELECT cle, valeur FROM reglages').all() as { cle: string; valeur: string }[];
   const lus = Object.fromEntries(lignes.map((l) => [l.cle, JSON.parse(l.valeur)])) as Partial<Reglages>;
+  if (JSON.stringify(lus.motsUrgents) === JSON.stringify(ANCIENS_MOTS)) delete lus.motsUrgents;
   return { ...DEFAUTS, ...lus, themes: themes(lus.themes ?? DEFAUTS.themes) };
 }
 

@@ -1,7 +1,7 @@
 import { generation, lireSources, transaction, type Base, type Source } from './base.ts';
 import { config } from './config.ts';
 import { Regroupeur } from './doublons.ts';
-import { signaler } from './journal.ts';
+import { disquePlein, signaler } from './journal.ts';
 import { lireContenu, type ArticleRecu } from './flux.ts';
 import { adresseCollecte } from './reseaux.ts';
 import { ErreurCollecte, telecharger } from './telechargement.ts';
@@ -76,6 +76,8 @@ export async function collecterSource(base: Base, source: Source, charger: Telec
     });
   } catch (e) {
     if (numero !== generation.numero) return;
+    // La source n'y est pour rien : elle ne doit pas passer « en panne ».
+    if (disquePlein(e)) throw e;
     if (e instanceof ErreurCollecte) essais = e.essais;
     const message = e instanceof Error ? e.message : String(e);
     transaction(base, () => {
@@ -87,12 +89,14 @@ export async function collecterSource(base: Base, source: Source, charger: Telec
 }
 
 const enCours = new Set<number>();
+/** Dernier essai de chaque source, gardé en mémoire : disque plein, la base ne peut pas le retenir. */
+const essaisLe = new Map<number, number>();
 
 /** Collecte les sources arrivées à échéance (toutes si `forcer`). Un échec n'arrête pas les autres. */
 export async function collecterEcheances(base: Base, forcer = false, charger: Telecharger = telecharger): Promise<number> {
   const maintenant = Date.now();
   const file = lireSources(base).filter((s) => s.active && !enCours.has(s.id)
-    && (forcer || (s.derniere_tentative ?? 0) + config.frequence[s.priorite] <= maintenant));
+    && (forcer || Math.max(s.derniere_tentative ?? 0, essaisLe.get(s.id) ?? 0) + config.frequence[s.priorite] <= maintenant));
   for (const s of file) enCours.add(s.id);
   const total = file.length;
   const ouvrier = async () => {
@@ -100,7 +104,9 @@ export async function collecterEcheances(base: Base, forcer = false, charger: Te
       try {
         await collecterSource(base, s, charger);
       } catch (e) {
-        signaler(`Collecte de ${s.nom}`, e);
+        // Une seule ligne au journal pour toutes les sources.
+        if (disquePlein(e)) essaisLe.set(s.id, maintenant);
+        signaler(disquePlein(e) ? 'Collecte' : `Collecte de ${s.nom}`, e);
       } finally {
         enCours.delete(s.id);
       }

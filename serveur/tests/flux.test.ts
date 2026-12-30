@@ -6,6 +6,13 @@ import { adresseCanonique, datePublication, nettoyerChapo, texteSimple } from '.
 
 const maintenant = Date.parse('2026-12-29T18:00:00Z');
 
+test('un résumé rempli de balises jamais fermées est nettoyé aussitôt', () => {
+  const debut = Date.now();
+  for (const motif of ['<script ', '<style>', '<!--', '<p ', '<a']) texteSimple(motif.repeat(40_000));
+  assert.ok(Date.now() - debut < 2000);
+  assert.equal(texteSimple('<SCRIPT>x</script >Un <b>mot</b><!-- y --><style>z</style><p>et 3 < 4'), 'Un mot et 3 < 4');
+});
+
 test('lit un flux RSS avec CDATA, entités et paramètres de suivi', () => {
   const [a] = lireFlux(`<?xml version="1.0"?><rss><channel><item>
     <title><![CDATA[L&#039;&eacute;t&eacute; <b>arrive</b>]]></title>

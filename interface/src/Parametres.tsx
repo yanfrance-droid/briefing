@@ -295,8 +295,8 @@ export function Parametres({ reglages, setReglages, signaler, alertes, testerAle
           {reglages.lieux.length === 0 && <p className="discret">Choisissez votre ville dans « Ma ville » pour recevoir les vigilances de votre département.</p>}
           <Bascule nom="Vigilance météo" aide="Météo-France, pour vos départements" valeur={reglages.alerteMeteo} changer={(alerteMeteo) => void modifier({ alerteMeteo })} />
           <Bascule nom="Crues" aide="Vigicrues, pour vos départements" valeur={reglages.alerteCrues} changer={(alerteCrues) => void modifier({ alerteCrues })} />
-          <Bascule nom="Grosses actualités" aide="Un sujet grave publié par 3 médias fiables en 30 minutes" valeur={reglages.alerteActu} changer={(alerteActu) => void modifier({ alerteActu })} />
-          {reglages.alerteActu && <MotsCles nom="Mots graves" aide="Un sujet n’est urgent que si ses titres contiennent l’un de ces mots" mots={reglages.motsUrgents} changer={(motsUrgents) => void modifier({ motsUrgents })} />}
+          <Bascule nom="Grosses actualités" aide="Un sujet grave publié par 3 médias fiables en 30 minutes, ou repris par 6 en une heure" valeur={reglages.alerteActu} changer={(alerteActu) => void modifier({ alerteActu })} />
+          {reglages.alerteActu && <MotsCles nom="Mots graves" aide="Un sujet passe en rouge si ses titres parlent de l’un de ces mots" mots={reglages.motsUrgents} changer={(motsUrgents) => void modifier({ motsUrgents })} />}
           <button className="secondaire" onClick={testerAlerte}>Afficher une alerte de test</button>
           {alertes?.verifieLe && <p className="discret">Dernière vérification : {[
             (reglages.alerteMeteo || reglages.alerteCrues) && verifie('météo', alertes.verifieLe.meteo),

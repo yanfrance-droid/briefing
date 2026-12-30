@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { lookup } from 'node:dns/promises';
-import { BlockList, isIP } from 'node:net';
+import { adressePublique } from './adresses.ts';
 import { ajouterSource, lireSources, transaction, type Base, type Source } from './base.ts';
 import { collecterSource } from './collecte.ts';
 import { JOUR } from './config.ts';
@@ -12,29 +11,6 @@ import { Invalide, lireReglages } from './reglages.ts';
 import { telecharger } from './telechargement.ts';
 import { THEMES } from './themes.ts';
 import type { EssaiFlux, SourceLocale, SourceVue } from './types.ts';
-
-const prives = new BlockList();
-for (const [reseau, bits] of [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16],
-  ['172.16.0.0', 12], ['192.168.0.0', 16], ['224.0.0.0', 3]] as const) prives.addSubnet(reseau, bits, 'ipv4');
-for (const [reseau, bits] of [['::', 127], ['fc00::', 7], ['fe80::', 10], ['ff00::', 8]] as const) prives.addSubnet(reseau, bits, 'ipv6');
-
-/** Refuse les adresses du réseau local : un flux est toujours sur Internet. */
-export async function adressePublique(brute: unknown): Promise<string> {
-  let url: URL;
-  try {
-    url = new URL(String(brute).trim());
-  } catch {
-    throw new Invalide('Adresse incorrecte. Elle doit commencer par https://');
-  }
-  if (!/^https?:$/.test(url.protocol) || url.username) throw new Invalide('Adresse incorrecte. Elle doit commencer par https://');
-  const hote = url.hostname.replace(/^\[|\]$/g, '');
-  const adresses = isIP(hote) ? [{ address: hote, family: isIP(hote) }] : await lookup(hote, { all: true }).catch(() => []);
-  if (!adresses.length) throw new Invalide('Site introuvable. Vérifier l’adresse.');
-  if (adresses.some((a) => prives.check(a.address, a.family === 6 ? 'ipv6' : 'ipv4'))) {
-    throw new Invalide('Cette adresse appartient à un réseau local.');
-  }
-  return url.href;
-}
 
 export async function essayerFlux(brute: unknown): Promise<EssaiFlux & { url: string }> {
   const page = lirePage(String(brute));

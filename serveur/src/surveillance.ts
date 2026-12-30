@@ -1,16 +1,13 @@
 import { statfsSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { pannesOfficielles } from './alertes.ts';
+import { pannesOfficielles, servicesMuets } from './alertes.ts';
 import { generation, lireSources, type Base } from './base.ts';
 import { config, HEURE, JOUR, MINUTE } from './config.ts';
 import { etatSource } from './etat.ts';
 import { lireJournal, noter, raisonReseau } from './journal.ts';
-import { lireReglages } from './reglages.ts';
 import { etatDonnees } from './sauvegarde.ts';
 import type { ActionJournal, Probleme } from './types.ts';
 
-/** Quatre essais manqués : un raté isolé n'est pas une panne. */
-const SANS_REPONSE = 40 * MINUTE;
 const DISQUE_BAS = 1e9;
 /** Marge avant d'annoncer le retour à la normale, pour ne pas osciller autour du seuil. */
 const DISQUE_SUFFISANT = 1.3e9;
@@ -52,15 +49,9 @@ function chercherPannes(base: Base, c: Contexte): Panne[] {
   const pannes: Panne[] = lireSources(base).filter((s) => etatSource(s, c.maintenant) === 'panne').map((s) => ({
     cle: `source:${s.id}`, action: 'source', nom: s.nom, detail: raisonReseau(s.derniere_erreur ?? ''), depuis: s.dernier_succes }));
 
-  const { lieux, alerteMeteo, alerteCrues } = lireReglages(base);
-  const service = (cle: 'meteo' | 'crues', nom: string) => {
-    const le = base.prepare('SELECT le FROM alertes WHERE source = ?').get(cle)?.le;
-    // Après un arrêt, laisser le temps d'un premier essai.
-    if (c.maintenant - Math.max(Number(le ?? 0), c.demarrage) < SANS_REPONSE) return;
-    pannes.push({ cle, action: cle, nom, detail: raisonReseau(pannesOfficielles.get(cle) ?? ''), depuis: le ? Number(le) : null });
-  };
-  if (lieux.length && (alerteMeteo || alerteCrues)) service('meteo', 'Vigilance météo');
-  if (lieux.length && alerteCrues) service('crues', 'Vigicrues');
+  for (const { service, depuis } of servicesMuets(base, c.maintenant, c.demarrage)) {
+    pannes.push({ cle: service, action: service, nom: service === 'meteo' ? 'Vigilance météo' : 'Vigicrues', detail: raisonReseau(pannesOfficielles.get(service) ?? ''), depuis });
+  }
 
   const libre = c.libre();
   if (libre < (connues?.has('disque') ? DISQUE_SUFFISANT : DISQUE_BAS)) {
