@@ -11,19 +11,19 @@ export const ISSU_DE: Record<string, string> = {
 const PRECISABLES: Record<string, string[]> = {
   france: ['crypto', 'justice', 'politique', 'finance', 'environnement'],
   monde: ['crypto', 'environnement', 'politique'],
-  economie: ['crypto', 'finance'],
+  economie: ['crypto', 'finance', 'tech', 'sante', 'culture', 'sciences', 'environnement', 'politique', 'monde'],
   tech: ['crypto'],
-  sciences: ['environnement'],
+  sciences: ['environnement', 'sante', 'tech'],
   // Cette presse parle aussi de Bourse et d'intelligence artificielle.
   crypto: ['finance', 'tech'],
 };
 
 const RUBRIQUES: [string, RegExp][] = [
   ['sport', /^(sports?|football|foot|rugby|tennis|cyclisme)$/],
-  ['sante', /^(sante|medecine)$/],
+  ['sante', /^(sante|medecine|nutrition)$/],
   ['crypto', /^(crypto(-?monnaies?|s)?|bitcoin)$/],
-  ['tech', /^(pixels|high-tech|internet|tech|numerique|economie-numerique)$/],
-  ['environnement', /^(planete|environnement|climat|biodiversite|ecologie|nature|crise-climatique)$/],
+  ['tech', /^(pixels|high-tech|internet|tech|numerique|economie-numerique|tech-numerique|la-verticale-cyber|intelligence-artificielle)$/],
+  ['environnement', /^(planete|environnement|climat|biodiversite|ecologie|nature|crise-climatique|developpement-durable)$/],
   ['sciences', /^(sciences?|espace|connaissances)$/],
   ['culture', /^(culture|cinema|musique|livres|series|arts)$/],
   ['finance', /^(argent|bourse|placements?|epargne|impots?|patrimoine|marches-financiers)$/],
@@ -56,6 +56,22 @@ const MOTS: Record<string, { fort: RegExp; faible: RegExp }> = {
     faible: /\b(climat|planete|environnement|nature|energies?|especes?|animaux|oiseaux|foret|forets|oceans?|mer|rivieres?|eau|inondations?|incendies?|temperatures?|chaleur|carbone|agricult\w+|dechets|chasse|peche|sols?|arbres?|parc national|transition|solaire|baleines?|insectes?|abeilles?|littoral|erosion|meteo|douceur|crues?)\b/g,
   },
 };
+
+/** Mots qui font sortir un sujet d'Économie ou de Sciences, cherchés dans le seul titre : un suffit. */
+const SORTIES: Record<string, [string, RegExp][]> = {
+  economie: [
+    ['tech', /\b(intelligence artificielle|cyberattaques?|cyberattaquee?s?|hackers?|pirates? informatiques?|piratages?|piratee?s?|fuites? de donnees)\b/],
+    ['culture', /\b(box[- ]office|films?|cinemas?|romanci(er|ere)s?|concerts?|presentat(eur|rice)|festivals?|musees?)\b/],
+    ['sante', /^sante ?:|\b(esperance de vie|epidemies?|vaccins?|hopita(l|ux)|cancers?)\b/],
+  ],
+  sciences: [
+    ['sante', /\b(cancers?|tumeurs?|vaccins?|epidemies?|ebola|alzheimer|parkinson|paludisme|avc|diabete|medicaments?|depistage)\b/],
+  ],
+};
+/** Un sujet qui parle d'argent ou d'entreprise reste en Économie, même s'il cite un ministre, un film ou l'IA. */
+const ECONOMIQUE = /\b(prix|taxes?|taxer|fisca\w+|impots?|budg\w+|bercy|emplois?|salair\w+|salaries?|licenci\w+|chomage|entreprises?|patrons?|pdg|usines?|industri\w+|marches?|dette|deficit|croissance|inflation|economi\w+|milliards?|millions? d'euros|chiffre d'affaires|commerce|commercia\w+|export\w+|concurrence|consommat\w+|investi\w+|depenses?|retraites?|greves?|loyers?|logements?)\b/;
+/** Conflits et diplomatie : dans la presse économique, seuls ces sujets étrangers vont dans Monde. */
+const CONFLIT = /\b(frappes?|raids?|guerres?|va-t-en-guerre|attaques? aeriennes?|missiles?|anti-drones?|militaires?|armees?|troupes|radars?|changement de regime|cessez-le-feu|diplomat\w+)\b/;
 
 export const ETRANGER = /\b(etats-unis|americaine?s?|trump|vance|washington|new york|californie|texas|floride|canad\w+|mexi\w+|cuba\w*|havane|venezuel\w+|bresil\w*|argentin\w*|colombi\w+|perou|chili|haiti\w*|russ(e|es|ie)|moscou|poutine|kremlin|ukrain\w+|kiev|zelensky|belarus|bielorussie|polog?n\w*|polonaise?s?|allemagne|allemande?s?|berlin|espagn\w+|madrid|portug\w+|itali\w+|rome|vatican|royaume-uni|britanni\w+|londres|irland\w+|belg(e|es|ique)|bruxelles|pays-bas|neerland\w+|suisse|autrich\w+|hongr\w+|serb\w+|grece|grecque?s?|turqui\w+|turcs?|turque|erdogan|roumani\w+|bulgari\w+|suede|suedoise?s?|norveg\w+|finland\w+|danemark|groenland|islande|israel\w*|netanyahou|gaza|hamas|palestin\w+|cisjordanie|liban\w*|hezbollah|syri\w+|irak\w*|iran\w*|teheran|yemen\w*|arabie saoudite|qatar\w*|emirats|egypt\w+|libye\w*|tunisi\w+|algerie|algerien\w*|maroc\w*|mali|malien\w*|niger|nigeria\w*|burkina\w*|tchad\w*|soudan\w*|ethiopi\w+|somali\w+|kenya\w*|congo\w*|rdc|rwanda\w*|cameroun\w*|senegal\w*|cote d.ivoire|afrique|chin(e|ois|oise|oises)|pekin|taiwan\w*|hongkong|hong kong|japon\w*|tokyo|coree|inde|indiens?|indienne|new delhi|pakistan\w*|afghan\w+|talibans?|bangladesh|birmanie|indonesi\w+|thailand\w+|vietnam\w*|philippin\w+|australi\w+|nouvelle-zelande|onu|otan|union europeenne)\b/;
 const FRANCAIS = /\b(franc(e|ais|aise|aises)|paris\w*|macron|melenchon|le pen|bardella|elysee|assemblee nationale|senat|lyon|marseille|toulouse|bordeaux|lille|nantes|strasbourg|rennes|nice|cannes|montpellier|corse|bretagne|normandie|alsace|martinique|guadeloupe|guyane|reunion|mayotte|nouvelle-caledonie|polynesie|outre-mer|antilles)\b|\b(departement|prefet|prefecture)\b/;
@@ -125,12 +141,27 @@ function calculer(url: string, themeSource: string, titre: string, chapo: string
   const etranger = ETRANGER.test(t) && !FRANCAIS.test(t);
   // Les revues scientifiques rangent sous « planète » la géologie, les fossiles et l'espace.
   if (themeSource === 'sciences' && TERRE_ANCIENNE.test(t)) return 'sciences';
-  if (lue && (generaliste ? lue !== 'economie' : possibles.includes(lue))) return lue === 'justice' && etranger ? 'monde' : lue;
+  // « Entreprise / santé » parle de laboratoires et d'usines, pas de santé.
+  const industrie = themeSource === 'economie' && lue === 'sante';
+  const presse = themeSource === 'economie' && (lue === 'monde' || lue === 'politique' || lue === 'justice');
+  if (lue && !industrie && !presse && (generaliste ? lue !== 'economie' : possibles.includes(lue))) return lue === 'justice' && etranger ? 'monde' : lue;
 
   const base = generaliste && lue === 'economie' ? 'economie' : themeSource;
   // Depuis une source internationale, la politique doit citer la France, et elle seule.
   const enFrance = base === 'monde' ? FRANCAIS.test(t) && !ETRANGER.test(t) : !etranger;
-  const notes = PRECISABLES[base]!.filter((x) => enFrance || (x !== 'politique' && x !== 'justice'))
+  if (base === 'economie' || base === 'sciences') {
+    const argent = base === 'economie' ? (['crypto', 'finance'] as const).find((x) => points(x, t, c) >= 4) : undefined;
+    if (argent) return argent;
+    if (base === 'economie') {
+      if (ECONOMIQUE.test(t)) return base;
+      if (ETRANGER.test(t) && CONFLIT.test(t)) return 'monde';
+      // « En prison, au cinéma » : un titre judiciaire ne dit pas de quoi il parle.
+      if (trouves(t, MOTS.justice!.fort) || /\bprison\b/.test(t)) return base;
+    }
+    const sortie = SORTIES[base]!.find(([, motif]) => motif.test(t))?.[0];
+    if (sortie) return sortie;
+  }
+  const notes = PRECISABLES[base]!.filter((x) => MOTS[x]).filter((x) => enFrance || (x !== 'politique' && x !== 'justice'))
     .map((x) => [x, points(x, t, c)] as const).filter(([, n]) => n >= 4);
   const meilleur = notes.reduce<readonly [string, number] | null>((m, n) => (!m || n[1] > m[1] ? n : m), null);
   if (meilleur) return meilleur[0];

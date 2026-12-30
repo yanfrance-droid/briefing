@@ -1,6 +1,6 @@
 # Mode d’emploi
 
-Pour la version 0.8.2. Tous les gestes ont aussi un bouton. Les images montrent des données inventées.
+Pour la version 0.8.3. Tous les gestes ont aussi un bouton. Les images montrent des données inventées.
 
 ## Commencer
 1. Ouvrir l’adresse de Briefing dans le navigateur. Hors de la maison, activer Tailscale sur le téléphone.
@@ -35,7 +35,7 @@ Les réglages, les favoris et les sujets lus sont les mêmes sur tous les appare
 
 **L’essentiel**, affiché par défaut, garde :
 - les sujets repris par au moins 2 médias ;
-- les organismes officiels (Météo-France, ANSM, HAS, Santé publique France, Insee, ANSSI, AMF) ;
+- les organismes officiels (Météo-France, ANSM, HAS, Santé publique France, Insee, ANSSI, AMF), sauf leurs fiches techniques et leurs messages de communication ;
 - l’actualité locale ;
 - les sujets contenant un de vos mots favoris.
 
@@ -59,8 +59,10 @@ Toucher la loupe, en haut d’Actualités, de Favoris ou de Déjà lus, puis tap
 - La recherche porte sur les titres, les résumés et les noms de médias. Les accents ne comptent pas, un début de mot suffit.
 - Avec plusieurs mots, le sujet doit tous les contenir.
 - Dans Actualités, elle couvre tous les articles conservés (90 jours par défaut), même déjà lus, masqués ou écartés comme publicités.
+- Le bouton « retour » du téléphone ferme la recherche.
 
 ### Ce que le filtre anti-pub a écarté
+Bons plans, contenus sponsorisés, appels aux dons, offres d’abonnement et guides d’achat de fête.
 
 <img src="images/telephone-anti-pub.png" alt="Publicités écartées, avec la raison" width="260">
 
@@ -86,7 +88,7 @@ Ce repère mesure la reprise d’une information, pas sa véracité. Briefing ne
 | Fermer | Retour du téléphone | Retour | Échap |
 
 - Après un « Lu » ou un favori, « Annuler » reste affiché quelques secondes.
-- « Lire ici » affiche le texte de l’article dans l’application. Certains sites le refusent ou sont payants : il reste le résumé et « Ouvrir sur le site ».
+- « Lire ici » affiche le texte de l’article dans l’application. Certains sites le refusent ou sont payants : il reste le résumé et « Ouvrir sur le site ». Si le site ne répond pas, « Réessayer » apparaît.
 - Un sujet lu revient avec la mention « Mis à jour » quand 2 nouveaux médias en parlent.
 
 ## Les alertes

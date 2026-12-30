@@ -3,10 +3,13 @@ export type * from '../../serveur/src/types.ts';
 /** Attente maximale en secondes : une réponse ordinaire arrive en moins de 2 s, une grosse sauvegarde peut durer. */
 const ATTENTES: [RegExp, number][] = [[/^(sauvegarde|import)/, 600], [/^sources/, 90], [/^lecture/, 45], [/./, 15]];
 
+/** Coupure du réseau, du serveur ou d'un site : réessayer peut suffire. */
+export class Passagere extends Error {}
+
 export async function api<T>(methode: string, chemin: string, corps?: unknown): Promise<T> {
   const signal = AbortSignal.timeout(ATTENTES.find(([motif]) => motif.test(chemin))![1] * 1000);
   // Les deux pannes gardent le même début : la restauration s'en sert pour dire que son résultat est inconnu.
-  const panne = () => new Error(signal.aborted ? 'Serveur injoignable : il ne répond pas. Réessayer dans un instant.'
+  const panne = () => new Passagere(signal.aborted ? 'Serveur injoignable : il ne répond pas. Réessayer dans un instant.'
     : 'Serveur injoignable. Hors de la maison, vérifier que Tailscale est actif.');
   let r: Response;
   try {
@@ -21,7 +24,7 @@ export async function api<T>(methode: string, chemin: string, corps?: unknown): 
     if (r.ok) throw panne();
     return null;
   });
-  if (!r.ok) throw new Error(contenu?.erreur ?? 'Le serveur a rencontré un problème');
+  if (!r.ok) throw new (r.status === 503 ? Passagere : Error)(contenu?.erreur ?? 'Le serveur a rencontré un problème');
   return contenu as T;
 }
 

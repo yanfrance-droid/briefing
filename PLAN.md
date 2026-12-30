@@ -199,6 +199,7 @@ Technique : Vite, React, TypeScript, Node, SQLite, Docker Compose.
 | Hors plan : L’essentiel, filtre anti-pub, repères de confiance, 15 thèmes | Terminé | 0.7.0 |
 | Hors plan : recherche (avancée de la version 2), « Tout lu », Brief IA | Terminé | 0.8.0 |
 | Hors plan : alertes plus sûres, pannes et contenus piégés | Terminé | 0.8.1 et 0.8.2 |
+| Hors plan : L’essentiel allégé, thèmes Économie et Sciences, publicités, confort de lecture | Terminé | 0.8.3 |
 | 7 | Facultative, non commencée | — |
 
 Pas encore fait : proposer de mettre en pause les sources jamais lues, et toute la version 2.

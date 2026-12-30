@@ -99,9 +99,20 @@ const SERVICE = /^(replay|(en )?direct|en images|vid[ée]os?|podcast)\b/i;
 /** Organismes publics qui font autorité. Reconnus à l'adresse de la source, pas à son nom. */
 const OFFICIELS = /^https:\/\/((ansm\.sante|www\.has-sante)\.fr|www\.amf-france\.org|bsky\.app\/profile\/(santepubliquefrance\.fr|meteofrance\.com|insee\.fr|anssi-fr\.bsky\.social))(\/|$)/;
 
-/** Repris par deux médias, officiel, local ou choisi par un mot favori. */
+/** Fiches de l'ANSM sur un appareil ou un réactif : adressées aux laboratoires et aux soignants, sauf mention des patients. */
+const FICHE = /^https:\/\/ansm\.sante\.fr\/informations-de-securite\//;
+const POUR_TOUS = /destinée?s? .*\b(patient|utilisat|porteu|grand public|consommat)/i;
+/** Messages où un organisme parle de lui-même ou fait de l'animation. */
+const ANIMATION = /^«[^»]*»$|^(re)?d[ée]couvrez\b|^(pause cyber|cyber dico|courrier des statistiques)\b|\bp[èe]re no[ëe]l\b|journ[ée]e mondiale|appel [àa] projets|on vous partage|magnifiques photos|portes ouvertes|vraiment dit|[ée]pisode \d|^il y a \d+ ans|\b(accueillait|a accueilli|m[ée]dailles?|nouveau portail)\b|^le dg de\b/i;
+const ALERTE = /\b(vigilance|alerte|[ée]pid[ée]mie|vuln[ée]rabilit[ée]s?|arnaques?|danger|rappel de|risques? de|attention)\b/i;
+
+/** Un organisme officiel suffit s'il informe : ni fiche technique, ni simple message de communication. */
+const informe = (l: Ligne) => OFFICIELS.test(l.source)
+  && (FICHE.test(l.url) ? POUR_TOUS.test(l.chapo) : ALERTE.test(l.titre) || !ANIMATION.test(l.titre.trim()));
+
+/** Repris par deux médias, information officielle, sujet local ou choisi par un mot favori. */
 function estEssentiel(e: Omit<Evenement, 'essentiel'>, lignes: Ligne[]): boolean {
-  if (e.officiel || e.motFavori || e.theme === 'local') return true;
+  if (e.motFavori || e.theme === 'local' || lignes.some(informe)) return true;
   // La presse crypto se recopie et vit de partenariats : il faut aussi un média d'un autre domaine.
   return e.medias.length > 1 && lignes.some((l) => l.theme !== 'crypto');
 }

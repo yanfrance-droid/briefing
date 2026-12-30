@@ -239,9 +239,14 @@ export function App() {
     return () => clearTimeout(minuterie);
   }, [message]);
 
-  // Le bouton « retour » du téléphone ferme le détail.
+  // Le bouton « retour » du téléphone ferme le détail, puis la recherche.
   useEffect(() => {
-    const retour = () => setOuvert(null);
+    // Après un rechargement, plus rien n'est ouvert : l'ancien repère fausserait le retour suivant.
+    if (history.state) history.replaceState(null, '');
+    const retour = () => {
+      setOuvert(null);
+      if (!history.state?.recherche) setSaisie(null);
+    };
     addEventListener('popstate', retour);
     return () => removeEventListener('popstate', retour);
   }, []);
@@ -249,6 +254,15 @@ export function App() {
     if (history.state?.detail) history.back();
     else setOuvert(null);
   }, []);
+  const ouvrirRecherche = () => {
+    if (!history.state?.recherche) history.pushState({ ...history.state, recherche: true }, '');
+    setSaisie('');
+  };
+  const fermerRecherche = () => {
+    // Un sujet ouvert à côté, sur PC, reste affiché.
+    if (history.state?.recherche && !ouvert) history.back();
+    else setSaisie(null);
+  };
 
   const aJour = useCallback((e: Evenement): Evenement => ({ ...e, ...modifs[cle(e)] }), [modifs]);
   const noter = useCallback((e: Evenement, m: Partial<Evenement>) =>
@@ -278,8 +292,7 @@ export function App() {
     };
     return {
       ouvrir(e) {
-        if (history.state?.detail) history.replaceState({ detail: true }, '');
-        else history.pushState({ detail: true }, '');
+        if (!history.state?.detail) history.pushState({ ...history.state, detail: true }, '');
         setOuvert(e);
         if (reglages?.luAuto && e.id !== null && !e.lu) void marquer(e, true);
       },
@@ -394,7 +407,9 @@ export function App() {
   });
 
   const aller = (o: Onglet) => {
-    if (ouvert) fermer();
+    const pas = (ouvert && history.state?.detail ? 1 : 0) + (saisie !== null && history.state?.recherche ? 1 : 0);
+    if (pas) history.go(-pas);
+    setOuvert(null);
     if (o === onglet) {
       if (history.state?.reglage) history.back();
       scrollTo({ top: 0, behavior: 'smooth' });
@@ -459,7 +474,7 @@ export function App() {
               {(onglet === 'briefing' || (onglet === 'fil' && saisie === null)) && aLire.length > 0
                 && <button className="tout-lu" title="Tout marquer comme lu" onClick={demanderToutLu}><Icone nom="lu" />Tout lu</button>}
               {onglet !== 'briefing' && <button className="rond" aria-label="Rechercher" title="Rechercher" aria-pressed={saisie !== null}
-                onClick={() => setSaisie(saisie === null ? '' : null)}><Icone nom="chercher" /></button>}
+                onClick={saisie === null ? ouvrirRecherche : fermerRecherche}><Icone nom="chercher" /></button>}
               <button className="rond" aria-label="Actualiser" title="Actualiser" aria-busy={enCours} onClick={() => void charger()}><Icone nom="actualiser" /></button>
             </div>
           </header>
@@ -467,8 +482,8 @@ export function App() {
             <input type="search" enterKeyHint="search" autoFocus maxLength={100} value={saisie} placeholder="Titre, résumé ou média"
               aria-label={onglet === 'fil' ? 'Rechercher dans tous les articles conservés' : onglet === 'favoris' ? 'Rechercher dans les favoris' : 'Rechercher dans les sujets lus'}
               onChange={(e) => setSaisie(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Escape') setSaisie(null); if (e.key === 'Enter') e.currentTarget.blur(); }} />
-            <button className="rond" aria-label="Fermer la recherche" onClick={() => setSaisie(null)}><Icone nom="fermer" /></button></div>}
+              onKeyDown={(e) => { if (e.key === 'Escape') fermerRecherche(); if (e.key === 'Enter') e.currentTarget.blur(); }} />
+            <button className="rond" aria-label="Fermer la recherche" onClick={fermerRecherche}><Icone nom="fermer" /></button></div>}
           {onglet === 'fil' && saisie !== null && !recherche && <p className="discret aide-recherche">Dans tous les articles conservés, même déjà lus ou écartés.</p>}
           {onglet === 'fil' && saisie === null && <div className="reglette-pc">{reglette}</div>}
           {onglet === 'fil' && saisie === null && (choix.niveau === 'pubs'

@@ -95,3 +95,7 @@ Les décisions du 29/12/2026 viennent de `PLAN.md`, version 6 ; c’est la date 
 | 30/12/2026 | Mise à jour coupée reprise depuis sa version de départ | Git se croyait à jour alors que rien n’avait redémarré |
 | 30/12/2026 | Un titre qui annonce une attaque ou des morts n’est écarté que pour un procès, une commémoration, une œuvre ou une image évidente | Manquer un attentat est plus grave qu’une fausse alerte |
 | 30/12/2026 | Une dépêche recopiée mot pour mot compte pour un seul média partout | Même règle que pour les alertes ; une dépêche retouchée reste comptée |
+| 30/12/2026 | Un organisme officiel n’entre seul dans L’essentiel que s’il informe le public | Fiches de laboratoire et messages d’animation y prenaient la place des nouvelles |
+| 30/12/2026 | Un sujet d’Économie ou de Sciences ne change de thème que sur un mot net du titre ou une rubrique précise | Dans le doute, mieux vaut ne rien déplacer |
+| 30/12/2026 | Dons, abonnements et guides de fête écartés dans tous les médias | Un média qui parle de lui-même ou conseille un achat ne donne pas une nouvelle |
+| 30/12/2026 | « Réessayer » seulement après une panne, jamais après un refus | Un refus du site est respecté |

@@ -9,7 +9,7 @@ import { marquerLus } from '../src/evenements.ts';
 import { extraireTexte } from '../src/extraction.ts';
 import { analyserAPart, lireArticle } from '../src/lecture.ts';
 import { adresseArchives, extraireFaits } from '../src/passe.ts';
-import { modifierReglages } from '../src/reglages.ts';
+import { Injoignable, Invalide, modifierReglages } from '../src/reglages.ts';
 
 let numero = 0;
 function publier(base: Base, titre: string, medias: string[], quand: number, dossier = 'divers') {
@@ -105,6 +105,21 @@ test('les faits d’il y a un an : les plus couverts, sans émissions ni météo
   assert.equal(faits.length, 2);
   assert.match(faits[0]!.titre, /^Séisme au Chili : le bilan/);
   assert.deepEqual(faits.map((f) => f.zone), ['monde', 'france']);
+});
+
+test('la lecture distingue une coupure, qui peut être réessayée, d’un refus', async () => {
+  const base = ouvrirBase(':memory:');
+  const origine = globalThis.fetch;
+  const url = 'https://192.0.2.1/article';
+  base.prepare(`INSERT INTO favoris (copie, ajoute_le) VALUES (?, 0)`).run(JSON.stringify({ url }));
+  try {
+    globalThis.fetch = async () => new Response('', { status: 403 });
+    await assert.rejects(lireArticle(base, url), (e) => e instanceof Invalide && !(e instanceof Injoignable));
+    globalThis.fetch = async () => { throw new TypeError('coupure'); };
+    await assert.rejects(lireArticle(base, url), (e) => e instanceof Injoignable);
+  } finally {
+    globalThis.fetch = origine;
+  }
 });
 
 test('la lecture garde le texte et retire le code et l’habillage', async () => {

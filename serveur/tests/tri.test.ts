@@ -12,9 +12,9 @@ import { themeArticle } from '../src/themes.ts';
 
 const T = Date.parse('2026-12-29T02:00:00Z');
 let numero = 0;
-function publier(base: Base, titre: string, cles: string[], plus: { dossier?: string; pub?: boolean; quand?: number; chapo?: string } = {}) {
+function publier(base: Base, titre: string, cles: string[], plus: { dossier?: string; pub?: boolean; quand?: number; chapo?: string; url?: string } = {}) {
   for (const cle of cles) {
-    const url = `https://${cle}.fr/${plus.dossier ?? 'divers'}/x/${++numero}.html`;
+    const url = plus.url ?? `https://${cle}.fr/${plus.dossier ?? 'divers'}/x/${++numero}.html`;
     const quand = plus.quand ?? T - HEURE;
     enregistrer(base, lireSources(base).find((s) => s.cle === cle)!.id, [{ guid: url, url, titre, chapo: plus.chapo ?? `Vu par ${cle}`, publieLe: quand, pub: plus.pub }], quand);
   }
@@ -43,6 +43,19 @@ test('chaque sujet va dans son thème, et reste en place dans le doute', () => {
     ['france', 'Le Bitcoin repasse un seuil symbolique', 'crypto'],
     ['economie', 'Le CAC 40 termine en baisse', 'finance'],
     ['economie', 'Une usine de vélos ouvre en Bretagne', 'economie'],
+    ['economie', 'La Zorglubie masse ses troupes : Moscou menace d’une frappe', 'monde'],
+    ['economie', 'Guerre commerciale : la Chine taxe les vins', 'economie'],
+    ['economie', 'Le chinois Zorglub vend ses drones aux agriculteurs', 'economie'],
+    ['economie', 'Le budget de l’hôpital progresse de deux milliards', 'economie'],
+    ['economie', 'Un vaccin inventé bientôt à l’essai', 'sante'],
+    ['economie', 'Une cyberattaque paralyse la mairie de Testville', 'tech'],
+    ['economie', 'L’intelligence artificielle menace les emplois de bureau', 'economie'],
+    ['economie', 'Le film de l’année sort mercredi', 'culture'],
+    ['economie', 'Condamné, il finit en prison puis au cinéma', 'economie'],
+    ['economie', 'Le Sénat rejette la motion', 'politique'],
+    ['economie', 'Le Sénat vote une taxe sur les colis', 'economie'],
+    ['sciences', 'Un vaccin inventé protège des souris', 'sante'],
+    ['sciences', 'Une nouvelle comète traverse le ciel', 'sciences'],
     ['monde', 'Présidentielle : Marine Le Pen présente son programme', 'politique'],
     ['monde', 'En Espagne, le Premier ministre présente son gouvernement', 'monde'],
     ['sciences', 'Des géologues datent une ancienne chaîne de montagnes', 'sciences'],
@@ -54,6 +67,8 @@ test('chaque sujet va dans son thème, et reste en place dans le doute', () => {
   ];
   for (const [source, titre, attendu] of cas) assert.equal(themeArticle(`https://x.fr/article/${++numero}`, source, titre), attendu, titre);
   assert.equal(themeArticle('https://x.fr/sport/match', 'france', 'Le tribunal condamne un club'), 'sport', 'la rubrique du média passe avant les mots');
+  assert.equal(themeArticle('https://x.fr/entreprise/sante/a', 'economie', 'Une usine de comprimés rouvre'), 'economie', 'l’industrie de la santé reste de l’économie');
+  assert.equal(themeArticle('https://x.fr/sante/a', 'sciences', 'Bien dormir en hiver'), 'sante');
   assert.equal(themeArticle('https://x.fr/planete/fossile', 'sciences', 'Un fossile de dinosaure identifié'), 'sciences');
 });
 
@@ -85,6 +100,28 @@ test('l’essentiel : deux médias, officiel, local ou mot favori ; le reste est
   const amf = chercher(base, filtres(), T).find((e) => e.medias.includes('AMF'))!;
   assert.equal(amf.officiel, true);
   assert.equal(chercher(base, filtres(), T).filter((e) => e.officiel).length, 1);
+});
+
+test('l’essentiel : ni fiche technique ni message de communication d’un organisme', () => {
+  const base = ouvrirBase(':memory:');
+  const securite = (nom: string) => `https://ansm.sante.fr/informations-de-securite/${nom}`;
+  publier(base, 'Hémostase – Réactif Zorglub – Testlab', ['ansm-securite'], { url: securite('a'), chapo: 'Information n° 1 destinée aux laboratoires d’analyses' });
+  publier(base, 'Pompe Zorglub – Testlab', ['ansm-securite'], { url: securite('b'), chapo: 'Rappel n° 2 destiné aux patients et aux pharmacies' });
+  publier(base, 'Retrait d’un médicament contre la toux', ['ansm-actualites']);
+  publier(base, 'Découvrez notre nouvelle exposition', ['amf']);
+  publier(base, 'Découvrez comment éviter les arnaques aux faux placements', ['amf']);
+  assert.deepEqual(titres(base, 'essentiel').toSorted(), ['Découvrez comment éviter les arnaques aux faux placements',
+    'Pompe Zorglub – Testlab', 'Retrait d’un médicament contre la toux']);
+  assert.equal(titres(base).length, 5, 'rien ne disparaît de « Tout voir »');
+});
+
+test('dons, abonnements et guides de fête sont écartés dans tous les médias', () => {
+  const raison = (titre: string) => raisonPub({ url: 'https://x.fr/article/1', titre, theme: 'france', pub: null });
+  for (const t of ['Soutenez notre journal avant minuit', 'Derniers jours pour découvrir nos abonnements cadeaux', 'Quel vin choisir pour les fêtes ?',
+    'Dix idées cadeaux pour Noël', 'Les restaurants où fêter le Nouvel An']) assert.ok(raison(t), t);
+  for (const t of ['Les dons aux associations reculent', 'Arnaque : ces faux messages « faites un don »', 'Pourquoi nos abonnements coûtent plus cher',
+    'Le prix du foie gras grimpe avant Noël', '« Soutenez-nous », demandent les pompiers', 'Un incendie ravage un restaurant à Noël',
+    'Don du sang : les réserves au plus bas']) assert.equal(raison(t), null, t);
 });
 
 test('le filtre anti-pub reconnaît les annonces sans jeter les actualités', () => {

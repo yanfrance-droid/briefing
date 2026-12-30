@@ -2,8 +2,8 @@ import { Worker } from 'node:worker_threads';
 import { adressePublique } from './adresses.ts';
 import type { Base } from './base.ts';
 import type { Analyse } from './extraction.ts';
-import { Invalide } from './reglages.ts';
-import { telecharger } from './telechargement.ts';
+import { Injoignable, Invalide } from './reglages.ts';
+import { ErreurCollecte, telecharger } from './telechargement.ts';
 import type { Lecture } from './types.ts';
 
 const DELAI_ANALYSE = 10_000;
@@ -40,7 +40,8 @@ export async function lireArticle(base: Base, url: unknown): Promise<Lecture> {
   let html: string;
   try {
     html = (await telecharger(await adressePublique(url), { etag: null, modifieHttp: null }, { pauses: [1000], delai: 10_000 })).xml;
-  } catch {
+  } catch (e) {
+    if (e instanceof Injoignable || (e instanceof ErreurCollecte && !e.refus)) throw new Injoignable('Le site ne répond pas pour le moment.');
     // Un refus du site est respecté : le résumé et le lien restent disponibles.
     throw new Invalide('Ce site ne permet pas la lecture dans l’application.');
   }

@@ -51,6 +51,8 @@ const MORTS = /\b(morts|mortes|tues|tuees|meurtri\w+|meurent|une? mort|une morte
 
 /** Procès et commémorations : jamais une urgence, même avec un bilan. « Condamne l'attentat » est une réaction, pas un jugement. */
 const JUGE = /\b(proces|jugee?s? (pour|coupable|en appel)|verdict|condamn(ee?s?|ations?)(?! (l'|la |le |les |cet|ce |fermement|une? |par le passe))|commemor\w+|hommages?|honore\w*|\w+ ans apres|mois apres|il y a \w+ ans)\b|(?<!(d'un|fete d'|soiree d'|diner d'|gouter d') ?)\banniversaire\b/;
+/** Exercices et faux bilans : jamais une urgence. Mais on peut mourir « pendant un exercice » ou « dans l'exercice de ses fonctions ». */
+const EXERCICE = /(?<!\b(pendant|durant|lors|cours|plein|apres|dans)( d'| de)?( ?(une?|des|l'|cet|cette|les?|la))? ?)\b(exercices?|simulations?)\b(?! (de (ses|leurs?|sa|son)|du (pouvoir|culte|metier))\b)|\bfaux (morts?|blesses|attentats?|tireurs?)\b|\bfausses? (victimes?|attaques?|alertes?)\b|\bficti(f|fs|ve|ves)\b/;
 /** Récits d'après-coup : écartés, sauf si le titre annonce des morts. */
 const APRES_COUP = /\b(apres l'|temoignages?|temoignent|jugee?s?|simulation|exercices?)|\bsurvivant\w*(?!.{0,30}\b(recherch|coince|extrai|degage|decombres|sauvete))/;
 /** Vraies images : prix, politique, Bourse, buts. Toujours écartées : « explosion du nombre de morts » n'est pas une explosion. */
@@ -94,7 +96,7 @@ const paysCite = (articles: ArticleUrgence[]) => articles.some((a) => {
 
 /** Vrai si le mot grave d'un titre est à prendre au premier degré, et au présent. */
 function reel(t: string, theme: string): boolean {
-  if (JUGE.test(t) || FIGURE.test(t)) return false;
+  if (JUGE.test(t) || EXERCICE.test(t) || FIGURE.test(t)) return false;
   if (MORTS.test(t)) return true;
   return !APRES_COUP.test(t) && ((!DOUTEUX.test(t) && !IMAGES.has(theme)) || ATTAQUE.test(t) || FAMILLES.effondrement!.motif.test(t));
 }

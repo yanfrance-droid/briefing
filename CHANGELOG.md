@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.8.3] - 30/12/2026
+
+### Modifié
+- « L’essentiel » ne garde plus les fiches techniques de l’ANSM destinées aux laboratoires et aux soignants, ni les messages de communication des organismes officiels. Ils restent dans « Tout voir ». Une alerte ou un rappel adressé aux patients y reste.
+- Les sujets des sources Économie et Sciences vont dans Monde, Politique, Tech, Santé, Culture, Sciences ou Environnement quand leur titre ou leur rubrique le dit clairement.
+- Le filtre anti-pub écarte aussi, dans tous les médias, les appels aux dons, les offres d’abonnement et les guides d’achat de fête.
+- Sujets lus plus lisibles, noms des onglets un peu plus grands sur téléphone.
+- « Lire ici » propose « Réessayer » quand le site ne répond pas. Un refus du site ou un article payant ne le propose pas.
+- « Vous êtes à jour » remplace « Tu es à jour ».
+
+### Ajouté
+- 3 tests automatiques de plus, 89 au total.
+
+### Corrigé
+- Le bouton « retour » du téléphone quittait l’application pendant une recherche ; il ferme maintenant la recherche.
+- « Exercice attentat : de faux morts » déclenchait une « Info urgente ». Une attaque survenue pendant un exercice reste signalée.
+
 ## [0.8.2] - 30/12/2026
 
 ### Corrigé

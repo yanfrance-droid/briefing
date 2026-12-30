@@ -2,7 +2,7 @@
 
 Source : `PLAN.md`, version 6 du 29/12/2026. Ce document dit **ce que fait** l’application ; `architecture.md` dit comment, et `mode-d-emploi.md` comment s’en servir.
 
-État au 30/12/2026, version 0.8.2 : étapes 0 à 6 développées. Ce qui ne l’est pas est signalé.
+État au 30/12/2026, version 0.8.3 : étapes 0 à 6 développées. Ce qui ne l’est pas est signalé.
 
 ## Objectif
 Être informé en 5 minutes au lieu d’une heure, avec l’info urgente rapidement.
@@ -33,7 +33,7 @@ Un article payant n’affiche que son titre et son chapô.
 | Doublons | Un même événement n’apparaît qu’une fois | 1 |
 | Thèmes | Activables ou masquables | 2 |
 | Tri | Par importance, date ou intérêts | 2 |
-| L’essentiel | Sujets repris par 2 médias, officiels, locaux ou choisis par un mot favori ; le reste dans « Tout voir » | 0.7.0 |
+| L’essentiel | Sujets repris par 2 médias, informations officielles, sujets locaux ou choisis par un mot favori ; le reste dans « Tout voir » | 0.7.0 |
 | Filtre anti-pub | Publicités écartées, consultables ; se coupe | 0.7.0 |
 | Repère de confiance | « Officiel », nombre de médias ou « Une seule source » | 0.7.0 |
 | Recherche | Dans Actualités (tous les articles conservés), Favoris et Déjà lus | 0.8.0 |

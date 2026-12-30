@@ -14,6 +14,15 @@ const TITRES: [string, RegExp][] = [
   ['Test de produit', /^(\[?test\]?( (de la|de l'|du|des|de))? |test ?:|prise en main\b|on a teste\b|nous avons teste\b|j'ai teste\b)/],
 ];
 
+/** Annonces reconnaissables dans n'importe quel média : il parle de lui-même, ou propose un achat de fête. */
+const PARTOUT: [string, RegExp][] = [
+  ['Appel aux dons', /\b(faites un don|vos dons nous|soutenez (notre|votre) (travail|journal|redaction|media|site)|notre campagne de dons?)\b/],
+  ['Offre d’abonnement', /\b(nos offres d'abonnements?|notre offre d'abonnement|nos abonnements (cadeaux?|a prix|en promotion)|abonnez-vous (a|des|pour|et|maintenant)|derniers jours pour (vous abonner|profiter de (nos|notre) offres?))\b/],
+  ['Guide d’achat', /^quel(le)?s? .{2,40} (choisir|offrir) pour (les fetes|noel|le reveillon|le nouvel an|la saint-valentin|la fete des (meres|peres))\b|\b(idees?|pistes|conseils) (cadeaux? pour|pour (choisir )?(sa|son|une) (tenue|cadeau)\b)|\b(restaurants?|palaces?|hotels?) ou (vivre|passer|reserver|feter|celebrer)\b/],
+];
+/** Une arnaque aux dons ou une enquête sur les abonnements est une actualité. */
+const ENQUETE = /\b(arnaques?|escroquer\w+|fraudes?|faux|enquetes?|plaintes?|justice)\b/;
+
 const simple = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').replace(/’/g, "'").replace(/[\u00a0\u202f]/g, ' ').toLowerCase().trim();
 
 /** Vrai si une rubrique du flux annonce une publicité. */
@@ -22,7 +31,8 @@ export const rubriquePub = (rubriques: string[]): boolean => rubriques.some((r) 
 /** Raison pour laquelle un article est une publicité, ou null. */
 export function raisonPub(a: { url: string; titre: string; theme: string; pub: number | null }): string | null {
   if (a.pub || DOSSIER.test(a.url)) return 'Signalé comme commercial par le média';
-  if (!SPECIALISEES.has(a.theme)) return null;
   const t = simple(a.titre);
+  const partout = ENQUETE.test(t) ? undefined : PARTOUT.find(([, motif]) => motif.test(t))?.[0];
+  if (partout || !SPECIALISEES.has(a.theme)) return partout ?? null;
   return TITRES.find(([, motif]) => motif.test(t))?.[0] ?? null;
 }

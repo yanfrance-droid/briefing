@@ -176,11 +176,13 @@ test('info urgente : les grands événements passent, les sens figurés non', ()
   // Les mots de contexte ne bloquent pas une attaque ni un bilan.
   for (const t of ['Série d’explosions à Testville : dix morts', 'Attentat pendant un match à Testville', 'Fusillade dans un cinéma à Testville',
     'Explosion près de la Bourse de Testville : dix morts', 'Effondrement d’un immeuble : des survivants recherchés', 'Le ministre condamne l’attentat de Testville',
-    'Fusillade lors d’un anniversaire à Testville', 'Attentat pendant un exercice à Testville : dix morts']) {
+    'Fusillade lors d’un anniversaire à Testville', 'Attentat pendant un exercice à Testville : dix morts',
+    'Fusillade : trois policiers tués dans l’exercice de leurs fonctions']) {
     for (const theme of ['france', 'sport', 'culture', 'finance']) assert.ok(urgent(theme, t, t, t), `${theme} : ${t}`);
   }
   for (const t of ['Procès de l’attentat de Testville : dix morts', 'Commémoration de l’attentat : dix morts', 'Attentat : un complice condamné à vingt ans',
-    'Un film sur l’attentat de Testville', 'Explosion du nombre de morts sur les routes', 'Crash : la Bourse s’effondre', 'Exercice attentat dans une gare']) {
+    'Un film sur l’attentat de Testville', 'Explosion du nombre de morts sur les routes', 'Crash : la Bourse s’effondre', 'Exercice attentat dans une gare',
+    'Exercice attentat à Testville : de faux morts', 'Testville : simulation d’attentat, dix morts fictifs', 'Un exercice d’attentat fait dix « morts » à Testville']) {
     for (const theme of ['france', 'sport', 'culture', 'finance']) assert.ok(!urgent(theme, t, t, t), `${theme} : ${t}`);
   }
   const conflit = sujet('Le Japon mène des frappes contre la Chine', 'Frappes contre la Chine', 'Chine');

@@ -10,9 +10,12 @@ export interface Reponse {
 
 export class ErreurCollecte extends Error {
   essais: number;
-  constructor(message: string, essais: number) {
+  /** Le site a répondu non, ou l'adresse est interdite : ce n'est pas une panne. */
+  refus: boolean;
+  constructor(message: string, essais: number, refus = false) {
     super(message);
     this.essais = essais;
+    this.refus = refus;
   }
 }
 
@@ -97,7 +100,7 @@ export async function telecharger(
       if (e instanceof Refus || pause === undefined) {
         const cause = erreur.cause?.code ?? erreur.cause?.message;
         const message = erreur.name === 'TimeoutError' ? `Pas de réponse en ${delai / 1000} s` : erreur.message;
-        throw new ErreurCollecte(cause ? `${message} (${cause})` : message, essai);
+        throw new ErreurCollecte(cause ? `${message} (${cause})` : message, essai, e instanceof Refus);
       }
       await new Promise((ok) => setTimeout(ok, pause));
     }

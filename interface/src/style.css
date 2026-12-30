@@ -103,6 +103,12 @@ main { max-width: 44rem; margin: 0 auto; padding: calc(env(safe-area-inset-top, 
 .glissiere:has([data-pret="true"][data-sens="droite"]) .geste-lu, .glissiere:has([data-pret="true"][data-sens="gauche"]) .geste-favori { opacity: 1 }
 .carte { overflow-wrap: anywhere; position: relative; background: var(--surface); padding: .9rem 1rem .35rem; border-radius: 1rem; touch-action: pan-y; transform: translateX(var(--dx, 0)); transition: transform .18s }
 .carte[data-sens="droite"], .carte[data-sens="gauche"] { transition: none; user-select: none }
+/* Un sujet lu s'efface par sa couleur, jamais par transparence : il doit rester lisible. */
+.carte[data-lu="true"] { color: var(--discret); background: transparent; box-shadow: inset 0 0 0 1px var(--trait) }
+.carte[data-lu="true"] :is(.theme, .confiance, .badge) { color: var(--discret) }
+.carte[data-lu="true"] .badge { background: var(--creux) }
+.carte[data-lu="true"] .titre { font-weight: 500 }
+.carte[data-lu="true"] .actions { color: var(--encre) }
 .carte[data-choisie="true"] { box-shadow: inset 0 0 0 2px var(--accent) }
 .entete { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .6rem; font-size: .85rem; color: var(--discret) }
 .theme { font-weight: 700 }
@@ -127,7 +133,7 @@ main { max-width: 44rem; margin: 0 auto; padding: calc(env(safe-area-inset-top, 
 .bas { position: fixed; inset: auto 0 0; z-index: 2; background: var(--surface); border-top: 1px solid var(--trait); padding-bottom: var(--bas) }
 nav { display: grid; grid-template-columns: repeat(5, 1fr); height: var(--barre) }
 .marque { display: none }
-nav button { display: grid; justify-items: center; align-content: center; gap: .1rem; font-size: min(.75rem, 3.1vw); color: var(--discret); padding: 0; min-width: 0; position: relative }
+nav button { display: grid; justify-items: center; align-content: center; gap: .1rem; font-size: min(.8125rem, 3.4vw); color: var(--discret); padding: 0; min-width: 0; position: relative }
 nav button[aria-current] { color: var(--accent); font-weight: 700 }
 .themes { display: flex; gap: .5rem; padding: .5rem .75rem 0; height: var(--puces); overflow-x: auto; scrollbar-width: none }
 .puce { flex: none; height: 2.75rem; padding: 0 1rem; border-radius: 1.4rem; background: var(--creux); white-space: nowrap }
@@ -154,7 +160,6 @@ input:not([type="checkbox"]), select { width: 100%; min-width: 0; min-height: 3r
 .lecture h3 { margin: 1.4rem 0 .5rem; line-height: 1.3 }
 .lecture blockquote { padding-left: 1rem; border-left: 1px solid var(--discret) }
 .puce-texte { display: list-item; margin-left: 1.2rem !important; list-style: disc }
-.carte[data-lu="true"] > :not(.actions) { opacity: .6 }
 .version { padding: 1.25rem 1rem }
 .fin { padding: 2rem 1rem 1.5rem }
 .un-an { background: var(--surface); border-radius: 1rem; padding: 1.1rem 1rem .5rem; margin-bottom: 1rem }

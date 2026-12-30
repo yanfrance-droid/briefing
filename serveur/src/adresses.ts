@@ -1,6 +1,6 @@
 import { lookup } from 'node:dns/promises';
 import { BlockList, isIP } from 'node:net';
-import { Invalide } from './reglages.ts';
+import { Injoignable, Invalide } from './reglages.ts';
 
 const prives = new BlockList();
 for (const [reseau, bits] of [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16],
@@ -41,7 +41,7 @@ export async function adressePublique(brute: unknown): Promise<string> {
   }
   if (!/^https?:$/.test(url.protocol) || url.username) throw new Invalide('Adresse incorrecte. Elle doit commencer par https://');
   const adresses = await resoudre(url);
-  if (!adresses.length) throw new Invalide('Site introuvable. Vérifier l’adresse.');
+  if (!adresses.length) throw new Injoignable('Site introuvable. Vérifier l’adresse.');
   if (adresses.some(estPrivee)) throw new Invalide('Cette adresse appartient à un réseau local.');
   return url.href;
 }

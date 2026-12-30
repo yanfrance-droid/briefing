@@ -22,7 +22,7 @@ export function PageBriefing({ briefing, sujets, actions, choisi, aller, voirTou
     <Carte key={s.articles[0]!.url} e={s} actions={actions} choisie={choisi !== null && choisi === String(s.id)} nouveau={s.nouveau} gout={s.gout} griser />))}</ul>;
   return <>
     {liste(sujets.filter((s) => !s.lu))}
-    <div className="etat fin"><h2>Tu es à jour</h2>
+    <div className="etat fin"><h2>Vous êtes à jour</h2>
       <p>C’est tout pour ce briefing.</p>
       {sujets.some((s) => !s.lu && s.id !== null) && <button className="secondaire" onClick={marquerLus}><Icone nom="lu" />Tout marquer comme lu</button>}
       {lus.length > 0 && <p><button className="lien" aria-expanded={lusVisibles} onClick={() => setLusVisibles(!lusVisibles)}>

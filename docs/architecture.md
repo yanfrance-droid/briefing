@@ -1,6 +1,6 @@
 # Architecture
 
-État : version 0.8.2, étapes 1 à 6 développées. L’IA (étape 7) ne l’est pas.
+État : version 0.8.3, étapes 1 à 6 développées. L’IA (étape 7) ne l’est pas.
 
 ## Vue d’ensemble
 ```
@@ -160,7 +160,7 @@ La vue (L’essentiel ou Tout voir), la période et le tri sont propres à chaqu
 - **Bulletins** : le plus récent remplace les précédents pour un même département et un même phénomène. Une alerte météo s’arrête à son heure de fin, même si le service ne répond plus ; une crue, 6 heures après la dernière réponse de Vigicrues.
 - **Cours d’eau** : rattachés aux départements par la commune de leurs stations de mesure, une seule fois. Une réponse vide est redemandée une heure plus tard.
 - **Grosse actualité** : 3 médias fiables en 30 minutes, avec un mot grave dans les titres d’au moins 2 médias. Les récits d’après-coup (procès, hommage, etc.) et les dépêches identiques ne comptent pas. Affichée 6 heures. Les thèmes masqués, les mots exclus et les sujets déjà lus ne déclenchent rien.
-- **Mots graves** : certains reconnaissent d’autres façons d’écrire (`FAMILLES`). Incendie, inondations, avalanche, naufrage et collision ne comptent qu’avec plusieurs victimes dans un titre. Un conflit doit citer un pays ou une armée, et ne compte plus si ces pays étaient déjà en conflit les jours précédents. Les sens figurés (`FIGURE`), procès et commémorations (`JUGE`) sont toujours écartés. Les mots de contexte (`DOUTEUX` : cinéma, match, Bourse, etc.) n’écartent un titre que s’il n’annonce ni attaque ni morts ; les récits d’après-coup (`APRES_COUP`), que s’il n’annonce pas de morts.
+- **Mots graves** : certains reconnaissent d’autres façons d’écrire (`FAMILLES`). Incendie, inondations, avalanche, naufrage et collision ne comptent qu’avec plusieurs victimes dans un titre. Un conflit doit citer un pays ou une armée, et ne compte plus si ces pays étaient déjà en conflit les jours précédents. Les sens figurés (`FIGURE`), procès et commémorations (`JUGE`), exercices et simulations (`EXERCICE`) sont toujours écartés. Les mots de contexte (`DOUTEUX` : cinéma, match, Bourse, etc.) n’écartent un titre que s’il n’annonce ni attaque ni morts ; les récits d’après-coup (`APRES_COUP`), que s’il n’annonce pas de morts.
 - **Actualité importante** : 6 médias fiables en une heure, sans mot grave, sauf en sport. Bandeau orange, qui passe au rouge si le sujet devient grave.
 - **Alerte masquée** : elle le reste pour l’épisode en cours. Elle revient si elle s’aggrave, ou si elle avait disparu depuis 3 heures.
 - **Service muet** : après 40 minutes sans réponse, une ligne l’annonce dans Briefing.
@@ -170,7 +170,7 @@ La vue (L’essentiel ou Tout voir), la période et le tri sont propres à chaqu
 Le briefing archivé du même jour s’il existe, sinon la page d’archives de franceinfo. Les titres proches sont regroupés ; les sujets ayant le plus d’articles sont retenus, 5 au plus, 3 au plus par zone. Limite connue : un sujet anecdotique mais très repris peut apparaître.
 
 ## Mode lecture
-Le serveur télécharge la page à la demande et n’en garde que le texte, en mémoire, jamais dans la base. Seules les adresses déjà connues de l’application sont acceptées. Un refus du site ou un article payant n’est pas contourné. L’extraction se fait dans un fil séparé, arrêté après 10 secondes : une page piégée ne bloque pas l’application.
+Le serveur télécharge la page à la demande et n’en garde que le texte, en mémoire, jamais dans la base. Seules les adresses déjà connues de l’application sont acceptées. Un refus du site ou un article payant n’est pas contourné. Une panne (site muet, erreur 5xx) est renvoyée en 503 (`Injoignable`) : l’écran propose alors « Réessayer ». L’extraction se fait dans un fil séparé, arrêté après 10 secondes : une page piégée ne bloque pas l’application.
 
 ## Thème d’un sujet
 Calculé à l’affichage, jamais enregistré : une règle modifiée s’applique aussitôt aux articles déjà reçus. Dans l’ordre :
@@ -178,6 +178,8 @@ Calculé à l’affichage, jamais enregistré : une règle modifiée s’appliqu
 2. sinon les mots du titre ; le résumé peut confirmer, jamais décider seul ;
 3. un sujet clairement étranger d’une source « France » va dans Monde ; Politique et Justice ne concernent que la France ;
 4. dans le doute, le thème de la source est gardé.
+
+Sources Économie : Argent et Bourse ou Crypto d’abord. Un titre qui parle ensuite de prix, d’emploi, d’entreprise ou de taxe (`ECONOMIQUE`) reste en Économie. Sinon, un conflit à l’étranger (`CONFLIT`) va dans Monde, et quelques mots nets (`SORTIES`) mènent à Tech, Culture ou Santé. Sources Sciences : Santé, Tech ou Environnement, par la rubrique ou par `SORTIES`.
 
 Les sources spécialisées (sport, santé, culture, local) gardent leur thème. Les sources crypto cèdent leurs sujets de Bourse et d’intelligence artificielle. Un sujet prend le thème de la majorité de ses articles.
 
@@ -190,12 +192,15 @@ Mesure du 29/12/2026, sujets réels jugés à la main un par un :
 | Argent et Bourse | 107 | 110 |
 | Crypto | 33 | 33 |
 
+Mesure du 30/12/2026 sur 1 035 articles réels : 75 changent de thème avec les règles Économie et Sciences, tous relus un par un. Certains cas restent discutables, comme une grève dans un centre de données rangée en Tech.
+
 Limite connue : les règles préfèrent ne pas déplacer un sujet plutôt que se tromper. Une partie des sujets de politique ou de justice reste donc dans France.
 
 ## L’essentiel et filtre anti-pub
-- **L’essentiel** : au moins 2 médias, dont un qui n’appartient pas à la presse crypto ; ou organisme officiel (ANSM, HAS, Santé publique France, Météo-France, Insee, ANSSI, AMF), thème local, mot favori.
-- **Publicité** : reconnue au dossier de l’adresse ou à la rubrique du flux (colonne `articles.pub`), puis au titre pour les seules sources tech, sciences, crypto et finance. Un sujet n’est écarté que si tous ses articles sont commerciaux.
+- **L’essentiel** : au moins 2 médias, dont un qui n’appartient pas à la presse crypto ; ou organisme officiel (ANSM, HAS, Santé publique France, Météo-France, Insee, ANSSI, AMF), thème local, mot favori. Un organisme seul ne suffit pas pour une fiche de sécurité de l’ANSM non adressée aux patients (`FICHE`, `POUR_TOUS`), ni pour un message de communication (`ANIMATION`), sauf mot d’alerte dans le titre (`ALERTE`).
+- **Publicité** : reconnue au dossier de l’adresse ou à la rubrique du flux (colonne `articles.pub`), puis au titre : dons, abonnements et guides de fête dans tous les médias (`PARTOUT`), sauf si le titre parle d’arnaque ou d’enquête ; autres offres pour les seules sources tech, sciences, crypto et finance. Un sujet n’est écarté que si tous ses articles sont commerciaux.
 - Mesure du 29/12/2026 : 11 publicités écartées sur 1 175 articles, aucune actualité écartée à tort ; sur 24 heures, 78 sujets dans L’essentiel sur 390.
+- Mesure du 30/12/2026 : L’essentiel passe de 86 à 74 sujets sur 3 jours, de 67 à 57 sur 24 heures ; 6 annonces de plus écartées sur 1 035 articles, aucune actualité.
 - **Limites** : le nombre de médias mesure la reprise d’une information, pas sa véracité. Une publicité non signalée et au titre neutre passe.
 
 ## Tris

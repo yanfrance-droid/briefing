@@ -37,6 +37,8 @@ export const DEFAUTS: Reglages = {
 
 /** Demande incorrecte : le message est montré à l'utilisateur. */
 export class Invalide extends Error {}
+/** Panne passagère d'un site : réessayer a un sens, contrairement à un refus. */
+export class Injoignable extends Invalide {}
 
 const choix = <T>(valeurs: readonly T[]) => (v: unknown): T => {
   if (!valeurs.includes(v as T)) throw new Invalide('Réglage incorrect');
