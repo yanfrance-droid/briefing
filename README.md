@@ -8,7 +8,7 @@ Application d’actualités personnelle : l’essentiel en 5 minutes, sans publi
 </picture>
 
 ## Ce qu’elle fait
-- **Briefing du matin** : 10 sujets au plus, puis « Tu es à jour »
+- **Briefing du matin** : 10 sujets au plus, puis « Vous êtes à jour »
 - **L’essentiel** : sujets repris par plusieurs médias, sources officielles, actualité locale
 - **Tri** : 15 thèmes, doublons regroupés, publicités écartées, mots favoris ou exclus
 - **Repère de confiance** : « Officiel », « 5 médias » ou « Une seule source »

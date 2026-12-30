@@ -1,6 +1,6 @@
 # Mode d’emploi
 
-Pour la version 0.8.10. Tous les gestes ont aussi un bouton. Les images montrent des données inventées.
+Pour la version 0.8.11. Tous les gestes ont aussi un bouton. Les images montrent des données inventées.
 
 ## Commencer
 1. Ouvrir l’adresse de Briefing dans le navigateur. Hors de la maison, activer Tailscale sur le téléphone.
@@ -23,7 +23,7 @@ Les réglages, les favoris et les sujets lus sont les mêmes sur tous les appare
 ## Le briefing
 <img src="images/telephone-briefing.png" alt="Écran du briefing" width="260">
 
-- « Tu es à jour » marque la fin : il n’y a rien d’autre à lire.
+- « Vous êtes à jour » marque la fin : il n’y a rien d’autre à lire.
 - Une info importante arrivée après la préparation s’ajoute avec la mention « Nouveau », 3 par jour au plus.
 - Un sujet lu quitte la liste. « Voir les sujets lus », tout en bas, les retrouve.
 - « Pourquoi » explique la présence de chaque sujet.
@@ -146,7 +146,7 @@ Avant de masquer « Justice et faits divers » ou « Politique », savoir que le
 Un réglage changé sur un appareil arrive sur les autres au retour dans l’application, ou en une minute.
 
 ### Ajouter une source
-Dans Paramètres → Sources, coller l’adresse d’un flux RSS, d’une page Bluesky ou d’une page Mastodon, puis « Tester l’adresse ». X, Facebook et Instagram ne sont pas acceptés. Une source ajoutée ne déclenche jamais d’info urgente.
+Dans Paramètres → Sources, coller l’adresse d’un flux RSS, d’une page Bluesky ou d’une page Mastodon, puis « Tester l’adresse ». X, Facebook et Instagram ne sont pas acceptés. Une source ajoutée ainsi ne déclenche jamais d’info urgente ; les sources locales proposées avec une ville, elles, comptent parmi les médias fiables.
 
 ### Sauvegarder et restaurer
 - Une copie est faite chaque nuit à 3 h 30 et contrôlée ; les 7 dernières sont gardées.

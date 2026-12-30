@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.8.11] - 30/12/2026
+
+### Corrigé
+- La page `/controle` suit le fuseau horaire choisi (`BRIEFING_FUSEAU`), au lieu de toujours afficher l’heure de Paris.
+- Le mode d’emploi précise que les sources locales proposées avec une ville comptent pour les infos urgentes, et reprend les mots exacts de l’écran (« Vous êtes à jour »).
+- L’adresse privée de la machine n’est plus dans la documentation publique.
+- Tests : un échec au hasard supprimé, et plus rien d’écrit dans `donnees/`.
+
+### Ajouté
+- 2 tests automatiques de plus, 127 au total : fuseau de `/controle`, aucune adresse privée dans la documentation.
+
 ## [0.8.10] - 30/12/2026
 
 ### Corrigé

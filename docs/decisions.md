@@ -120,3 +120,5 @@ Les décisions du 29/12/2026 viennent de `PLAN.md`, version 6 ; c’est la date 
 | 30/12/2026 | Messages Mastodon et Bluesky coupés à 5 000 caractères | Un message de 60 000 caractères bloquait l’application 5,7 secondes ; les vrais sont bien plus courts |
 | 30/12/2026 | À l’import, un texte trop long est raccourci, un champ incorrect fait refuser le fichier | Un seul favori ne doit pas bloquer tous les autres ; un fichier piégé ne doit rien modifier |
 | 30/12/2026 | Après une coupure, un repère dit quelle base est la bonne | Deviner d’après les fichiers présents pouvait effacer la base ou remettre une vieille |
+| 30/12/2026 | `npm test` donne à chaque fichier de tests un dossier temporaire | Les tests ajoutaient de fausses lignes au journal de `donnees/` |
+| 30/12/2026 | L’adresse privée reste dans l’historique Git | Inutilisable depuis Internet ; réécrire l’historique gênerait `update.sh` |

@@ -1,6 +1,6 @@
 # Architecture
 
-État : version 0.8.10, étapes 1 à 6 développées. L’IA (étape 7) ne l’est pas.
+État : version 0.8.11, étapes 1 à 6 développées. L’IA (étape 7) ne l’est pas.
 
 ## Vue d’ensemble
 ```
@@ -32,7 +32,7 @@ Téléphone ou tablette (réseau local ou Tailscale)
 Pas de mode hors ligne : il exigerait le HTTPS.
 
 ## Accès réseau
-- Adresse : `http://192.168.0.59:<port>`
+- Adresse : `http://<adresse de la machine>:<port>`
 - Port : un seul, réglable dans `.env` (`BRIEFING_PORT`)
 - À distance : par le Tailscale déjà en place, sans modifier sa configuration ; il doit être actif sur le téléphone
 - Pas d’adresse `.ts.net`, pas de Funnel, aucun port ouvert sur Internet

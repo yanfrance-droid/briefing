@@ -1,6 +1,6 @@
 {
   "name": "briefing",
-  "version": "0.8.10",
+  "version": "0.8.11",
   "private": true,
   "type": "module",
   "engines": {
@@ -10,7 +10,7 @@
     "start": "node serveur/src/index.ts",
     "collecte": "node serveur/src/collecte-unique.ts",
     "verifier": "node serveur/src/verifier.ts",
-    "test": "node --test \"serveur/tests/*.test.ts\"",
+    "test": "node --import ./serveur/tests/preparation.ts --test \"serveur/tests/*.test.ts\"",
     "captures": "node outils/captures.ts",
     "types": "tsc && tsc -p interface",
     "build": "vite build",

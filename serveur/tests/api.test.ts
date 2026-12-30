@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -52,7 +52,9 @@ test('le parcours lu, annulation et retour « Mis à jour »', async () => {
   assert.ok((await fil()).some((e) => e.id === id));
 
   await api('POST', 'lus', { ids: [id], lu: true });
-  const apres = Date.now() + 1000;
+  // Lu il y a une seconde, plutôt que des articles datés du futur : ils fausseraient les tests suivants.
+  base.exec('UPDATE etats SET lu_le = lu_le - 1000');
+  const apres = Date.now();
   assert.equal(publier('rfi', titre, { collecte: apres, publieLe: Date.now() }), id);
   assert.ok(!(await fil()).some((e) => e.id === id), 'un seul nouveau média ne suffit pas');
   publier('lefigaro', titre, { collecte: apres, publieLe: Date.now() });
@@ -157,7 +159,7 @@ test('les demandes venues d’un autre site sont refusées', async () => {
   assert.equal(r.status, 400);
   const code = await new Promise((ok) => request({ port, host: '127.0.0.1', path: '/api/reglages', headers: { Host: 'pirate.com' } }, (x) => { x.resume(); ok(x.statusCode); }).end());
   assert.equal(code, 403);
-  assert.ok(hoteAccepte('192.168.0.59:8787') && hoteAccepte('serveur') && hoteAccepte('localhost:8787') && !hoteAccepte('192.168.0.59.pirate.com'));
+  assert.ok(hoteAccepte('192.168.0.1:8787') && hoteAccepte('serveur') && hoteAccepte('localhost:8787') && !hoteAccepte('192.168.0.1.pirate.com'));
   assert.equal((await fetch(`http://127.0.0.1:${port}/..%2fpackage.json`)).status, 404);
 });
 
@@ -325,4 +327,14 @@ test('un export qui serait refusé à l’import est donné, et signalé au jour
   assert.equal((await api('GET', 'export')).code, 200);
   assert.match(String(erreurs.mock.calls[0]?.arguments[0]), /^Export : échec\. Ce fichier serait refusé/);
   base.prepare('DELETE FROM avis WHERE id = ?').run(lastInsertRowid);
+});
+
+test('dépôt public : aucune adresse privée dans la documentation', () => {
+  const racine = new URL('../../', import.meta.url);
+  const pages = [racine, new URL('docs/', racine)].flatMap((d) => readdirSync(d).filter((f) => f.endsWith('.md')).map((f) => new URL(f, d)));
+  assert.ok(pages.length > 5);
+  for (const page of pages) {
+    const trouvee = /\b(10\.\d+|192\.168|172\.(1[6-9]|2\d|3[01])|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7]))\.\d+\.\d+\b/.exec(readFileSync(page, 'utf8'));
+    assert.equal(trouvee?.[0], undefined, page.pathname);
+  }
 });

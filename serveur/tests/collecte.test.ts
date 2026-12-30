@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
@@ -172,6 +173,15 @@ test('la page de contrôle neutralise le code contenu dans un titre', () => {
   const base = nouvelleBase();
   enregistrer(base, id(base, 'a'), [article('https://x.fr/1', '<script>alert(1)</script>')], maintenant);
   assert.ok(!pageControle(base).includes('<script'));
+});
+
+test('la page de contrôle suit le fuseau choisi', () => {
+  const code = `const { pageControle } = await import(${JSON.stringify(new URL('../src/page.ts', import.meta.url).href)});
+    const { ouvrirBase } = await import(${JSON.stringify(new URL('../src/base.ts', import.meta.url).href)});
+    console.log(pageControle(ouvrirBase(':memory:'), Date.parse('2026-12-29T12:00:00Z')));`;
+  const produite = (BRIEFING_FUSEAU: string) => /produite le ([^.]+)\./.exec(String(execFileSync(process.execPath, ['--input-type=module', '-e', code],
+    { env: { ...process.env, BRIEFING_FUSEAU } })))?.[1];
+  assert.deepEqual(['Europe/Paris', 'Asia/Tokyo'].map(produite), ['29/12/2026 13:00', '29/12/2026 21:00']);
 });
 
 test('source supprimée pendant sa collecte : rien n’est écrit, ni sous une autre source', async () => {

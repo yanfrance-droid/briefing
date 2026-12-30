@@ -16,8 +16,8 @@ Nom : **Briefing**. Version du plan : 6, du 29/12/2026.
 ## 2. Fonctions de la version 1
 
 ### Lire
-- **Mon briefing** : 10 sujets maximum, 3 lignes chacun, source affichée, puis « Tu es à jour » (pas de défilement infini)
-- **Il y a un an** : 3 à 5 faits marquants du même jour l’année précédente, monde et France, placés après « Tu es à jour »
+- **Mon briefing** : 10 sujets maximum, 3 lignes chacun, source affichée, puis « Vous êtes à jour » (pas de défilement infini)
+- **Il y a un an** : 3 à 5 faits marquants du même jour l’année précédente, monde et France, placés après « Vous êtes à jour »
 - **Urgent** : bandeau rouge en haut de l’application
 - **Détail** : chapô du média, mode lecture pour les articles en accès libre, résumé IA si un moteur est activé
 - **Pourquoi je vois ça** : raison affichée sur chaque sujet (exemple : « 5 sources, thème santé »)
@@ -105,7 +105,7 @@ Un média sans flux utilisable est remplacé. Un article payant n’affiche que 
 - **Serveur** : Node et TypeScript (collecte, tri, API) ; il sert aussi l’interface
 - **Base** : SQLite, dans un volume Docker persistant
 - **Installation** : Docker Compose, un seul conteneur léger, redémarrage automatique
-- **Accès** : `http://192.168.0.59:<port>`, comme les autres applis. À distance, par le Tailscale déjà en place (sous-réseau et nœud de sortie), sans modifier sa configuration. Pas d’adresse `.ts.net`, pas de Funnel, aucun port ouvert sur Internet.
+- **Accès** : `http://<adresse de la machine>:<port>`, comme les autres applis. À distance, par le Tailscale déjà en place (sous-réseau et nœud de sortie), sans modifier sa configuration. Pas d’adresse `.ts.net`, pas de Funnel, aucun port ouvert sur Internet.
 - **Port** : un seul port libre, réglable dans `.env` (`BRIEFING_PORT`). Avant l’installation, lister les ports déjà pris ; ne jamais modifier le port d’une autre application.
 - **IA** : facultative, moteur interchangeable, aucun par défaut
 
@@ -207,7 +207,8 @@ Technique : Vite, React, TypeScript, Node, SQLite, Docker Compose.
 | Hors plan : contrôle de santé, retour à la version précédente, journal des scripts, d’après l’audit de la 0.8.5 | Terminé | 0.8.8 |
 | Hors plan : flux piégé, horloge déréglée, longues périodes, d’après l’audit de la 0.8.5 | Terminé | 0.8.9 |
 | Hors plan : export toujours relisible, restauration coupée, d’après l’audit de la 0.8.5 | Terminé | 0.8.10 |
-| Hors plan : suite de l’audit (anti-pub, messages officiels, thèmes, flux inhabituels) | À faire | 0.8.11 |
+| Hors plan : finitions (tests, fuseau de `/controle`, textes, adresse privée), d’après l’audit de la 0.8.5 | Terminé | 0.8.11 |
+| Hors plan : suite de l’audit (anti-pub, messages officiels, thèmes, flux inhabituels) | À faire | 0.8.12 |
 | 7 | Facultative, non commencée | — |
 
 Pas encore fait : proposer de mettre en pause les sources jamais lues, et toute la version 2.

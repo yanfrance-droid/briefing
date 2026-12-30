@@ -2,7 +2,7 @@
 
 Source : `PLAN.md`, version 6 du 29/12/2026. Ce document dit **ce que fait** l’application ; `architecture.md` dit comment, et `mode-d-emploi.md` comment s’en servir.
 
-État au 30/12/2026, version 0.8.10 : étapes 0 à 6 développées. Ce qui ne l’est pas est signalé.
+État au 30/12/2026, version 0.8.11 : étapes 0 à 6 développées. Ce qui ne l’est pas est signalé.
 
 ## Objectif
 Être informé en 5 minutes au lieu d’une heure, avec l’info urgente rapidement.
@@ -19,8 +19,8 @@ Source : `PLAN.md`, version 6 du 29/12/2026. Ce document dit **ce que fait** l�
 ### Lire
 | Fonction | Attendu | Étape |
 |---|---|---|
-| Mon briefing | 10 sujets maximum, 3 lignes chacun, source affichée, puis « Tu es à jour » ; pas de défilement infini | 3 |
-| Il y a un an | 3 à 5 faits du même jour l’année précédente, monde et France, après « Tu es à jour » | 3 |
+| Mon briefing | 10 sujets maximum, 3 lignes chacun, source affichée, puis « Vous êtes à jour » ; pas de défilement infini | 3 |
+| Il y a un an | 3 à 5 faits du même jour l’année précédente, monde et France, après « Vous êtes à jour » | 3 |
 | Pourquoi je vois ça | Raison affichée sur chaque sujet (« 5 sources, thème santé ») | 3 |
 | Urgent | Bandeau rouge en haut de l’application | 4 |
 | Détail | Chapô du média, mode lecture pour les articles en accès libre, résumé IA si un moteur est activé | 3 (résumé IA : 7) |
