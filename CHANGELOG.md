@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.8.14] - 30/12/2026
+
+### Corrigé
+- Crues : une rivière en orange ou en rouge sans code, ou une ligne au niveau illisible, n’est plus ignorée en silence. Les autres lignes sont gardées et « Vigilance crues non vérifiée » s’affiche, avec le nom de la rivière s’il est lisible.
+- Météo : une vigilance orange ou rouge en cours pour une zone inconnue n’est plus ignorée en silence. Les départements reconnus sont gardés et « Vigilance météo non vérifiée » nomme la zone.
+
+### Ajouté
+- 2 tests automatiques de plus, 133 au total.
+
 ## [0.8.13] - 30/12/2026
 
 ### Ajouté

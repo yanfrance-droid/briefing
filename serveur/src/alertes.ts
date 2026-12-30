@@ -28,6 +28,8 @@ export const REGLES_ALERTE = {
 /** Vigilance d'un phénomène, telle que reçue : toute la France est gardée, le tri par lieu se fait à la lecture. */
 interface Vigilance {
   departement: string;
+  /** Nom reçu, seulement si ce n'est pas un département connu. */
+  zone?: string;
   phenomene: string;
   crues: boolean;
   niveau: NiveauAlerte;
@@ -60,7 +62,7 @@ interface Info {
   expires: string;
   responseType?: string[];
   parameter?: { value: string; valueName: string }[];
-  area?: { areaDesc: string }[];
+  area?: { areaDesc?: string }[];
 }
 interface Bulletin {
   identifier: string;
@@ -100,8 +102,8 @@ export function lireBulletins(json: string, maintenant = 0): { vigilances: Vigil
     if (!i?.area || !envoi || !debut) return [];
     const niveau = levee ? 0 : Math.min(3, couleur - 1 || 0);
     const phenomene = PHENOMENES[type] ?? (i.event ?? 'Vigilance').replace(/^vigilance \S+ /i, '').replace(/^./, (c) => c.toUpperCase());
-    return i.area.map((a) => ({
-      departement: nomSimple(a.areaDesc), phenomene, crues: type === 12, niveau, conseil: i.instruction ?? '', debut, fin, envoi,
+    return i.area.map(({ areaDesc = '' }) => ({
+      departement: nomSimple(areaDesc), ...(CONNUS.has(nomSimple(areaDesc)) ? {} : { zone: areaDesc.slice(0, 80) }), phenomene, crues: type === 12, niveau, conseil: i.instruction ?? '', debut, fin, envoi,
     }));
   });
   // Aucune zone reconnue : le service écrit autrement ses départements, et aucune alerte n'atteindrait le bon lieu.
@@ -125,18 +127,32 @@ async function actualiserMeteo(base: Base, maintenant: number): Promise<void> {
   garder(base, 'meteo', vigilances, maintenant);
 }
 
+const TITRE_CRUE = /<title>\s*([\s\S]+?)\s*:\s*(jaune|orange|rouge)\s*<\/title>/i;
+const CODE_CRUE = /<link>[^<]*#(\w+)\s*<\/link>/;
+
 /** Lit la liste des cours d'eau en vigilance publiée par Vigicrues. */
 export function lireCrues(xml: string): Omit<Crue, 'departements'>[] {
   if (!/<rss[\s>]/.test(xml)) throw new Error('Réponse de Vigicrues inattendue');
   const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)];
   const crues = items.flatMap(([, item]) => {
-    const titre = /<title>\s*([\s\S]+?)\s*:\s*(jaune|orange|rouge)\s*<\/title>/i.exec(item!);
-    const code = /<link>[^<]*#(\w+)\s*<\/link>/.exec(item!)?.[1];
+    const titre = TITRE_CRUE.exec(item!);
+    const code = CODE_CRUE.exec(item!)?.[1];
     return titre && code ? [{ code, nom: decodeXML(titre[1]!), niveau: COULEURS[titre[2]!.toLowerCase()]! }] : [];
   });
   // Des lignes présentes mais illisibles : mieux vaut signaler une panne qu'annoncer « aucune crue ».
   if (items.length && !items.some(([, i]) => /:\s*(vert|jaune|orange|rouge)\s*<\/title>|\baucun/i.test(i!))) throw new Error('Réponse de Vigicrues inattendue');
   return crues;
+}
+
+/** Lignes que `lireCrues` ne peut pas rendre : orange ou rouge sans code ou sans nom, ou niveau inconnu. Leur nom, vide s'il manque. */
+function cruesIllisibles(xml: string): string[] {
+  return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].flatMap(([, item]) => {
+    const titre = decodeXML((/<title>([\s\S]*?)<\/title>/i.exec(item!)?.[1] ?? '').replace(/<!\[CDATA\[|\]\]>/g, '')).trim();
+    const niveau = /:\s*(vert|jaune|orange|rouge)$/i.exec(titre)?.[1]!.toLowerCase();
+    const perdue = niveau ? COULEURS[niveau]! > 1 && !(TITRE_CRUE.test(item!) && CODE_CRUE.test(item!))
+      : !/\baucun/i.test(titre.includes(':') ? titre : item!);
+    return perdue ? [titre.replace(/\s*:[^:]*$/, '').slice(0, 80)] : [];
+  });
 }
 
 const garder = (base: Base, source: string, contenu: unknown, le: number) =>
@@ -163,7 +179,12 @@ async function departementsDe(code: string): Promise<string[]> {
 const zonesVides = new Map<string, number>();
 
 async function actualiserCrues(base: Base, maintenant: number): Promise<void> {
-  const crues = lireCrues(await prendre(CRUES));
+  const xml = await prendre(CRUES);
+  const illisibles = cruesIllisibles(xml);
+  // Signalées avant la lecture, qui échoue si aucune ligne n'est lisible ; effacées seulement si elle réussit.
+  if (illisibles.length) garder(base, 'crues-illisibles', illisibles, maintenant);
+  const crues = lireCrues(xml);
+  if (!illisibles.length) garder(base, 'crues-illisibles', [], maintenant);
   const zones = lireSource<Record<string, string[]>>(base, 'zones-crues')?.contenu ?? {};
   // Les zones ne changent pas : quelques nouveaux cours d'eau à chaque passage, les plus graves d'abord.
   // Une réponse vide n'est pas retenue : elle est redemandée une heure plus tard.
@@ -305,15 +326,18 @@ export function servicesMuets(base: Base, maintenant = Date.now(), depart?: numb
 }
 
 /** Services qui ont répondu, mais dont une alerte en cours n'a pas pu être lue ou située : elle concerne peut-être l'utilisateur. */
-function servicesIncertains(base: Base, crues: Crue[], muets: Alertes['muets']): Alertes['incertains'] {
+function servicesIncertains(base: Base, meteo: Vigilance[], crues: Crue[], maintenant: number, muets: Alertes['muets']): Alertes['incertains'] {
   const { lieux, alerteMeteo, alerteCrues } = lireReglages(base);
   if (!lieux.length) return [];
   const muet = (service: 'meteo' | 'crues') => muets.some((m) => m.service === service);
-  const perdues = alerteCrues ? crues.filter((c) => c.niveau > 1 && !c.departements.length).sort((a, b) => b.niveau - a.niveau) : [];
+  const perdues = alerteCrues ? [...crues.filter((c) => c.niveau > 1 && !c.departements.length).sort((a, b) => b.niveau - a.niveau).map((c) => c.nom),
+    ...lireSource<string[]>(base, 'crues-illisibles')?.contenu ?? []] : [];
   const illisibles = (alerteMeteo || alerteCrues) && (lireSource<number>(base, 'meteo-illisibles')?.contenu ?? 0) > 0;
+  const zones = meteo.filter((v) => v.niveau > 1 && v.fin > maintenant && v.zone !== undefined && (v.crues ? alerteCrues : alerteMeteo))
+    .sort((a, b) => b.niveau - a.niveau).map((v) => v.zone!);
   return [
-    ...(illisibles && !muet('meteo') ? [{ service: 'meteo' as const, cours: '' }] : []),
-    ...(perdues.length && !muet('crues') ? [{ service: 'crues' as const, cours: nommer(perdues.map((c) => c.nom)) }] : []),
+    ...((illisibles || zones.length) && !muet('meteo') ? [{ service: 'meteo' as const, cours: nommer([...new Set(zones)].filter(Boolean)) }] : []),
+    ...(perdues.length && !muet('crues') ? [{ service: 'crues' as const, cours: nommer(perdues.filter(Boolean)) }] : []),
   ];
 }
 
@@ -367,7 +391,7 @@ export function lireAlertes(base: Base, maintenant = Date.now()): Alertes {
   return {
     alertes: alertes.filter((a) => a.niveau > (masquees.get(a.cle) ?? 0)).sort((a, b) => b.niveau - a.niveau),
     muets,
-    incertains: servicesIncertains(base, crues && maintenant - credible(crues.le, maintenant) < REGLES_ALERTE.perime ? crues.contenu : [], muets),
+    incertains: servicesIncertains(base, meteo?.contenu ?? [], crues && maintenant - credible(crues.le, maintenant) < REGLES_ALERTE.perime ? crues.contenu : [], maintenant, muets),
     verifieLe: lieux.length ? { meteo: meteo?.le ?? null, crues: crues?.le ?? null } : null,
   };
 }

@@ -22,7 +22,7 @@ export function Rappel({ alertes, voir }: { alertes: Alerte[]; voir: () => void 
 export function NonVerifiees({ muets, incertains, serveurDepuis }: { muets: Alertes['muets']; incertains: Alertes['incertains']; serveurDepuis: number | null }) {
   if (serveurDepuis !== null) return <p className="non-verifiees" role="status"><b>Alertes non vérifiées</b> Serveur injoignable, {serveurDepuis ? `dernière vérification ${quand(serveurDepuis)}` : 'aucune vérification depuis l’ouverture'}.</p>;
   const lignes = [...muets.map(({ service, depuis }) => ({ service, raison: depuis ? `Dernière réponse ${quand(depuis)}.` : 'Aucune réponse.' })),
-    ...incertains.map(({ service, cours }) => ({ service, raison: cours ? `Crue annoncée, département inconnu : ${cours}.` : 'Une partie des bulletins est illisible.' }))];
+    ...incertains.map(({ service, cours }) => ({ service, raison: cours ? `${service === 'meteo' ? 'Zone inconnue' : 'Rivière non située ou niveau illisible'} : ${cours}.` : 'Une partie des bulletins est illisible.' }))];
   return lignes.map(({ service, raison }) => <p key={service} className="non-verifiees" role="status">
     <b>{service === 'meteo' ? 'Vigilance météo' : 'Vigilance crues'} non vérifiée</b> {raison}{' '}
     <a href={service === 'meteo' ? 'https://vigilance.meteofrance.fr/' : 'https://www.vigicrues.gouv.fr/'} target="_blank" rel="noreferrer">Voir le site officiel</a></p>);

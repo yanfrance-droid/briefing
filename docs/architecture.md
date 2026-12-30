@@ -1,6 +1,6 @@
 # Architecture
 
-État : version 0.8.13, étapes 1 à 6 développées. L’IA (étape 7) ne l’est pas.
+État : version 0.8.14, étapes 1 à 6 développées. L’IA (étape 7) ne l’est pas.
 
 ## Vue d’ensemble
 ```
@@ -67,7 +67,7 @@ Dates en millisecondes UTC.
 | `reglages` | Paramètres communs aux appareils. Mots-clés, lieux et thèmes changent un par un (`POST /api/reglages/liste`) |
 | `etats` | Sujets lus et heure de lecture |
 | `favoris` | Favoris avec leur copie ; un retrait est annulable pendant un jour |
-| `alertes` | Dernière réponse de chaque service officiel, nombre de bulletins météo illisibles, grosses actualités, test, zones des cours d’eau |
+| `alertes` | Dernière réponse de chaque service officiel, nombre de bulletins météo illisibles, lignes de crue illisibles, grosses actualités, test, zones des cours d’eau |
 | `alertes_masquees` | Alertes fermées et niveau au moment de la fermeture |
 | `briefings` | Briefing de chaque jour, avec copie des sujets, sans limite de durée |
 | `passe` | Faits de l’année précédente, un enregistrement par jour |
@@ -162,6 +162,9 @@ La vue (L’essentiel ou Tout voir), la période et le tri sont propres à chaqu
 - **Météo et crues** : services officiels interrogés toutes les 10 minutes, et aussitôt après un changement de lieu. Rien n’est demandé sans lieu choisi. Toute la France est reçue ; le tri par département se fait dans l’application.
 - **Bulletins** : le plus récent remplace les précédents pour un même département et un même phénomène. Une alerte météo s’arrête à son heure de fin, même si le service ne répond plus ; une crue, 6 heures après la dernière réponse de Vigicrues.
 - **Bulletin illisible** : une alerte en cours sans niveau, date d’envoi ou zone est comptée, et une ligne « non vérifiée » s’affiche aussitôt. Si aucun département n’est reconnu ou si rien n’est lisible, la réponse précédente est gardée. Une levée sans zone est normale : MeteoAlarm en envoie chaque jour.
+- **Zone inconnue** : une vigilance orange ou rouge en cours, pour une zone qui n’est pas un département connu, affiche « non vérifiée » avec son nom, jusqu’à son heure de fin. Rien pour le jaune, une levée ou un bulletin terminé.
+- **Ligne de crue illisible** : orange ou rouge sans code ou sans nom, ou niveau inconnu (`cruesIllisibles`). Elle est nommée, les autres lignes sont gardées. Si aucune n’est lisible, la réponse précédente reste.
+- **Une ligne par service** : un service muet n’est jamais aussi annoncé « incertain ». Rien n’est annoncé sans ville. Une zone inconnue suit le réglage météo ou crues, selon le bulletin.
 - **Passages** : jamais deux à la fois. Un changement de ville pendant un passage en lance un autre juste après.
 - **Cours d’eau** : rattachés aux départements par la commune de leurs stations de mesure, une seule fois. Une réponse vide est redemandée une heure plus tard. Tant qu’une rivière en orange ou en rouge n’a pas de département, une ligne « non vérifiée » la nomme (`incertains`).
 - **Grosse actualité** : trois questions, dans `devenuUrgent`. Trois oui donnent une alerte rouge ; un fait grave et récent d’ampleur inconnue, une orange. L’orange est affichée 6 heures depuis l’annonce ; le rouge, 6 heures depuis que la gravité est connue, au plus tard 12 heures après l’annonce. Un rouge terminé est retenu 12 heures de plus sans être affiché, pour ne pas se rallumer. Un sujet déjà lu peut passer au rouge, jamais à l’orange.

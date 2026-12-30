@@ -363,6 +363,49 @@ test('crue sans département connu : annoncée comme non vérifiée, puis situé
   assert.deepEqual(await voir(T + 90 * MINUTE), [[], []]);
 });
 
+test('ligne de crue illisible : signalée avec son nom, sans perdre les autres', async (t) => {
+  const ligne = (titre: string, code = '') => `<item><title>${titre}</title><link>http://x.fr/${code}</link></item>`;
+  const lisible = ligne('La Claire : orange', '#C1');
+  let reponse = '';
+  servir(t, (url) => (url.includes('meteoalarm') ? flux() : url.endsWith('/rss') ? (reponse.startsWith('<html>') ? reponse : `<rss><channel>${reponse}</channel></rss>`) : station(url)));
+  const base = ouvrirBase(':memory:');
+  modifierReglages(base, { lieux: NIMES });
+  let quand = T;
+  const lire = () => { const a = lireAlertes(base, quand); return [a.alertes.map((x) => x.niveau), a.incertains.map((x) => x.cours)]; };
+  const voir = async (...lignes: string[]) => {
+    reponse = lignes.join('');
+    await actualiserOfficielles(base, quand += 10 * MINUTE);
+    return lire();
+  };
+  const sain = [[2], []];
+  assert.deepEqual(await voir(lisible, ligne('La Brumeuse : rouge')), [[2], ['La Brumeuse']], 'sans code');
+  assert.deepEqual(await voir('<html>panne</html>'), [[2], ['La Brumeuse']], 'une page d’erreur n’efface pas l’avertissement');
+  assert.deepEqual(await voir(lisible), sain, 'l’avertissement part dès que tout est lisible');
+  assert.deepEqual(await voir(lisible, ligne('L&apos;Obscure : violet', '#C3')), [[2], ['L\'Obscure']], 'niveau inconnu');
+  assert.deepEqual(await voir(lisible, ligne('<![CDATA[La Voilée : rouge]]>', '#C4')), [[2], ['La Voilée']], 'titre écrit autrement');
+  assert.deepEqual(await voir(lisible, ligne('')), [[2], ['']], 'sans nom');
+  assert.deepEqual(await voir(lisible, ligne(' : rouge'), ligne('La Brumeuse : orange')), [[2], ['La Brumeuse']], 'une seule ligne, avec les noms connus');
+  assert.deepEqual(await voir(lisible, ligne('Loire : vert'), ligne('La Calme : jaune'), ligne('Aucune crue en cours')), sain, 'rien pour le vert, le jaune ou « aucune crue »');
+
+  assert.deepEqual(await voir(lisible, ligne('<![CDATA[Loire : vert]]>')), sain, 'vert, même écrit autrement');
+  assert.deepEqual(await voir(lisible, ligne(': rouge', '#C5')), [[2], ['']], 'rouge avec un code, mais sans nom');
+  assert.deepEqual(await voir(lisible, ligne('La Noire : violet').replace('</item>', '<description>Aucun dégât.</description></item>')), [[2], ['La Noire']], '« aucun » ailleurs que dans le titre');
+
+  // Rien de lisible : la réponse précédente reste, et l'avertissement n'attend pas que le service soit déclaré muet.
+  assert.deepEqual(await voir(ligne('La Brumeuse (niveau 3)')), [[2], ['La Brumeuse (niveau 3)']]);
+  const muets = () => { const a = lireAlertes(base, quand); return [a.muets, a.incertains].map((x) => x.filter((y) => y.service === 'crues').length); };
+  assert.deepEqual(muets(), [0, 1]);
+  await voir(ligne('La Brumeuse (niveau 3)'));
+  quand += 40 * MINUTE;
+  assert.deepEqual(muets(), [1, 0], 'service déclaré muet : une seule ligne');
+
+  assert.deepEqual(await voir(lisible, ligne('La Brumeuse : rouge')), [[2], ['La Brumeuse']]);
+  modifierReglages(base, { alerteCrues: false });
+  assert.deepEqual(lire(), [[], []], 'crues coupées');
+  modifierReglages(base, { alerteCrues: true, lieux: [] });
+  assert.deepEqual(lire(), [[], []], 'aucune ville');
+});
+
 test('bulletins météo illisibles : signalés, sans perdre ce qui est lisible', async (t) => {
   type Bulletin = ReturnType<typeof bulletin>;
   const change = (b: Bulletin, alert: object, info: object = {}) => ({ alert: { ...b.alert, info: b.alert.info.map((i) => ({ ...i, ...info })), ...alert } });
@@ -392,6 +435,50 @@ test('bulletins météo illisibles : signalés, sans perdre ce qui est lisible',
   assert.deepEqual(await voir(), [[], []]);
   assert.deepEqual(await voir(change(bulletin(['Gard'], 1, 0, { levee: true }), {}, { area: undefined })), [[], []]);
   assert.deepEqual(await voir(change(bulletin(['Gard'], 1, 3, { fin: T }), {}, { area: undefined })), [[], []]);
+});
+
+test('vigilance pour une zone inconnue : signalée avec son nom, sans perdre les autres', async (t) => {
+  let reponse = '';
+  servir(t, (url) => (url.includes('meteoalarm') ? reponse : pageCrues()));
+  const base = ouvrirBase(':memory:');
+  modifierReglages(base, { lieux: NIMES });
+  let quand = T;
+  const lire = (le = quand) => { const a = lireAlertes(base, le); return [a.alertes.map((x) => x.niveau), a.incertains.map((x) => `${x.service} ${x.cours}`)]; };
+  const voir = async (...autres: unknown[]) => {
+    reponse = flux(bulletin(['Gard'], 1, 3), ...autres);
+    await actualiserOfficielles(base, quand += MINUTE);
+    return lire();
+  };
+  const sain = [[3], []];
+  const signale = [[3], ['meteo Côte Inventée']];
+  assert.deepEqual(await voir(bulletin(['Côte Inventée'], 3, 2)), signale, 'orange');
+  assert.deepEqual(await voir(), sain, 'l’avertissement part dès que tout est lisible');
+  assert.deepEqual(await voir(bulletin(['Var', 'Côte Inventée'], 3, 3), bulletin(['Côte Inventée'], 1, 2)), signale, 'nommée une seule fois');
+  assert.deepEqual(await voir(bulletin(['Côte Inventée'], 3, 2), bulletin(['Île Inventée'], 3, 3)), [[3], ['meteo Île Inventée, Côte Inventée']], 'la plus grave d’abord');
+  assert.deepEqual(await voir({ alert: { ...bulletin(['Var'], 3, 2).alert, info: [{ ...bulletin(['Var'], 3, 2).alert.info[1]!, area: [{}] }] } }), [[3], ['meteo ']], 'zone sans nom');
+
+  assert.deepEqual(await voir(bulletin(['Côte Inventée'], 3, 1)), sain, 'jaune');
+  assert.deepEqual(await voir(bulletin(['Côte Inventée'], 3, 0, { levee: true })), sain, 'levée');
+  assert.deepEqual(await voir(bulletin(['Côte Inventée'], 3, 3, { fin: T })), sain, 'terminée');
+  const ancien = bulletin(['Côte Inventée'], 3, 3);
+  assert.deepEqual(await voir(ancien, bulletin(['Côte Inventée'], 3, 1, { envoi: T + HEURE, ref: `x,${ancien.alert.identifier},y` })), sain, 'remplacée par une jaune');
+
+  assert.deepEqual(await voir(bulletin(['Côte Inventée'], 3, 3, { fin: T + 30 * MINUTE })), signale);
+  assert.deepEqual(lire(T + 31 * MINUTE), sain, 'l’avertissement s’arrête à l’heure de fin');
+  await voir(bulletin(['Côte Inventée'], 3, 3), { alert: { ...bulletin(['Var'], 3, 2).alert, sent: '?' } });
+  assert.deepEqual(lire(), signale, 'zone inconnue et bulletin illisible : une seule ligne');
+  const muet = lireAlertes(base, quand + 40 * MINUTE);
+  assert.deepEqual([muet.muets, muet.incertains].map((x) => x.filter((y) => y.service === 'meteo').length), [1, 0], 'service déclaré muet : une seule ligne');
+
+  assert.deepEqual(await voir(bulletin(['Côte Inventée'], 12, 2)), signale, 'crue annoncée par Météo-France');
+  modifierReglages(base, { alerteCrues: false });
+  assert.deepEqual(lire(), sain, 'crues coupées');
+  modifierReglages(base, { alerteCrues: true });
+  assert.deepEqual(await voir(bulletin(['Côte Inventée'], 3, 2)), signale);
+  modifierReglages(base, { alerteMeteo: false });
+  assert.deepEqual(lire(), [[], []], 'météo coupée');
+  modifierReglages(base, { alerteMeteo: true, lieux: [] });
+  assert.deepEqual(lire(), [[], []], 'aucune ville');
 });
 
 test('réponse météo entièrement illisible : la vigilance précédente reste affichée', async (t) => {

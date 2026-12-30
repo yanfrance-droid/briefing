@@ -210,6 +210,7 @@ Technique : Vite, React, TypeScript, Node, SQLite, Docker Compose.
 | Hors plan : finitions (tests, fuseau de `/controle`, textes, adresse privée), d’après l’audit de la 0.8.5 | Terminé | 0.8.11 |
 | Hors plan : suite de l’audit (anti-pub, messages officiels, thèmes, flux inhabituels) | Terminé | 0.8.12 |
 | Hors plan : licence MIT | Terminé | 0.8.13 |
+| Hors plan : crues et vigilances météo non situées, signalées | Terminé | 0.8.14 |
 | 7 | Facultative, non commencée | — |
 
 Pas encore fait : proposer de mettre en pause les sources jamais lues, et toute la version 2.

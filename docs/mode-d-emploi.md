@@ -1,6 +1,6 @@
 # Mode d’emploi
 
-Pour la version 0.8.13. Tous les gestes ont aussi un bouton. Les images montrent des données inventées.
+Pour la version 0.8.14. Tous les gestes ont aussi un bouton. Les images montrent des données inventées.
 
 ## Commencer
 1. Ouvrir l’adresse de Briefing dans le navigateur. Hors de la maison, activer Tailscale sur le téléphone.
@@ -113,7 +113,10 @@ Une vigilance jaune n’est qu’une ligne dans l’onglet Briefing. La croix ma
 « Vigilance non vérifiée » veut dire que l’absence de bandeau ne prouve rien : consulter le site officiel. La raison est indiquée :
 - le service officiel ne répond pas ;
 - une partie de ses bulletins est illisible ;
-- une crue est annoncée sans que son département soit connu. La rivière est nommée : elle peut être loin de chez vous.
+- une crue est annoncée sans que son département soit connu, ou son niveau est illisible. La rivière est nommée si possible ;
+- une vigilance météo orange ou rouge vise une zone que l’application ne connaît pas. La zone est nommée.
+
+Cette rivière ou cette zone peut être loin de chez vous. L’avertissement disparaît quand tout redevient lisible.
 
 **À savoir** : le bandeau n’est visible que dans l’application, sans notification sur le téléphone. Une « Info urgente » est choisie d’après les mots des titres : elle peut manquer un événement ou se tromper. Elle s’affiche même si son thème est masqué, si elle contient un mot exclu ou si le sujet est déjà lu. Les vigilances météo et crues ne dépendent pas des thèmes. En cas de danger, suivre les consignes officielles et FR-Alert.
 

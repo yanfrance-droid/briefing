@@ -110,7 +110,7 @@ Les décisions du 29/12/2026 viennent de `PLAN.md`, version 6 ; c’est la date 
 | 30/12/2026 | Le rouge compte ses 6 heures depuis que la gravité est connue, et non depuis l’annonce | Un bilan alourdi 7 heures après ne donnait aucune alerte |
 | 30/12/2026 | Un sujet déjà lu peut passer au rouge, pas à l’orange | Lire les premiers articles ne doit pas cacher un bilan grave ; « masquer » reste possible |
 | 30/12/2026 | Une crue non située est annoncée « non vérifiée » avec le nom de la rivière, même si elle est peut-être loin | Le silence laissait croire qu’il n’y avait aucune crue |
-| 30/12/2026 | Seules les alertes en cours comptent comme illisibles, et un nom de département isolé inconnu n’est pas une panne | De vraies levées arrivent sans zone ; un avertissement permanent ne serait plus lu |
+| 30/12/2026 | Seules les alertes en cours comptent comme illisibles, et un nom de département isolé inconnu n’est pas une panne | De vraies levées arrivent sans zone ; un avertissement permanent ne serait plus lu. Le second point est remplacé par la décision « Une zone inconnue en orange ou en rouge » (0.8.14) |
 | 30/12/2026 | Numéros tirés de l’heure plutôt que l’option `AUTOINCREMENT` de SQLite | Aucune table à reconstruire, et le compte ne revient pas en arrière après une restauration |
 | 30/12/2026 | Le contrôle de santé ignore Internet et les médias | Leur panne ne doit pas annuler une mise à jour réussie |
 | 30/12/2026 | Une seule version précédente gardée, retour par commande sans restaurer la base | Peu d’espace disque, et rien de ce qui a été reçu depuis n’est perdu |
@@ -126,3 +126,5 @@ Les décisions du 29/12/2026 viennent de `PLAN.md`, version 6 ; c’est la date 
 | 30/12/2026 | Un nom politique ambigu demande un second indice | Faure, Hollande ou Horizons désignent aussi des lieux et des choses |
 | 30/12/2026 | Une date en chiffres se lit jour d’abord | L’application est française ; l’ordre américain ne sert que si l’autre est impossible |
 | 30/12/2026 | Licence MIT pour le code de Briefing | Courte, connue, compatible avec les dépendances ; elle ne couvre pas les contenus des médias et services consultés |
+| 30/12/2026 | Une zone inconnue en orange ou en rouge, en cours, est annoncée « non vérifiée » avec son nom (0.8.14) | Remplace « un nom de département isolé inconnu n’est pas une panne » du 30/12/2026 : une vraie alerte pouvait être perdue en silence. Rien pour le jaune, une levée ou un bulletin terminé, pour éviter un avertissement permanent |
+| 30/12/2026 | Une ligne de crue illisible est annoncée avec le nom de la rivière, sans rejeter les autres (0.8.14) | Une rivière en rouge disparaissait dès qu’une autre ligne était lisible |
