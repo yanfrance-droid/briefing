@@ -2,7 +2,7 @@
 
 Source : `PLAN.md`, version 6 du 29/12/2026. Ce document dit **ce que fait** l’application ; `architecture.md` dit comment, et `mode-d-emploi.md` comment s’en servir.
 
-État au 30/12/2026, version 0.8.3 : étapes 0 à 6 développées. Ce qui ne l’est pas est signalé.
+État au 30/12/2026, version 0.8.4 : étapes 0 à 6 développées. Ce qui ne l’est pas est signalé.
 
 ## Objectif
 Être informé en 5 minutes au lieu d’une heure, avec l’info urgente rapidement.
@@ -79,7 +79,7 @@ Accès par le dernier onglet. Réglages enregistrés sur le serveur, donc commun
 ## Règles de fonctionnement
 - **Briefing** : prêt à l’heure choisie, complété à l’ouverture si une info importante est arrivée entre-temps
 - **Collecte** : toutes les 5 minutes pour les sources prioritaires, 30 minutes pour les autres
-- **Urgence** : alerte officielle, ou même événement publié par au moins 3 sources fiables en 30 minutes, avec un mot grave dans les titres (liste réglable). Sans mot grave, un sujet repris par 6 sources fiables en une heure est affiché en orange. Des médias qui reprennent la même dépêche comptent pour une seule source.
+- **Urgence** : alerte officielle, ou même événement publié par au moins 3 sources fiables en 3 heures, s’il est grave (liste réglable), récent et sérieux : victimes, danger ou forte ampleur. Sans mot grave, un sujet repris par 6 sources fiables en une heure est affiché en orange. Des médias qui reprennent la même dépêche comptent pour une seule source.
 - **Conservation** : articles et « Déjà lus » 90 jours ; favoris et briefings quotidiens sans limite
 - **Sources** (non développé) : après deux semaines, l’application propose de mettre en pause celles jamais lues ou souvent notées 👎. Rien n’est retiré sans validation.
 

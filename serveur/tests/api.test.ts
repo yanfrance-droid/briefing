@@ -5,13 +5,14 @@ import type { AddressInfo } from 'node:net';
 import { after, test } from 'node:test';
 import { lireSources, ouvrirBase, purger } from '../src/base.ts';
 import { enregistrer } from '../src/collecte.ts';
-import { HEURE, JOUR } from '../src/config.ts';
+import { ajouterSuite, repereMort } from '../../interface/src/listes.ts';
+import { HEURE, JOUR, MINUTE } from '../src/config.ts';
 import { contient } from '../src/evenements.ts';
 import { sourcesLocales } from '../src/lieux.ts';
 import { creerServeur, hoteAccepte } from '../src/serveur.ts';
 import { sourcesDepart } from '../src/sources-depart.ts';
 import { themeArticle } from '../src/themes.ts';
-import type { EvenementDetail, Liste, Reglages, SourceLocale, SourceVue } from '../src/types.ts';
+import type { Evenement, EvenementDetail, Liste, Reglages, SourceLocale, SourceVue } from '../src/types.ts';
 
 const base = ouvrirBase(':memory:');
 const serveur = creerServeur(base, 'dossier-absent');
@@ -168,4 +169,71 @@ test('rubriques et mots-clés', () => {
   assert.equal(themeArticle('https://x.fr/article/titre', 'monde'), 'monde');
   assert.equal(themeArticle('https://x.fr/sport/titre', 'local'), 'local');
   assert.ok(contient('Les hôpitaux de Paris', 'hopitaux') && contient('Un œuf', 'oeufs') && !contient('Parisien', 'Paris') && !contient('texte', '!'));
+});
+
+test('« Tout lu » laisse à lire ce qui a été reçu après l’affichage', async () => {
+  const vu = publier('futura', 'Un phare breton rallumé par des bénévoles');
+  const { le } = (await api<Liste>('GET', 'evenements?vue=fil')).contenu;
+  // Publié avant l'affichage, mais reçu une minute après.
+  const tardif = publier('lefigaro', 'Une girafe naine recensée en Namibie', { publieLe: le! - 5 * MINUTE, collecte: le! + MINUTE });
+  const { ids } = (await api<{ ids: number[] }>('POST', `lus/tout?vu=${le}`)).contenu;
+  await api('POST', 'lus', { ids, lu: false });
+  assert.deepEqual([ids.includes(vu), ids.includes(tardif)], [true, false]);
+});
+
+test('un sujet d’hier reste dans « Hier » quand il continue aujourd’hui', async () => {
+  const minuit = Date.now() - 2 * HEURE;
+  const id = publier('lemonde', 'Traité de pêche au thon signé à Portbrume', { publieLe: minuit - HEURE });
+  assert.equal(publier('lefigaro', 'Traité de pêche au thon signé à Portbrume hier', { publieLe: minuit + HEURE }), id);
+  const dans = async (debut: number, fin: number) => (await fil(`&debut=${debut}&fin=${fin}`)).some((e) => e.id === id);
+  assert.deepEqual([await dans(minuit - JOUR, minuit), await dans(minuit, minuit + JOUR), await dans(minuit - 2 * JOUR, minuit - JOUR)], [true, true, false]);
+});
+
+test('deux appareils changent la même liste sans rien effacer', async () => {
+  const changer = async (c: object) => (await api<Reglages>('POST', 'reglages/liste', c));
+  await changer({ liste: 'motsExclus', ajouter: 'curling' });
+  assert.deepEqual((await changer({ liste: 'motsExclus', ajouter: ' pétanque ' })).contenu.motsExclus, ['curling', 'pétanque']);
+  assert.deepEqual((await changer({ liste: 'motsExclus', retirer: 'curling' })).contenu.motsExclus, ['pétanque']);
+  await changer({ liste: 'motsExclus', retirer: 'pétanque' });
+
+  const depart = (await api<Reglages>('GET', 'reglages')).contenu.themes;
+  await changer({ liste: 'themes', id: depart[1]!.id, actif: false });
+  const { themes } = (await changer({ liste: 'themes', id: depart[2]!.id, deplacer: -1 })).contenu;
+  assert.deepEqual(themes.slice(0, 3), [depart[0], depart[2], { ...depart[1], actif: false }]);
+  assert.equal((await changer({ liste: 'themes', id: depart[0]!.id, deplacer: -1 })).contenu.themes[0]!.id, depart[0]!.id, 'déjà en tête');
+  await api('PATCH', 'reglages', { themes: depart });
+
+  const lieu = { code: '99001', nom: 'Portbrume', codePostal: '99000', departement: 'Brume', codeDepartement: '99', codeRegion: '99' };
+  await changer({ liste: 'lieux', ajouter: lieu });
+  assert.equal((await changer({ liste: 'lieux', ajouter: lieu })).contenu.lieux.filter((l) => l.code === '99001').length, 1);
+  assert.ok(!(await changer({ liste: 'lieux', retirer: '99001' })).contenu.lieux.some((l) => l.code === '99001'));
+  for (const c of [{}, { liste: 'conservation' }, { liste: 'themes', id: 'x' }, { liste: 'lieux', ajouter: { nom: 1 } }, { liste: 'motsExclus', ajouter: 3 }]) {
+    assert.equal((await changer(c)).code, 400, JSON.stringify(c));
+  }
+});
+
+test('suite de la liste : ni sujet perdu, ni compteur faux, même après des lectures', () => {
+  const sujets = (de: number, a: number) => Array.from({ length: a - de }, (_, i) => ({ id: de + i + 1 }) as Evenement);
+  // 65 sujets, 30 affichés, 10 lus : le serveur en compte 55, dont 20 déjà à l'écran.
+  const suite = ajouterSuite(sujets(0, 30), 20, { total: 55, evenements: sujets(30, 60) })!;
+  assert.deepEqual([suite.total, suite.evenements.length], [65, 60]);
+  assert.equal(suite.total - 10, 55, 'reste annoncé');
+  assert.equal(ajouterSuite(sujets(0, 30), 30, { total: 31, evenements: sujets(29, 30) }), null, 'un sujet est arrivé plus haut');
+  assert.equal(repereMort({ recherche: true }, false), true);
+  assert.equal(repereMort({ recherche: true }, true), false);
+  assert.equal(repereMort({ detail: true }, true), true);
+  assert.equal(repereMort(null, false), false);
+});
+
+test('adresse mal écrite ou envoi interrompu : refusés sans erreur au journal', async (t) => {
+  const erreurs = t.mock.method(console, 'error', () => {});
+  assert.equal((await fetch(`http://127.0.0.1:${port}/%`)).status, 400);
+  await new Promise<void>((ok) => {
+    const r = request({ port, host: '127.0.0.1', path: '/api/lus', method: 'POST', headers: { 'Content-Type': 'application/json', 'Content-Length': 500 } });
+    r.on('error', () => ok());
+    r.write('{"ids"');
+    setTimeout(() => r.destroy(), 50);
+  });
+  await new Promise((ok) => setTimeout(ok, 100));
+  assert.equal(erreurs.mock.callCount(), 0);
 });

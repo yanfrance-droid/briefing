@@ -1,6 +1,6 @@
 # Architecture
 
-État : version 0.8.3, étapes 1 à 6 développées. L’IA (étape 7) ne l’est pas.
+État : version 0.8.4, étapes 1 à 6 développées. L’IA (étape 7) ne l’est pas.
 
 ## Vue d’ensemble
 ```
@@ -64,7 +64,7 @@ Dates en millisecondes UTC.
 | `articles` | Titre, chapô, adresse, dates, source, événement ; adresse unique |
 | `evenements` | Regroupe les articles sur un même fait |
 | `collectes` | Historique des collectes, conservé 30 jours |
-| `reglages` | Paramètres communs aux appareils |
+| `reglages` | Paramètres communs aux appareils. Mots-clés, lieux et thèmes changent un par un (`POST /api/reglages/liste`) |
 | `etats` | Sujets lus et heure de lecture |
 | `favoris` | Favoris avec leur copie ; un retrait est annulable pendant un jour |
 | `alertes` | Dernière réponse de chaque service officiel, grosses actualités, test, zones des cours d’eau |
@@ -123,6 +123,7 @@ Dates en millisecondes UTC.
 |---|---|
 | `App.tsx` | Navigation, listes, filtres, actions |
 | `Journal.tsx` | État général et historique |
+| `listes.ts` | Suite d’une liste sans perte ni compteur faux, repères du bouton « retour » |
 | `periode.ts` | Heures des vigilances en français |
 | `Operation.tsx` | Fenêtre : question, attente, réussite ou échec |
 | `Carte.tsx` | Carte d’un sujet, gestes et boutons |
@@ -159,12 +160,16 @@ La vue (L’essentiel ou Tout voir), la période et le tri sont propres à chaqu
 - **Météo et crues** : services officiels interrogés toutes les 10 minutes, et aussitôt après un changement de lieu. Rien n’est demandé sans lieu choisi. Toute la France est reçue ; le tri par département se fait dans l’application.
 - **Bulletins** : le plus récent remplace les précédents pour un même département et un même phénomène. Une alerte météo s’arrête à son heure de fin, même si le service ne répond plus ; une crue, 6 heures après la dernière réponse de Vigicrues.
 - **Cours d’eau** : rattachés aux départements par la commune de leurs stations de mesure, une seule fois. Une réponse vide est redemandée une heure plus tard.
-- **Grosse actualité** : 3 médias fiables en 30 minutes, avec un mot grave dans les titres d’au moins 2 médias. Les récits d’après-coup (procès, hommage, etc.) et les dépêches identiques ne comptent pas. Affichée 6 heures. Les thèmes masqués, les mots exclus et les sujets déjà lus ne déclenchent rien.
-- **Mots graves** : certains reconnaissent d’autres façons d’écrire (`FAMILLES`). Incendie, inondations, avalanche, naufrage et collision ne comptent qu’avec plusieurs victimes dans un titre. Un conflit doit citer un pays ou une armée, et ne compte plus si ces pays étaient déjà en conflit les jours précédents. Les sens figurés (`FIGURE`), procès et commémorations (`JUGE`), exercices et simulations (`EXERCICE`) sont toujours écartés. Les mots de contexte (`DOUTEUX` : cinéma, match, Bourse, etc.) n’écartent un titre que s’il n’annonce ni attaque ni morts ; les récits d’après-coup (`APRES_COUP`), que s’il n’annonce pas de morts.
+- **Grosse actualité** : trois questions, dans `devenuUrgent`. Trois oui donnent une alerte rouge ; un fait grave et récent d’ampleur inconnue, une orange. Affichée 6 heures. Les sujets déjà lus ne déclenchent rien.
+  1. **Grave ?** Au moins 2 médias annoncent un événement de la liste. Chaque mot a sa famille (`FAMILLES`) : façons de l’écrire, ce qui le rend sérieux (`office`), ce qui l’en empêche (`sauf`).
+  2. **Vient d’arriver ?** 3 médias fiables en 3 heures, au plus 12 heures après le premier titre grave. Écarté si la moitié des titres, 2 au moins, parlent de suites (`SUITE` : enquête, procès, hommages), de ce qui n’a pas eu lieu (`PAS_ARRIVE` : projet déjoué, menace, étude), d’un exercice (`EXERCICE`) ou d’une image (`FIGURE`). Un conflit doit citer un pays ou une armée, et ne pas durer déjà.
+  3. **Sérieux ?** Au moins 3 morts, disparus ou victimes, comptés dans les titres (`bilan`), ou une gravité d’office : attentat, forte magnitude, lieu public visé, etc.
+- **Mot ajouté par l’utilisateur** : hors des familles, il suffit qu’il soit dans les titres de 2 médias. Un mot retiré arrête la surveillance de sa famille.
 - **Actualité importante** : 6 médias fiables en une heure, sans mot grave, sauf en sport. Bandeau orange, qui passe au rouge si le sujet devient grave.
+- **Thème masqué ou mot exclu** : retire les actualités importantes (orange), jamais une info urgente (rouge).
 - **Alerte masquée** : elle le reste pour l’épisode en cours. Elle revient si elle s’aggrave, ou si elle avait disparu depuis 3 heures.
-- **Service muet** : après 40 minutes sans réponse, une ligne l’annonce dans Briefing.
-- **Limites** : le bandeau n’est visible que dans l’application. La règle repose sur des mots : elle peut manquer un événement ou se tromper. La modifier demande de la mesurer sur de vrais sujets et sur les cas de `alertes.test.ts`.
+- **Service muet** : après 40 minutes sans réponse, comptées depuis le démarrage ou la dernière restauration, une ligne l’annonce dans Briefing.
+- **Limites** : le bandeau n’est visible que dans l’application. La règle repose sur des mots : elle peut manquer un événement ou se tromper. La modifier demande de la mesurer sur de vrais sujets et sur les cas de `cas-urgences.txt` et `alertes.test.ts`.
 
 ## Il y a un an
 Le briefing archivé du même jour s’il existe, sinon la page d’archives de franceinfo. Les titres proches sont regroupés ; les sujets ayant le plus d’articles sont retenus, 5 au plus, 3 au plus par zone. Limite connue : un sujet anecdotique mais très repris peut apparaître.

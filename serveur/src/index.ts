@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { actualiserOfficielles, chercherUrgences } from './alertes.ts';
-import { ouvrirBase, purger } from './base.ts';
+import { generation, ouvrirBase, purger } from './base.ts';
 import { preparer } from './briefing.ts';
 import { collecterEcheances } from './collecte.ts';
 import { config, HEURE, JOUR, MINUTE } from './config.ts';
@@ -34,10 +34,10 @@ async function collecter() {
 }
 
 let derniereAlerte = { lieux: '', le: 0 };
-/** Toutes les 10 minutes, ou aussitôt après un changement de lieu ou de réglage. */
+/** Toutes les 10 minutes, ou aussitôt après un changement de lieu ou de réglage, ou une restauration. */
 function officielles() {
   const r = lireReglages(base);
-  const lieux = JSON.stringify([r.lieux, r.alerteMeteo, r.alerteCrues]);
+  const lieux = JSON.stringify([r.lieux, r.alerteMeteo, r.alerteCrues, generation.numero]);
   if (lieux === derniereAlerte.lieux && Date.now() - derniereAlerte.le < 10 * MINUTE) return;
   derniereAlerte = { lieux, le: Date.now() };
   actualiserOfficielles(base).catch((e) => signaler('Vigilances', e));

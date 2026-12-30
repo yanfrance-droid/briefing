@@ -7,6 +7,9 @@ const ANCIENS_MOTS = ['attentat', 'attaque terroriste', 'attaque au couteau', 'f
   'tremblement de terre', 'tsunami', 'évacuation', 'évacués', 'accident nucléaire', 'crash', 'déraillement', 'état d’urgence',
   'couvre-feu', 'confinement', 'coup d’État', 'alerte enlèvement', 'rupture de barrage', 'cyclone', 'éruption'];
 
+const MOTS_083 = [...ANCIENS_MOTS, 'bombardement', 'effondrement', 'nuage toxique', 'panne d’électricité géante', 'mort du président',
+  'incendie', 'inondations', 'avalanche', 'naufrage', 'collision', 'véhicule dans la foule'];
+
 export const DEFAUTS: Reglages = {
   themes: THEMES.map((id) => ({ id, actif: true })),
   motsFavoris: [],
@@ -26,8 +29,7 @@ export const DEFAUTS: Reglages = {
   alerteCrues: true,
   alerteActu: true,
   // Certains reconnaissent aussi d'autres façons d'écrire : voir FAMILLES dans urgences.ts.
-  motsUrgents: [...ANCIENS_MOTS, 'bombardement', 'effondrement', 'nuage toxique', 'panne d’électricité géante', 'mort du président',
-    'incendie', 'inondations', 'avalanche', 'naufrage', 'collision', 'véhicule dans la foule'],
+  motsUrgents: [...MOTS_083, 'tempête', 'glissement de terrain', 'mouvement de foule', 'pandémie'],
   sauvegardeAuto: true,
   sauvegardeHeure: '03:30',
   sauvegardeFrequence: 'jour',
@@ -114,7 +116,8 @@ const REGLES: { [C in keyof Reglages]: (v: unknown) => Reglages[C] } = {
 export function lireReglages(base: Base): Reglages {
   const lignes = base.prepare('SELECT cle, valeur FROM reglages').all() as { cle: string; valeur: string }[];
   const lus = Object.fromEntries(lignes.map((l) => [l.cle, JSON.parse(l.valeur)])) as Partial<Reglages>;
-  if (JSON.stringify(lus.motsUrgents) === JSON.stringify(ANCIENS_MOTS)) delete lus.motsUrgents;
+  // Une ancienne liste jamais modifiée suit la nouvelle ; une liste personnelle est gardée telle quelle.
+  if ([ANCIENS_MOTS, MOTS_083].some((m) => JSON.stringify(lus.motsUrgents) === JSON.stringify(m))) delete lus.motsUrgents;
   return { ...DEFAUTS, ...lus, themes: themes(lus.themes ?? DEFAUTS.themes) };
 }
 
@@ -123,6 +126,28 @@ export function validerReglages(demande: Record<string, unknown>): Partial<Regla
     if (!Object.hasOwn(REGLES, cle)) throw new Invalide('Réglage inconnu');
     return [cle, REGLES[cle as keyof Reglages](valeur)];
   }));
+}
+
+/** Applique un seul changement à la liste actuelle, au lieu de la remplacer par celle, peut-être ancienne, d'un appareil. */
+export function changerListe(base: Base, d: Record<string, unknown>): Reglages {
+  const r = lireReglages(base);
+  switch (d.liste) {
+    case 'motsFavoris': case 'motsExclus': case 'motsUrgents':
+      return modifierReglages(base, { [d.liste]: [...r[d.liste].filter((m) => m !== d.retirer), ...(d.ajouter === undefined ? [] : [d.ajouter])] });
+    case 'lieux': {
+      const reste = r.lieux.filter((l) => l.code !== d.retirer);
+      const nouveau = d.ajouter === undefined ? [] : lieux([d.ajouter]).filter((n) => !reste.some((l) => l.code === n.code));
+      return modifierReglages(base, { lieux: [...reste, ...nouveau] });
+    }
+    case 'themes': {
+      const rang = r.themes.findIndex((t) => t.id === d.id);
+      if (rang < 0) throw new Invalide('Thème inconnu');
+      const theme = { ...r.themes[rang]!, ...(typeof d.actif === 'boolean' && { actif: d.actif }) };
+      const pas = d.deplacer === 1 || d.deplacer === -1 ? d.deplacer : 0;
+      return modifierReglages(base, { themes: r.themes.toSpliced(rang, 1).toSpliced(Math.max(0, rang + pas), 0, theme) });
+    }
+    default: throw new Invalide('Réglage inconnu');
+  }
 }
 
 export function modifierReglages(base: Base, demande: Record<string, unknown>): Reglages {

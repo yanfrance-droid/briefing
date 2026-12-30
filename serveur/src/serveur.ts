@@ -19,6 +19,17 @@ export function hoteAccepte(hote: string | undefined): boolean {
   return isIP(nom) !== 0 || !nom.includes('.') || /\.(local|lan|home|localhost|internal|home\.arpa|ts\.net)$/.test(nom);
 }
 
+/** Adresse demandée ; null si elle est mal écrite. */
+function lireAdresse(brute: string): URL | null {
+  try {
+    const url = new URL(brute, 'http://briefing');
+    decodeURIComponent(url.pathname);
+    return url;
+  } catch {
+    return null;
+  }
+}
+
 export function creerServeur(base: Base, dossier: string): Server {
   return createServer(async (requete, reponse) => {
     const texte = (code: number, message: string) => {
@@ -30,7 +41,8 @@ export function creerServeur(base: Base, dossier: string): Server {
       reponse.setHeader('Content-Security-Policy',
         "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'");
       if (!hoteAccepte(requete.headers.host)) return texte(403, 'Adresse refusée');
-      const url = new URL(requete.url ?? '/', 'http://briefing');
+      const url = lireAdresse(requete.url ?? '/');
+      if (!url) return texte(400, 'Adresse incorrecte');
       if (url.pathname === '/sante') return texte(200, 'ok');
       if (url.pathname.startsWith('/api/')) return await repondreApi(base, requete, reponse, url);
       if (requete.method !== 'GET' && requete.method !== 'HEAD') return texte(405, 'Méthode refusée');

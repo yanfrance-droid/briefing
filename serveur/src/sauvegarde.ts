@@ -232,6 +232,7 @@ function remplacer(base: Base, source: string, maintenant: number, dossier: stri
         if (base.prepare('PRAGMA main.foreign_key_check').get()) throw new Error('liens incohérents dans la sauvegarde');
       });
       generation.numero++;
+      generation.le = maintenant;
     } finally {
       base.exec('PRAGMA foreign_keys = ON; DETACH copie');
     }

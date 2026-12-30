@@ -99,3 +99,9 @@ Les décisions du 29/12/2026 viennent de `PLAN.md`, version 6 ; c’est la date 
 | 30/12/2026 | Un sujet d’Économie ou de Sciences ne change de thème que sur un mot net du titre ou une rubrique précise | Dans le doute, mieux vaut ne rien déplacer |
 | 30/12/2026 | Dons, abonnements et guides de fête écartés dans tous les médias | Un média qui parle de lui-même ou conseille un achat ne donne pas une nouvelle |
 | 30/12/2026 | « Réessayer » seulement après une panne, jamais après un refus | Un refus du site est respecté |
+| 30/12/2026 | Thème masqué ou mot exclu : l’info urgente s’affiche quand même, pas l’actualité importante | Un choix de lecture ne doit pas cacher un danger |
+| 30/12/2026 | Un changement de liste est envoyé seul, jamais la liste entière | Un appareil resté ouvert effaçait les choix faits ailleurs |
+| 30/12/2026 | Un sujet appartient à tous les jours où un média en a parlé | Une grande nouvelle d’hier disparaissait de « Hier » |
+| 30/12/2026 | « Tout lu » suit l’heure de réception du serveur, pas l’heure de publication ni celle du téléphone | Un article arrive souvent après sa publication |
+| 30/12/2026 | Info urgente : grave, récent et sérieux, au lieu d’un mot grave | L’ancienne règle manquait 18 événements graves inventés sur 46 et en signalait 19 ordinaires sur 47 |
+| 30/12/2026 | 3 médias en 3 heures au lieu de 30 minutes, et rien plus de 12 heures après la première annonce | Mesuré sur de vrais articles : une alerte manquée, deux arrivées un à deux jours trop tard |

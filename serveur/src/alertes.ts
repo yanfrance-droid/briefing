@@ -1,7 +1,7 @@
 import { decodeXML } from 'entities';
-import type { Base } from './base.ts';
+import { generation, type Base } from './base.ts';
 import { HEURE, JOUR, MINUTE } from './config.ts';
-import { chercher, detail } from './evenements.ts';
+import { chercher, detail, ecarte } from './evenements.ts';
 import { lireReglages } from './reglages.ts';
 import { telecharger } from './telechargement.ts';
 import type { Alerte, Alertes, NiveauAlerte } from './types.ts';
@@ -160,7 +160,8 @@ export const pannesOfficielles = new Map<'meteo' | 'crues', string>();
 /** Interroge les services officiels. Rien n'est demandé tant qu'aucun lieu n'est choisi. */
 export async function actualiserOfficielles(base: Base, maintenant = Date.now()): Promise<void> {
   const { lieux, alerteMeteo, alerteCrues } = lireReglages(base);
-  if (!lieux.length) return;
+  // Les actualités masquées sont suivies même sans ville.
+  if (!lieux.length) return void lireAlertes(base, maintenant);
   const essais = [
     alerteMeteo || alerteCrues ? prendre(METEO).then((j) => garder(base, 'meteo', lireVigilances(j), maintenant)) : null,
     alerteCrues ? actualiserCrues(base, maintenant) : null,
@@ -180,12 +181,13 @@ export async function actualiserOfficielles(base: Base, maintenant = Date.now())
 
 /** Cherche les grosses actualités après chaque collecte. */
 export function chercherUrgences(base: Base, maintenant = Date.now()): void {
-  const { alerteActu, motsUrgents } = lireReglages(base);
+  const reglages = lireReglages(base);
+  const { alerteActu, motsUrgents } = reglages;
   const avant = lireSource<Alerte[]>(base, 'actu')?.contenu.filter((a) => a.fin! > maintenant) ?? [];
   if (!alerteActu) return garderSiChange(base, []);
   // Par adresse d'article et non par nom : une source ajoutée peut porter le nom d'un média fiable.
   const fiable = base.prepare('SELECT 1 FROM articles a JOIN sources s ON s.id = a.source_id WHERE a.url = ? AND s.fiable = 1');
-  const recents = chercher(base, { vue: 'fil', tri: 'date', theme: null, debut: maintenant - REGLES_ALERTE.dureeActu, fin: maintenant + HEURE }, maintenant)
+  const recents = chercher(base, { vue: 'fil', tri: 'date', theme: null, toutThemes: true, debut: maintenant - REGLES_ALERTE.dureeActu, fin: maintenant + HEURE }, maintenant)
     .filter((e) => e.medias.length >= REGLES_URGENCE.medias);
   const nouvelles = recents.flatMap((e): Alerte[] => {
     const deja = avant.find((a) => a.evenement === e.id);
@@ -193,10 +195,13 @@ export function chercherUrgences(base: Base, maintenant = Date.now()): void {
     const articles = detail(base, e.id!)!.articles.filter((a) => fiable.get(a.url));
     const connu = () => conflitConnu(base, articles.map((a) => a.titre), Math.min(...articles.map((a) => a.publieLe)));
     const urgent = devenuUrgent(articles, motsUrgents, e.theme, connu);
-    const debut = urgent ?? (deja ? null : devenuImportant(articles, e.theme));
+    // Un thème masqué ou un mot exclu retire les actualités importantes, jamais une info urgente.
+    const important = urgent || deja || ecarte(e, reglages) ? null : devenuImportant(articles, e.theme);
+    if (urgent?.niveau === 2 && (deja || ecarte(e, reglages))) return [];
+    const debut = urgent?.debut ?? important;
     if (debut === null || debut + REGLES_ALERTE.dureeActu <= maintenant) return [];
     return [{
-      cle: `actu:${e.id}`, type: 'actu', niveau: urgent === null ? 2 : 3, titre: e.titre, lieu: '', detail: `${e.medias.length} médias en parlent`,
+      cle: `actu:${e.id}`, type: 'actu', niveau: urgent?.niveau ?? 2, titre: e.titre, lieu: '', detail: `${e.medias.length} médias en parlent`,
       conseil: '', url: null, evenement: e.id, debut, fin: debut + REGLES_ALERTE.dureeActu,
     }];
   });
@@ -232,8 +237,8 @@ export function servicesMuets(base: Base, maintenant = Date.now(), depart = dema
   if (!lieux.length) return [];
   return ([['meteo', alerteMeteo || alerteCrues], ['crues', alerteCrues]] as const).flatMap(([service, attendu]) => {
     const le = base.prepare('SELECT le FROM alertes WHERE source = ?').get(service)?.le;
-    // Après un arrêt, laisser le temps d'un premier essai.
-    const muet = attendu && maintenant - Math.max(Number(le ?? 0), depart) >= REGLES_ALERTE.muet;
+    // Après un arrêt ou une restauration, laisser le temps d'un premier essai.
+    const muet = attendu && maintenant - Math.max(Number(le ?? 0), depart, generation.le) >= REGLES_ALERTE.muet;
     return muet ? [{ service, depuis: le ? Number(le) : null }] : [];
   });
 }

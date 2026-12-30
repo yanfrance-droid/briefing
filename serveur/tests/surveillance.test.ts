@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, beforeEach, test } from 'node:test';
 import { periode } from '../../interface/src/periode.ts';
-import { lireSources, ouvrirBase, type Base } from '../src/base.ts';
+import { generation, lireSources, ouvrirBase, type Base } from '../src/base.ts';
 import { HEURE, JOUR, MINUTE } from '../src/config.ts';
 import { lireJournal, noter, raisonReseau } from '../src/journal.ts';
 import { modifierReglages } from '../src/reglages.ts';
@@ -123,6 +123,7 @@ test('heures des vigilances', () => {
   assert.equal(periode(le(30, 6), le(30, 18), soir), 'demain, de 6 h à 18 h');
   assert.equal(periode(le(30, 6), le(31), soir), 'demain, de 6 h à minuit');
   assert.equal(periode(le(30), le(32), soir), 'de demain à jeudi 31 inclus');
+  assert.equal(periode(le(29, 23), le(30, 6), soir), 'd’aujourd’hui 23 h à demain 6 h');
   assert.equal(periode(null, null, soir), '');
 });
 
@@ -132,4 +133,15 @@ test('raisons de panne en français', () => {
   assert.equal(raisonReseau('The operation was aborted due to timeout'), 'le site ne répond pas');
   assert.equal(raisonReseau('fetch failed (bad port)'), 'le site est injoignable');
   assert.equal(raisonReseau('Flux illisible'), 'Flux illisible');
+});
+
+test('juste après une restauration, les vigilances anciennes ne sont pas une panne', () => {
+  const base = ouvrirBase(':memory:');
+  modifierReglages(base, { lieux: [{ code: '1', nom: 'V', codePostal: '1', departement: 'Brume', codeDepartement: '99', codeRegion: '1' }] });
+  for (const s of ['meteo', 'crues']) base.prepare('INSERT INTO alertes VALUES (?, ?, ?)').run(s, '[]', T - 5 * HEURE);
+  assert.equal(lireProblemes(base, options()).length, 2);
+  generation.le = T;
+  assert.deepEqual(lireProblemes(base, options(T + MINUTE)), []);
+  assert.equal(lireProblemes(base, options(T + HEURE)).length, 2, 'une vraie panne reste signalée');
+  generation.le = 0;
 });

@@ -7,7 +7,7 @@ import { sourcesDepart, type SourceDepart } from './sources-depart.ts';
 export type Base = DatabaseSync;
 
 /** Augmente à chaque restauration : une collecte commencée avant ne doit rien écrire après. */
-export const generation = { numero: 0 };
+export const generation = { numero: 0, le: 0 };
 
 export interface Source {
   id: number;

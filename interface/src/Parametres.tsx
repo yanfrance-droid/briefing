@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { api, lire, quand, THEMES, type Alertes, type EssaiFlux, type Etat, type Lieu, type Probleme, type Reglages, type SourceLocale, type SourceVue } from './api.ts';
+import { api, lire, quand, THEMES, type Alertes, type ChangementListe, type EssaiFlux, type Etat, type Lieu, type Probleme, type Reglages, type SourceLocale, type SourceVue } from './api.ts';
 import { Bascule, Bloc, Segments } from './Champs.tsx';
 import { Donnees } from './Donnees.tsx';
 import { Icone, type NomIcone } from './icones.tsx';
@@ -7,7 +7,8 @@ import { Journal } from './Journal.tsx';
 
 interface Props {
   reglages: Reglages;
-  setReglages: (r: Reglages) => void;
+  changer: (apercu: (r: Reglages) => Reglages, envoi: () => Promise<Reglages>) => Promise<void>;
+  recevoir: (r: Reglages) => void;
   signaler: (x: unknown) => void;
   alertes: Alertes | null;
   testerAlerte: () => void;
@@ -74,11 +75,15 @@ function Navigation({ groupes, pied }: { groupes: [string, PageReglage[]][]; pie
   </div>;
 }
 
-function MotsCles({ nom, aide, mots, changer }: { nom: string; aide: string; mots: string[]; changer: (m: string[]) => void }) {
+type Changer = (c: ChangementListe) => Promise<void>;
+
+function MotsCles({ nom, aide, mots, liste, changer }: {
+  nom: string; aide: string; mots: string[]; liste: 'motsFavoris' | 'motsExclus' | 'motsUrgents'; changer: Changer;
+}) {
   const [texte, setTexte] = useState('');
   const ajouter = (e: FormEvent) => {
     e.preventDefault();
-    if (texte.trim()) changer([...mots, texte.trim()]);
+    if (texte.trim()) void changer({ liste, ajouter: texte.trim() });
     setTexte('');
   };
   return <form className="mots" onSubmit={ajouter}>
@@ -86,12 +91,12 @@ function MotsCles({ nom, aide, mots, changer }: { nom: string; aide: string; mot
       <span className="ligne"><input value={texte} maxLength={60} enterKeyHint="done" onChange={(e) => setTexte(e.target.value)} />
         <button className="secondaire">Ajouter</button></span></label>
     {mots.length > 0 && <ul className="etiquettes">{mots.map((m) => <li key={m}>
-      <button type="button" aria-label={`Retirer ${m}`} onClick={() => changer(mots.filter((x) => x !== m))}>{m}<Icone nom="fermer" /></button></li>)}</ul>}
+      <button type="button" aria-label={`Retirer ${m}`} onClick={() => void changer({ liste, retirer: m })}>{m}<Icone nom="fermer" /></button></li>)}</ul>}
   </form>;
 }
 
-function Lieux({ reglages, modifier, signaler, sourcesModifiees }: {
-  reglages: Reglages; modifier: (m: Partial<Reglages>) => Promise<void>; signaler: Props['signaler']; sourcesModifiees: () => void;
+function Lieux({ reglages, changer, signaler, sourcesModifiees }: {
+  reglages: Reglages; changer: Changer; signaler: Props['signaler']; sourcesModifiees: () => void;
 }) {
   const [texte, setTexte] = useState('');
   const [trouves, setTrouves] = useState<Lieu[] | null>(null);
@@ -111,7 +116,7 @@ function Lieux({ reglages, modifier, signaler, sourcesModifiees }: {
 
   const choisir = async (l: Lieu) => {
     setTexte('');
-    if (!reglages.lieux.some((x) => x.code === l.code)) await modifier({ lieux: [...reglages.lieux, l] });
+    if (!reglages.lieux.some((x) => x.code === l.code)) await changer({ liste: 'lieux', ajouter: l });
   };
   const ajouter = async (cle: string) => {
     setAjout(cle);
@@ -128,7 +133,7 @@ function Lieux({ reglages, modifier, signaler, sourcesModifiees }: {
     {reglages.lieux.length > 0 && <ul className="lignes">{reglages.lieux.map((l) => <li key={l.code}>
       <span>{l.nom}<small>{l.departement} ({l.codeDepartement})</small></span>
       <button className="rond" aria-label={`Retirer ${l.nom}`}
-        onClick={() => void modifier({ lieux: reglages.lieux.filter((x) => x.code !== l.code) })}><Icone nom="fermer" /></button></li>)}</ul>}
+        onClick={() => void changer({ liste: 'lieux', retirer: l.code })}><Icone nom="fermer" /></button></li>)}</ul>}
     <label>{reglages.lieux.length ? 'Ajouter un autre lieu' : 'Votre ville'}<small>Nom ou code postal</small>
       <input type="search" value={texte} autoComplete="off" onChange={(e) => setTexte(e.target.value)} /></label>
     {trouves && (trouves.length
@@ -207,30 +212,25 @@ function Sources({ sources, setSources, signaler }: { sources: SourceVue[]; setS
     </div></details>)}</div></Bloc></>;
 }
 
-export function Parametres({ reglages, setReglages, signaler, alertes, testerAlerte, problemes }: Props) {
+export function Parametres({ reglages, changer, recevoir, signaler, alertes, testerAlerte, problemes }: Props) {
   const [sources, setSources] = useState<SourceVue[]>([]);
-  const courant = useRef(reglages);
-  courant.current = reglages;
   const chargerSources = () => void lire<SourceVue[]>('sources').then(setSources, signaler);
   useEffect(chargerSources, []);
   const [version, setVersion] = useState('');
   useEffect(() => { lire<{ version: string }>('version').then((r) => setVersion(r.version), () => {}); }, []);
 
-  const modifier = async (m: Partial<Reglages>) => {
-    const avant = courant.current;
-    setReglages({ ...avant, ...m });
-    try {
-      setReglages(await api<Reglages>('PATCH', 'reglages', m));
-    } catch (x) {
-      setReglages(avant);
-      signaler(x);
-    }
-  };
-  const deplacer = (rang: number, vers: number) => {
-    const themes = [...reglages.themes];
-    themes.splice(vers, 0, ...themes.splice(rang, 1));
-    void modifier({ themes });
-  };
+  const modifier = (m: Partial<Reglages>) => changer((r) => ({ ...r, ...m }), () => api<Reglages>('PATCH', 'reglages', m));
+  // Seul le changement part, jamais la liste entière : un autre appareil a pu la modifier.
+  const changerListe = (c: ChangementListe, apercu: Partial<Reglages> | ((r: Reglages) => Reglages) = {}) =>
+    changer(typeof apercu === 'function' ? apercu : (r) => ({ ...r, ...apercu }), () => api<Reglages>('POST', 'reglages/liste', c));
+  const deplacer = (id: string, pas: -1 | 1) => void changerListe({ liste: 'themes', id, deplacer: pas }, (r) => {
+    const themes = [...r.themes];
+    const rang = themes.findIndex((t) => t.id === id);
+    themes.splice(Math.max(0, rang + pas), 0, ...themes.splice(rang, 1));
+    return { ...r, themes };
+  });
+  const montrerTheme = (id: string, actif: boolean) => void changerListe({ liste: 'themes', id, actif },
+    (r) => ({ ...r, themes: r.themes.map((t) => (t.id === id ? { ...t, actif } : t)) }));
   const defauts = sources.filter((s) => s.etat === 'panne' || s.etat === 'muette').length;
   const masques = reglages.themes.filter((t) => !t.actif).length;
 
@@ -243,17 +243,17 @@ export function Parametres({ reglages, setReglages, signaler, alertes, testerAle
         titre: 'Thèmes', icone: 'theme', resume: masques ? `${masques} masqué${masques > 1 ? 's' : ''}` : 'Tous affichés',
         contenu: <Bloc>
           <ul className="lignes">{reglages.themes.map((t, i) => <li key={t.id}>
-            <button className="rond" aria-label={`Monter ${THEMES[t.id]}`} disabled={i === 0} onClick={() => deplacer(i, i - 1)}><Icone nom="haut" /></button>
-            <button className="rond" aria-label={`Descendre ${THEMES[t.id]}`} disabled={i === reglages.themes.length - 1} onClick={() => deplacer(i, i + 1)}><Icone nom="bas" /></button>
+            <button className="rond" aria-label={`Monter ${THEMES[t.id]}`} disabled={i === 0} onClick={() => deplacer(t.id, -1)}><Icone nom="haut" /></button>
+            <button className="rond" aria-label={`Descendre ${THEMES[t.id]}`} disabled={i === reglages.themes.length - 1} onClick={() => deplacer(t.id, 1)}><Icone nom="bas" /></button>
             <Bascule nom={THEMES[t.id]!} valeur={t.actif}
-              changer={(actif) => void modifier({ themes: reglages.themes.map((x) => (x.id === t.id ? { ...x, actif } : x)) })} /></li>)}</ul>
+              changer={(actif) => montrerTheme(t.id, actif)} /></li>)}</ul>
         </Bloc>,
       },
       {
         titre: 'Mots-clés', icone: 'mots', resume: `${reglages.motsFavoris.length + reglages.motsExclus.length || 'Aucun'}`,
         contenu: <Bloc>
-          <MotsCles nom="Mots favoris" aide="Ces sujets remontent dans le tri « Mes intérêts »" mots={reglages.motsFavoris} changer={(motsFavoris) => void modifier({ motsFavoris })} />
-          <MotsCles nom="Mots exclus" aide="Ces sujets n’apparaissent plus" mots={reglages.motsExclus} changer={(motsExclus) => void modifier({ motsExclus })} />
+          <MotsCles nom="Mots favoris" aide="Ces sujets remontent dans le tri « Mes intérêts »" mots={reglages.motsFavoris} liste="motsFavoris" changer={changerListe} />
+          <MotsCles nom="Mots exclus" aide="Ces sujets n’apparaissent plus" mots={reglages.motsExclus} liste="motsExclus" changer={changerListe} />
         </Bloc>,
       },
       {
@@ -273,7 +273,7 @@ export function Parametres({ reglages, setReglages, signaler, alertes, testerAle
       {
         titre: 'Ma ville', icone: 'lieu', resume: reglages.lieux.map((l) => l.nom).join(', ') || 'À choisir',
         contenu: <Bloc>
-          <Lieux reglages={reglages} modifier={modifier} signaler={signaler} sourcesModifiees={chargerSources} />
+          <Lieux reglages={reglages} changer={changerListe} signaler={signaler} sourcesModifiees={chargerSources} />
         </Bloc>,
       },
     ]],
@@ -295,8 +295,8 @@ export function Parametres({ reglages, setReglages, signaler, alertes, testerAle
           {reglages.lieux.length === 0 && <p className="discret">Choisissez votre ville dans « Ma ville » pour recevoir les vigilances de votre département.</p>}
           <Bascule nom="Vigilance météo" aide="Météo-France, pour vos départements" valeur={reglages.alerteMeteo} changer={(alerteMeteo) => void modifier({ alerteMeteo })} />
           <Bascule nom="Crues" aide="Vigicrues, pour vos départements" valeur={reglages.alerteCrues} changer={(alerteCrues) => void modifier({ alerteCrues })} />
-          <Bascule nom="Grosses actualités" aide="Un sujet grave publié par 3 médias fiables en 30 minutes, ou repris par 6 en une heure" valeur={reglages.alerteActu} changer={(alerteActu) => void modifier({ alerteActu })} />
-          {reglages.alerteActu && <MotsCles nom="Mots graves" aide="Un sujet passe en rouge si ses titres parlent de l’un de ces mots" mots={reglages.motsUrgents} changer={(motsUrgents) => void modifier({ motsUrgents })} />}
+          <Bascule nom="Grosses actualités" aide="Un événement grave et récent annoncé par 3 médias fiables, ou un sujet repris par 6 en une heure" valeur={reglages.alerteActu} changer={(alerteActu) => void modifier({ alerteActu })} />
+          {reglages.alerteActu && <MotsCles nom="Mots graves" aide="Événements surveillés. Un mot ajouté par vous suffit à passer en rouge ; les autres demandent aussi des victimes, un danger ou une forte ampleur" mots={reglages.motsUrgents} liste="motsUrgents" changer={changerListe} />}
           <button className="secondaire" onClick={testerAlerte}>Afficher une alerte de test</button>
           {alertes?.verifieLe && <p className="discret">Dernière vérification : {[
             (reglages.alerteMeteo || reglages.alerteCrues) && verifie('météo', alertes.verifieLe.meteo),
@@ -323,7 +323,7 @@ export function Parametres({ reglages, setReglages, signaler, alertes, testerAle
       {
         titre: 'Sauvegarde', icone: 'sauvegarde', resume: reglages.sauvegardeAuto ? `${reglages.sauvegardeFrequence === 'jour' ? 'Chaque jour' : 'Chaque semaine'}, ${reglages.sauvegardeHeure.replace(':', ' h ')}` : 'Manuelle',
         contenu: <>
-          <Donnees reglages={reglages} modifier={modifier} signaler={signaler} importe={(r) => { setReglages(r); chargerSources(); }} />
+          <Donnees reglages={reglages} modifier={modifier} signaler={signaler} importe={(r) => { recevoir(r); chargerSources(); }} />
         </>,
       },
       {

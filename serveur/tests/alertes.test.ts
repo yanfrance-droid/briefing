@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { chercherUrgences, creerTest, lireAlertes, lireCrues, lireVigilances, masquer, servicesMuets } from '../src/alertes.ts';
+import { actualiserOfficielles, chercherUrgences, creerTest, lireAlertes, lireCrues, lireVigilances, masquer, servicesMuets } from '../src/alertes.ts';
 import { lireSources, ouvrirBase, type Base } from '../src/base.ts';
 import { enregistrer } from '../src/collecte.ts';
 import { HEURE, JOUR, MINUTE } from '../src/config.ts';
@@ -55,10 +56,10 @@ test('crues : cours d’eau du département, réunis en une alerte', () => {
   assert.deepEqual(crues.map((c) => [c.nom, c.niveau]), [['L\'Hem', 2], ['Liane', 1], ['Isère', 3]]);
   assert.throws(() => lireCrues('<html>panne</html>'));
   const base = ouvrirBase(':memory:');
-  modifierReglages(base, { lieux: [lieu('Calais', 'Pas-de-Calais', '62')] });
-  poser(base, 'meteo', lireVigilances(flux(bulletin(['Pas-de-Calais'], 12, 2))));
+  modifierReglages(base, { lieux: [lieu('Blois', 'Loir-et-Cher', '41')] });
+  poser(base, 'meteo', lireVigilances(flux(bulletin(['Loir-et-Cher'], 12, 2))));
   assert.deepEqual(lireAlertes(base, T).alertes.map((a) => a.type), ['crues'], 'Météo-France suffit si Vigicrues ne répond pas');
-  poser(base, 'crues', crues.map((c) => ({ ...c, departements: [c.code === 'AP3' ? '38' : '62'] })));
+  poser(base, 'crues', crues.map((c) => ({ ...c, departements: [c.code === 'AP3' ? '38' : '41'] })));
   assert.deepEqual(lireAlertes(base, T).alertes.map((a) => [a.niveau, a.detail]), [[2, 'Cours d’eau : L\'Hem, Liane']]);
   assert.deepEqual(lireAlertes(base, T).alertes.map((a) => [a.debut, a.fin]), [[T, T + 8 * HEURE]], 'heures du bulletin officiel');
   poser(base, 'meteo', []);
@@ -82,10 +83,11 @@ test('une alerte masquée revient si elle s’aggrave ou après une journée d�
 
 const article = (media: string, titre: string, minutes: number, chapo = media) => ({ media, titre, chapo, publieLe: T + minutes * MINUTE });
 
-test('urgence : trois médias en trente minutes et un sujet grave', () => {
-  const urgent = (...a: ReturnType<typeof article>[]) => devenuUrgent(a, DEFAUTS.motsUrgents);
+test('urgence : trois médias en trois heures et un sujet grave', () => {
+  const urgent = (...a: ReturnType<typeof article>[]) => devenuUrgent(a, DEFAUTS.motsUrgents)?.debut ?? null;
   assert.equal(urgent(article('a', 'Séisme au Chili', 0), article('b', 'Fort séisme au Chili', 10), article('c', 'Chili : la terre tremble', 25)), T + 25 * MINUTE);
-  assert.equal(urgent(article('a', 'Séisme au Chili', 0), article('b', 'Fort séisme au Chili', 10), article('c', 'Chili', 45)), null, 'trop étalé');
+  assert.equal(urgent(article('a', 'Séisme au Chili', 0), article('b', 'Fort séisme au Chili', 10), article('c', 'Chili', 200)), null, 'trop étalé');
+  assert.equal(urgent(article('a', 'Fort séisme au Chili', 0), article('b', 'Séisme au Chili : 9 morts', 900), article('c', 'Chili : 9 morts', 910), article('d', 'Séisme au Chili', 920)), null, 'annoncé la veille');
   assert.equal(urgent(article('a', 'Les patrons auditionnés', 0), article('b', 'Audition', 1), article('c', 'Audition', 2)), null, 'pas grave');
   assert.equal(urgent(article('a', 'Explosion des prix', 0), article('b', 'Les prix flambent', 1), article('c', 'Inflation', 2)), null, 'un seul titre avec le mot');
   assert.equal(urgent(article('a', 'Attentat de 2015 : le procès', 0), article('b', 'Procès de l’attentat', 1), article('c', 'Procès', 2)), null, 'après coup');
@@ -154,7 +156,7 @@ test('vigilance sans heure de fin : gardée un jour', () => {
 
 const sujet = (...titres: string[]) => titres.map((t, i) => article(`m${i}`, t, i * 5, `résumé ${'abcdef'[i]}`));
 test('info urgente : les grands événements passent, les sens figurés non', () => {
-  const urgent = (theme: string, ...t: string[]) => devenuUrgent(sujet(...t), DEFAUTS.motsUrgents, theme) !== null;
+  const urgent = (theme: string, ...t: string[]) => devenuUrgent(sujet(...t), DEFAUTS.motsUrgents, theme)?.niveau === 3;
   for (const [theme, ...t] of [
     ['monde', 'Le Japon frappé : tirs de missiles sur Tokyo', 'Tokyo bombardée', 'Japon : ce que l’on sait'],
     ['justice', 'Tirs dans un lycée', 'Un homme armé ouvre le feu dans un lycée', 'Lycée : la police intervient'],
@@ -189,6 +191,25 @@ test('info urgente : les grands événements passent, les sens figurés non', ()
   assert.equal(devenuUrgent(conflit, DEFAUTS.motsUrgents, 'monde', () => true), null, 'un conflit qui dure n’est pas une nouvelle');
 });
 
+const cas = readFileSync(new URL('./cas-urgences.txt', import.meta.url), 'utf8').split(/\r?\n/).filter((l) => /^[RN]\|/.test(l)).map((l) => l.split('|'));
+test('info urgente : événements graves et sujets ordinaires', () => {
+  assert.ok(cas.length > 90);
+  for (const [attendu, ...titres] of cas) {
+    // Une guerre qui dure est reconnue aux articles des jours précédents.
+    const connu = () => titres[0]!.includes('Guerre en Ukraine');
+    assert.equal(devenuUrgent(sujet(...titres), DEFAUTS.motsUrgents, 'france', connu)?.niveau === 3, attendu === 'R', titres[0]);
+  }
+});
+
+test('info urgente : ampleur inconnue en orange, mot personnel en rouge', () => {
+  const niveau = (mots: string[], ...t: string[]) => devenuUrgent(sujet(...t), mots)?.niveau ?? null;
+  assert.equal(niveau(DEFAUTS.motsUrgents, 'Un séisme au Chili', 'Séisme au Chili', 'Chili : la terre a tremblé'), 2);
+  assert.equal(niveau(DEFAUTS.motsUrgents, 'Un séisme au Chili', 'Séisme au Chili : 12 morts', 'Chili : la terre a tremblé'), 3);
+  assert.equal(niveau(['grève générale'], 'Grève générale à Testville', 'Testville : grève générale', 'Testville à l’arrêt'), 3);
+  assert.equal(niveau([], 'Attentat à Testville', 'Attentat : dix morts', 'Attentat'), null, 'mot retiré par l’utilisateur');
+  assert.deepEqual(DEFAUTS.motsUrgents.filter((m) => niveau([m], 'x', 'x', 'x')), []);
+});
+
 test('actualité importante : six médias en une heure, sans mot grave, jamais en sport', () => {
   const s = sujet('a', 'b', 'c', 'd', 'e', 'f').map((a, i) => ({ ...a, titre: `Annonce ${'uvwxyz'[i]}` }));
   assert.equal(devenuImportant(s, 'france'), T + 25 * MINUTE);
@@ -204,4 +225,27 @@ test('l’alerte de test est annoncée comme telle et disparaît seule', () => {
   assert.equal(lireAlertes(base, T + 11 * MINUTE).alertes.length, 0);
   masquer(base, a!.cle, T);
   assert.equal(lireAlertes(base, T).alertes.length, 0);
+});
+
+test('thème masqué ou mot exclu : l’info urgente passe, l’actualité importante non', () => {
+  const alertes = (titre: string, medias: string[], reglages: Record<string, unknown>) => {
+    const base = ouvrirBase(':memory:');
+    modifierReglages(base, reglages);
+    medias.forEach((m, i) => enregistrer(base, lireSources(base).find((s) => s.cle === m)!.id,
+      [{ guid: m, url: `https://${m}.fr/1`, titre, chapo: `récit ${i}`, publieLe: T - HEURE + i * MINUTE }], T));
+    chercherUrgences(base, T);
+    return lireAlertes(base, T).alertes.map((a) => a.niveau);
+  };
+  const cinq = ['lemonde', 'lefigaro', 'franceinfo', 'rfi', 'france24', 'liberation'];
+  const choix = [{}, { themes: [{ id: 'monde', actif: false }] }, { motsExclus: ['Japon'] }];
+  assert.deepEqual(choix.map((c) => alertes('Violent séisme au Japon : 300 morts', cinq, c)), [[3], [3], [3]]);
+  assert.deepEqual(choix.map((c) => alertes('Japon : le gouvernement annonce sa démission', cinq, c)), [[2], [], []]);
+});
+
+test('une actualité masquée le reste même sans ville choisie', async () => {
+  const base = ouvrirBase(':memory:');
+  poser(base, 'actu', [{ cle: 'actu:1', type: 'actu', niveau: 3, titre: 'X', lieu: '', detail: '', conseil: '', url: null, evenement: 1, debut: T, fin: T + 6 * HEURE }]);
+  masquer(base, 'actu:1', T);
+  await actualiserOfficielles(base, T + 2 * HEURE);
+  assert.deepEqual(lireAlertes(base, T + 4 * HEURE).alertes, []);
 });

@@ -37,6 +37,10 @@ export interface Filtres {
   theme: string | null;
   /** Sans précision : tout, sauf les publicités. */
   niveau?: Niveau;
+  /** Heure de l'affichage : ce qui a été reçu ensuite est ignoré. */
+  vu?: number;
+  /** Garde aussi les thèmes masqués et les mots exclus, pour les infos urgentes. */
+  toutThemes?: boolean;
   /** Mots cherchés dans les titres, les résumés et les noms de médias. */
   texte?: string;
 }
@@ -195,19 +199,23 @@ const auNiveau = (e: Evenement, niveau: Niveau) => (niveau === 'pubs' ? e.pub !=
 export const chercher = (base: Base, f: Filtres, maintenant = Date.now()): Evenement[] =>
   (f.vue === 'lus' ? rassembler(base, f, maintenant) : rassembler(base, f, maintenant).filter((e) => auNiveau(e, f.niveau ?? 'tout')));
 
+/** Vrai si l'utilisateur a masqué le thème ou exclu un mot de ce sujet. */
+export const ecarte = (e: Evenement, r: Reglages): boolean => r.themes.some((t) => !t.actif && t.id === e.theme)
+  || r.motsExclus.some((m) => contient(`${e.titre} ${e.chapo}`, m));
+
 /** Sans tenir compte du niveau. */
 function rassembler(base: Base, f: Filtres, maintenant: number): Evenement[] {
   const reglages = lireReglages(base);
   const suivi = lireSuivi(base);
+  const vu = f.vu ?? Number.MAX_SAFE_INTEGER;
   const trouvables = f.texte === undefined ? null : new Set(trouverSujets(base, f.texte));
   const lignes = (f.vue === 'lus'
     ? base.prepare(`${COLONNES} WHERE a.evenement_id IN (SELECT evenement_id FROM etats) ORDER BY a.publie_le DESC`).all()
-    : base.prepare(`${COLONNES} WHERE a.evenement_id IN (SELECT evenement_id FROM articles WHERE publie_le >= ? AND publie_le < ?)
-        ORDER BY a.publie_le DESC`).all(f.debut, f.fin)) as unknown as Ligne[];
+    : base.prepare(`${COLONNES} WHERE a.evenement_id IN (SELECT evenement_id FROM articles WHERE publie_le >= ? AND publie_le < ? AND collecte_le <= ?)
+        AND a.collecte_le <= ? ORDER BY a.publie_le DESC`).all(f.debut, f.fin, vu, vu)) as unknown as Ligne[];
 
   const importance = new Map<number, number>();
   const trouves: Evenement[] = [];
-  const masques = new Set(reglages.themes.filter((t) => !t.actif).map((t) => t.id));
   for (const [id, groupe] of Map.groupBy(lignes, (l) => l.evenement)) {
     if (trouvables && !trouvables.has(id)) continue;
     const e = resumer(id, groupe, suivi, reglages);
@@ -216,8 +224,7 @@ function rassembler(base: Base, f: Filtres, maintenant: number): Evenement[] {
       if (e.lu) trouves.push(e);
       continue;
     }
-    if (e.lu || e.date < f.debut || e.date >= f.fin || masques.has(e.theme)) continue;
-    if (reglages.motsExclus.some((m) => contient(`${e.titre} ${e.chapo}`, m))) continue;
+    if (e.lu || (!f.toutThemes && ecarte(e, reglages))) continue;
     // Nombre de médias indépendants, priorité de la source, puis fraîcheur (moitié du poids perdue en 18 h).
     const poids = e.medias.length + (groupe.some((l) => l.priorite === 'haute') ? 0.5 : 0);
     importance.set(id, poids * 0.5 ** ((maintenant - e.date) / (18 * HEURE)));
@@ -243,11 +250,12 @@ export function rechercher(base: Base, texte: string, depuis: number, nombre: nu
 }
 
 export function lister(base: Base, f: Filtres, depuis: number, nombre: number): Liste {
-  const tous = rassembler(base, f, Date.now());
+  const le = Date.now();
+  const tous = rassembler(base, f, le);
   if (f.vue === 'lus') return { total: tous.length, evenements: tous.slice(depuis, depuis + nombre) };
   const choisis = tous.filter((e) => auNiveau(e, f.niveau ?? 'tout'));
   return {
-    total: choisis.length, evenements: choisis.slice(depuis, depuis + nombre),
+    le, total: choisis.length, evenements: choisis.slice(depuis, depuis + nombre),
     autres: tous.filter((e) => e.pub === null && !e.essentiel).length, pubs: tous.filter((e) => e.pub !== null).length,
   };
 }

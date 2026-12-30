@@ -15,7 +15,7 @@ Technique : Vite, React, TypeScript, Node, SQLite, Docker Compose.
 - Consulter docs/ avant de modifier l’architecture.
 
 ## État
-Étapes 1 à 6 terminées, plus la qualité de l’information (0.7.0), la recherche (0.8.0), la fiabilité des alertes (0.8.1, 0.8.2) et le tri affiné (0.8.3). Étape 7 (IA) facultative, non commencée. Détail dans PLAN.md.
+Étapes 1 à 6 terminées, plus la qualité de l’information (0.7.0), la recherche (0.8.0), la fiabilité des alertes (0.8.1, 0.8.2) et le tri affiné (0.8.3), les défauts d’audit et la nouvelle règle d’alerte (0.8.4). Étape 7 (IA) facultative, non commencée. Détail dans PLAN.md.
 
 ## Où trouver quoi
 | Besoin | Fichier |
@@ -34,7 +34,7 @@ Technique : Vite, React, TypeScript, Node, SQLite, Docker Compose.
 - Version dans `package.json` et `package-lock.json` seulement ; un test exige que la première version de CHANGELOG.md soit la même.
 - Le thème d’un sujet est calculé à l’affichage (`themes.ts`), jamais enregistré. Après un réglage des mots, mesurer sur de vrais articles.
 - Une colonne ajoutée à la base : la créer aussi pour les bases existantes dans `base.ts`, et essayer la restauration d’une ancienne sauvegarde.
-- La règle « Info urgente » (`urgences.ts`) : la mesurer sur de vrais sujets, et garder les cas de `alertes.test.ts`.
+- La règle « Info urgente » (`urgences.ts`) : la mesurer sur de vrais sujets, et garder les cas de `cas-urgences.txt` et `alertes.test.ts`.
 - Un nouveau réglage : `types.ts`, `reglages.ts` (défaut et contrôle), puis `Parametres.tsx`.
 - Un nouveau thème : `themes.ts`, `interface/src/api.ts` (nom), `style.css` (couleur claire et sombre).
 - Dépôt public : ni ville de l’utilisateur, ni titres réels d’articles dans les tests ou les images.

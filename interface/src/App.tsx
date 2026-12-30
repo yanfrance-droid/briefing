@@ -5,6 +5,7 @@ import { jourLong, PageBriefing } from './Briefing.tsx';
 import { Carte, type Actions } from './Carte.tsx';
 import { Detail } from './Detail.tsx';
 import { Icone, type NomIcone } from './icones.tsx';
+import { ajouterSuite, cle, repereMort } from './listes.ts';
 import { Parametres } from './Parametres.tsx';
 
 type Onglet = 'briefing' | 'fil' | 'favoris' | 'lus' | 'parametres';
@@ -77,8 +78,6 @@ const correspond = (e: EvenementDetail, texte: string) => {
   return simplifier(texte).split(' ').filter(Boolean).every((m) => contenu.includes(` ${m.length > 3 ? m.replace(/[sx]$/, '') : m}`));
 };
 
-const cle = (e: Evenement) => (e.id === null ? `f${e.favori}` : String(e.id));
-
 export function App() {
   const [onglet, setOnglet] = useState<Onglet>('briefing');
   const [reglages, setReglages] = useState<Reglages | null>(null);
@@ -86,6 +85,8 @@ export function App() {
   const [recue, setListe] = useState<Liste & { pour: Onglet } | null>(null);
   // Une liste n'est montrée que dans l'onglet qui l'a demandée : les données diffèrent d'un onglet à l'autre.
   const liste = recue?.pour === onglet ? recue : null;
+  const affiches = useRef<Evenement[]>([]);
+  affiches.current = liste?.evenements ?? [];
   const [briefing, setBriefing] = useState<Briefing | null>(null);
   const [alertes, setAlertes] = useState<Alertes | null>(null);
   /** Dernière vérification réussie (0 : aucune), quand le serveur ne répond plus aux demandes d'alertes. */
@@ -100,6 +101,8 @@ export function App() {
   const [enCours, setEnCours] = useState(false);
   /** Texte de la recherche ; null quand elle est fermée. */
   const [saisie, setSaisie] = useState<string | null>(null);
+  const saisieActuelle = useRef(saisie);
+  saisieActuelle.current = saisie;
   const [recherche, setRecherche] = useState('');
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const fenetre = useRef<HTMLDialogElement>(null);
@@ -108,14 +111,37 @@ export function App() {
   const feuille = useRef<HTMLDialogElement>(null);
   const demande = useRef(0);
   const chargeLe = useRef(0);
+  /** Filtres de la liste affichée : la suite et « Tout lu » portent sur la même période. */
+  const filtres = useRef(new URLSearchParams());
 
   const signaler = useCallback((x: unknown) => setMessage({ texte: x instanceof Error ? x.message : String(x) }), []);
 
   const sansReglages = useRef(true);
-  const chargerReglages = useCallback(() => lire<Reglages>('reglages').then((r) => {
+  /** Derniers réglages confirmés par le serveur, et changements en cours d'envoi. */
+  const confirmes = useRef<Reglages | null>(null);
+  const envois = useRef({ total: 0, enCours: 0, file: Promise.resolve() });
+  const recevoirReglages = useCallback((r: Reglages) => {
     sansReglages.current = false;
-    setReglages(r);
-  }), []);
+    if (JSON.stringify(r) !== JSON.stringify(confirmes.current)) confirmes.current = r;
+    if (!envois.current.enCours) setReglages(confirmes.current);
+  }, []);
+  const chargerReglages = useCallback(async () => {
+    const { total } = envois.current;
+    const r = await lire<Reglages>('reglages');
+    // Un changement parti entre-temps rend cette réponse dépassée.
+    if (total === envois.current.total) recevoirReglages(r);
+  }, [recevoirReglages]);
+  /** Montre le changement aussitôt, puis l'envoie après les précédents : sur un réseau lent, aucun n'est perdu. */
+  const changerReglages = useCallback((apercu: (r: Reglages) => Reglages, envoi: () => Promise<Reglages>): Promise<void> => {
+    const e = envois.current;
+    e.total++;
+    e.enCours++;
+    setReglages((r) => r && apercu(r));
+    e.file = e.file.then(envoi).then((r) => { confirmes.current = r; }, signaler).then(() => {
+      if (!--e.enCours) setReglages(confirmes.current);
+    });
+    return e.file;
+  }, [signaler]);
 
   /** `discret` : nouvel essai automatique, qui laisse le message d'erreur affiché en attendant. */
   const charger = useCallback(async (depuis = 0, discret = false) => {
@@ -136,18 +162,24 @@ export function App() {
         const favoris = await lire<EvenementDetail[]>('favoris');
         recue = { total: favoris.length, evenements: favoris };
       } else {
-        const p = onglet === 'fil' && texteServeur ? new URLSearchParams({ vue: 'recherche' }) : requete(onglet, choix);
-        if (texteServeur) p.set('texte', texteServeur);
+        if (!depuis) {
+          filtres.current = onglet === 'fil' && texteServeur ? new URLSearchParams({ vue: 'recherche' }) : requete(onglet, choix);
+          if (texteServeur) filtres.current.set('texte', texteServeur);
+        }
+        const p = new URLSearchParams(filtres.current);
         p.set('depuis', String(depuis));
         recue = await lire<Liste>(`evenements?${p}`);
       }
       // Une réponse arrivée après un changement de filtre est ignorée.
       if (numero !== demande.current) return;
       if (depuis) {
-        setListe((l) => {
-          const connus = new Set(l?.evenements.map(cle));
-          return { pour: onglet, ...recue, evenements: [...(l?.evenements ?? []), ...recue.evenements.filter((e) => !connus.has(cle(e)))] };
-        });
+        const suite = ajouterSuite(affiches.current, depuis, recue);
+        if (!suite) {
+          scrollTo(0, 0);
+          setMessage({ texte: 'De nouveaux sujets sont arrivés' });
+          return void dernierCharger.current();
+        }
+        setListe((l) => ({ ...recue, ...suite, le: l?.le, pour: onglet }));
       } else {
         setErreur('');
         setListe({ ...recue, pour: onglet });
@@ -200,6 +232,8 @@ export function App() {
     const actualiser = () => {
       if (document.visibilityState !== 'visible') return;
       if (sansReglages.current) return void chargerReglages().catch(() => setAlertesPerdues(alertesLe.current));
+      // Ils ont pu changer sur un autre appareil.
+      chargerReglages().catch(() => {});
       lire<Alertes>('alertes').then((a) => {
         alertesLe.current = Date.now();
         setAlertesPerdues(null);
@@ -211,9 +245,11 @@ export function App() {
     const minuterie = setInterval(actualiser, 60_000);
     document.addEventListener('visibilitychange', actualiser);
     addEventListener('online', actualiser);
+    addEventListener('focus', actualiser);
     return () => {
       clearInterval(minuterie);
       removeEventListener('online', actualiser);
+      removeEventListener('focus', actualiser);
       document.removeEventListener('visibilitychange', actualiser);
     };
   }, [reglesAlerte, chargerReglages]);
@@ -246,6 +282,7 @@ export function App() {
     const retour = () => {
       setOuvert(null);
       if (!history.state?.recherche) setSaisie(null);
+      if (repereMort(history.state, saisieActuelle.current !== null)) history.back();
     };
     addEventListener('popstate', retour);
     return () => removeEventListener('popstate', retour);
@@ -336,9 +373,9 @@ export function App() {
   const enVigueur = (alertes?.alertes ?? []).filter((a) => !a.fin || a.fin > Date.now());
 
   const toutLu = async () => {
-    // Un sujet publié après l'affichage de la liste n'a pas été vu : il reste à lire.
-    const p = requete('fil', choix);
-    if (!p.has('fin')) p.set('fin', String(chargeLe.current));
+    // Un sujet reçu après l'affichage de la liste n'a pas été vu : il reste à lire.
+    const p = new URLSearchParams(filtres.current);
+    if (liste?.le) p.set('vu', String(liste.le));
     try {
       const { ids } = await api<{ ids: number[] }>('POST', `lus/tout?${p}`);
       await dernierCharger.current();
@@ -462,7 +499,7 @@ export function App() {
       <main>
         <Bandeau alertes={enVigueur} masquer={masquerAlerte} lire={lireAlerte} />
         {onglet === 'parametres' ? (reglages
-          ? <Parametres reglages={reglages} setReglages={setReglages} signaler={signaler} alertes={alertes} testerAlerte={testerAlerte} problemes={problemes} />
+          ? <Parametres reglages={reglages} changer={changerReglages} recevoir={recevoirReglages} signaler={signaler} alertes={alertes} testerAlerte={testerAlerte} problemes={problemes} />
           : erreur ? <div className="etat" role="alert"><h2>Impossible de charger les paramètres</h2><p>{erreur}</p>
               <button className="primaire" onClick={() => void charger()}>Réessayer</button></div> : <p className="etat">Chargement…</p>) : <>
           <header className="tete">
@@ -509,7 +546,7 @@ export function App() {
           </ul>
           {liste && !erreur && (onglet !== 'favoris' && visibles.length < total
             ? <button className="secondaire large" disabled={enCours}
-                onClick={() => void charger(onglet === 'fil' && !recherche ? visibles.length : liste.evenements.length)}>Afficher la suite</button>
+                onClick={() => void charger(onglet === 'lus' || !recherche ? visibles.length : liste.evenements.length)}>Afficher la suite</button>
             : recherche ? <div className="etat"><h2>{visibles.length ? 'C’est tout' : 'Aucun résultat'}</h2>
                 {!visibles.length && <p>Essayez un seul mot, ou le début d’un mot.</p>}</div>
             : !sansLieu && <div className="etat">

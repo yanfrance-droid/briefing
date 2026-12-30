@@ -11,7 +11,7 @@ import { ajouterFavori, chercher, detail, donnerAvis, lister, listerFavoris, mar
 import { disquePlein, journalTexte, lireJournal, noter, raison, signaler } from './journal.ts';
 import { lireArticle } from './lecture.ts';
 import { chercherCommunes } from './lieux.ts';
-import { Injoignable, Invalide, lireReglages, modifierReglages } from './reglages.ts';
+import { changerListe, Injoignable, Invalide, lireReglages, modifierReglages } from './reglages.ts';
 import { chemin, copier, etatDonnees, restaurer, sauvegarder, supprimer, verifier } from './sauvegarde.ts';
 import { ajouterLocale, creerSource, essayerFlux, listerLocales, listerSources, modifierSource, supprimerSource } from './sources.ts';
 import { lireProblemes } from './surveillance.ts';
@@ -32,7 +32,9 @@ function lireFiltres(p: URLSearchParams): Filtres {
   if (niveau !== 'essentiel' && niveau !== 'tout' && niveau !== 'pubs') throw new Invalide('Liste inconnue');
   const vue = p.get('vue') ?? 'fil';
   if (vue !== 'fil' && vue !== 'lus') throw new Invalide('Liste inconnue');
-  return { vue, tri, theme, debut, fin, niveau, texte: lireTexte(p) };
+  const vu = p.has('vu') ? Number(p.get('vu')) : undefined;
+  if (vu !== undefined && !Number.isSafeInteger(vu)) throw new Invalide('Dates incorrectes');
+  return { vue, tri, theme, debut, fin, niveau, vu, texte: lireTexte(p) };
 }
 
 function lireTexte(p: URLSearchParams): string | undefined {
@@ -86,8 +88,10 @@ const ROUTES: [string, RegExp, (a: Appel) => unknown][] = [
   }],
   // Marque tout ce qui correspond aux filtres, même au-delà des sujets affichés.
   ['POST', /^\/api\/lus\/tout$/, ({ base, params }) => {
-    const ids = chercher(base, { ...lireFiltres(params), vue: 'fil' }).map((e) => e.id!);
-    marquerLus(base, ids, true);
+    const filtres = lireFiltres(params);
+    const ids = chercher(base, { ...filtres, vue: 'fil' }).map((e) => e.id!);
+    // Lus à l'heure de l'affichage : un média arrivé ensuite compte comme nouveau.
+    marquerLus(base, ids, true, Math.min(filtres.vu ?? Infinity, Date.now()));
     return { ids };
   }],
   ['GET', /^\/api\/favoris$/, ({ base }) => listerFavoris(base)],
@@ -97,6 +101,7 @@ const ROUTES: [string, RegExp, (a: Appel) => unknown][] = [
   }],
   ['GET', /^\/api\/reglages$/, ({ base }) => lireReglages(base)],
   ['PATCH', /^\/api\/reglages$/, ({ base, corps }) => modifierReglages(base, corps)],
+  ['POST', /^\/api\/reglages\/liste$/, ({ base, corps }) => changerListe(base, corps)],
   ['GET', /^\/api\/communes$/, ({ params }) => {
     const q = (params.get('q') ?? '').trim();
     return q.length < 2 || q.length > 60 ? [] : chercherCommunes(q);
@@ -179,9 +184,14 @@ async function lireCorps(requete: IncomingMessage, max: number): Promise<Corps> 
   // Un site malveillant ne peut pas envoyer ce type de contenu sans l'accord du serveur, qui ne le donne jamais.
   if (!/^application\/json\b/.test(requete.headers['content-type'] ?? '')) throw new Invalide('Format non accepté');
   let texte = '';
-  for await (const m of requete.setEncoding('utf8')) {
-    texte += m;
-    if (texte.length > max) throw new Invalide('Demande trop volumineuse');
+  try {
+    for await (const m of requete.setEncoding('utf8')) {
+      texte += m;
+      if (texte.length > max) throw new Invalide('Demande trop volumineuse');
+    }
+  } catch (e) {
+    // Réseau coupé pendant l'envoi : ce n'est pas une erreur du serveur.
+    throw e instanceof Invalide ? e : new Invalide('Demande interrompue');
   }
   try {
     const corps = JSON.parse(texte || '{}');

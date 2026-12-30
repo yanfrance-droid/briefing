@@ -44,11 +44,19 @@ export interface EvenementDetail extends Evenement {
 
 export interface Liste {
   total: number;
+  /** Heure du serveur : « Tout lu » ne marque que ce qui était reçu à ce moment-là. */
+  le?: number;
   evenements: Evenement[];
   /** Sujets des mêmes filtres absents de cette liste : hors de l'essentiel, et écartés comme publicités. */
   autres?: number;
   pubs?: number;
 }
+
+/** Un seul changement dans une liste de réglages : un autre appareil a pu la modifier entre-temps. */
+export type ChangementListe =
+  | { liste: 'motsFavoris' | 'motsExclus' | 'motsUrgents'; ajouter?: string; retirer?: string }
+  | { liste: 'lieux'; ajouter?: Lieu; retirer?: string }
+  | { liste: 'themes'; id: string; actif?: boolean; deplacer?: -1 | 1 };
 
 export interface Lieu {
   code: string;

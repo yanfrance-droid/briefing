@@ -4,7 +4,7 @@ Flux testés le 29/12/2026 depuis le PC de développement : les 25 flux ci-desso
 
 La fiabilité sert à la règle d’urgence et reste ajustable.
 - Priorité haute : collecte toutes les 5 minutes ; normale : toutes les 30 minutes.
-- Fiabilité « Oui » : la source compte dans la règle d’urgence (3 sources en 30 minutes).
+- Fiabilité « Oui » : la source compte dans la règle d’urgence (3 sources en 3 heures).
 
 ## Médias de départ
 | Nom | Adresse du flux | Thème | Priorité | Fiabilité |

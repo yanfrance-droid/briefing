@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.8.4] - 30/12/2026
+
+### Modifié
+- Nouvelle règle « Info urgente ». Un mot grave ne suffit plus : l’événement doit être grave, venir d’arriver et être sérieux (victimes, danger ou forte ampleur). Un événement grave d’ampleur inconnue s’affiche en orange.
+- Les 3 médias peuvent publier en 3 heures au lieu de 30 minutes. Un événement annoncé depuis plus de 12 heures ne déclenche plus d’alerte tardive.
+- 4 événements surveillés de plus : tempête, glissement de terrain, mouvement de foule, pandémie. Une liste de mots personnalisée n’est pas modifiée.
+
+### Corrigé
+- Après avoir lu des sujets, « Afficher la suite » pouvait annoncer « Vous êtes à jour » alors que des sujets restaient à lire, et le compteur était faux. Même défaut dans « Déjà lus ».
+- « Tout lu » marquait aussi des sujets reçus après l’affichage de la liste, donc jamais vus.
+- Un appareil resté ouvert effaçait les mots-clés, villes ou thèmes changés sur un autre. Seul le changement est envoyé, et les réglages sont relus au retour dans l’application puis chaque minute.
+- Plusieurs réglages changés très vite sur un réseau lent : aucun n’est perdu.
+- Un sujet d’hier disparaissait de « Hier » dès qu’un média en reparlait aujourd’hui.
+- Un thème masqué ou un mot exclu empêchait une « Info urgente » de s’afficher. Les actualités importantes, en orange, respectent toujours ces choix.
+- Après une restauration, « Météo injoignable » et « Crues injoignables » s’affichaient à tort. Les vigilances sont maintenant redemandées aussitôt.
+- Une actualité masquée revenait après 3 heures quand aucune ville n’était choisie.
+- Une connexion coupée ou une adresse mal écrite ne laisse plus de fausse erreur au journal.
+- Un appui sur « retour » pouvait rester sans effet sur PC, après une recherche. Texte « de aujourd’hui » corrigé dans les vigilances.
+
+### Ajouté
+- 10 tests automatiques de plus, 99 au total, et 93 événements inventés pour contrôler la règle d’alerte.
+
 ## [0.8.3] - 30/12/2026
 
 ### Modifié

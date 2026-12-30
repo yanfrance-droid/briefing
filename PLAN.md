@@ -200,6 +200,8 @@ Technique : Vite, React, TypeScript, Node, SQLite, Docker Compose.
 | Hors plan : recherche (avancée de la version 2), « Tout lu », Brief IA | Terminé | 0.8.0 |
 | Hors plan : alertes plus sûres, pannes et contenus piégés | Terminé | 0.8.1 et 0.8.2 |
 | Hors plan : L’essentiel allégé, thèmes Économie et Sciences, publicités, confort de lecture | Terminé | 0.8.3 |
+| Hors plan : défauts de l’audit du 30/12/2026 | Terminé | 0.8.4 |
+| Hors plan : suite de l’audit (anti-pub, messages officiels, thèmes, flux inhabituels) | À faire | 0.8.5 |
 | 7 | Facultative, non commencée | — |
 
 Pas encore fait : proposer de mettre en pause les sources jamais lues, et toute la version 2.
