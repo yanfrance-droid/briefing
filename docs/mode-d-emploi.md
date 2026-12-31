@@ -1,6 +1,6 @@
 # Mode d’emploi
 
-Pour la version 0.8.15. Tous les gestes ont aussi un bouton. Les images montrent des données inventées.
+Pour la version 0.8.16. Tous les gestes ont aussi un bouton. Les images montrent des données inventées.
 
 ## Commencer
 1. Ouvrir l’adresse de Briefing dans le navigateur. Hors de la maison, activer Tailscale sur le téléphone.
@@ -19,6 +19,14 @@ Les réglages, les favoris et les sujets lus sont les mêmes sur tous les appare
 | Favoris | Ce que vous gardez, sans limite de durée |
 | Déjà lus | Ce que vous avez marqué comme lu |
 | Paramètres | Les réglages, les sauvegardes et le journal |
+
+Un nombre sur le bouton indique :
+- **Briefing** : les sujets du jour restant à lire ;
+- **Actualités** : les sujets à lire avec vos filtres (L’essentiel ou Tout voir, période, thème) ;
+- **Favoris**, en jaune : leur total ;
+- **Paramètres**, en rouge : les problèmes en cours.
+
+Il disparaît à zéro et s’arrête à « 99+ ». Sur « 7 derniers jours » et « Dates au choix », celui d’Actualités peut avoir jusqu’à 5 minutes de retard ; ouvrir l’onglet le remet à jour.
 
 ## Le briefing
 <img src="images/telephone-briefing.png" alt="Écran du briefing" width="260">
@@ -162,7 +170,7 @@ Dans Paramètres → Sources, coller l’adresse d’un flux RSS, d’une page B
 | L’application ne s’ouvre pas dehors | Vérifier que Tailscale est actif sur le téléphone |
 | Elle ne s’ouvre pas à la maison | Vérifier que la machine est allumée, puis voir [exploitation.md](exploitation.md) |
 | « Serveur injoignable » | Attendre : l’application réessaie seule toutes les 15 secondes |
-| Un repère rouge est sur Paramètres | Ouvrir Paramètres → Journal : le problème y est décrit |
+| Un nombre rouge est sur Paramètres | Ouvrir Paramètres → Journal : le problème y est décrit |
 | Une source est en panne | Attendre ; si cela dure, la mettre en pause |
 | Trop peu de sujets | Passer sur « Tout voir » ou allonger la période |
 | Un article reste introuvable | Toucher la loupe dans Actualités |

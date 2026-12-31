@@ -319,6 +319,8 @@ export function retirerFavori(base: Base, favori: number, retire: boolean, maint
   base.prepare('UPDATE favoris SET retire_le = ? WHERE id = ?').run(retire ? maintenant : null, favori);
 }
 
+export const compterFavoris = (base: Base): number => Number(base.prepare('SELECT count(*) AS n FROM favoris WHERE retire_le IS NULL').get()!.n);
+
 export function listerFavoris(base: Base): EvenementDetail[] {
   const reglages = lireReglages(base);
   const suivi = lireSuivi(base);

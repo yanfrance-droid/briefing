@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api, lire, quand, THEMES, type Alerte, type Alertes, type Briefing, type Evenement, type EvenementDetail, type Liste, type Niveau, type Probleme, type Reglages, type SujetBriefing, type Tri } from './api.ts';
+import { api, lire, quand, THEMES, type Alerte, type Alertes, type Briefing, type Evenement, type EvenementDetail, type Liste, type Niveau, type Nombres, type Probleme, type Reglages, type SujetBriefing, type Tri } from './api.ts';
 import { Bandeau, Jaunes, NonVerifiees } from './Bandeau.tsx';
 import { jourLong, PageBriefing } from './Briefing.tsx';
 import { Carte, type Actions } from './Carte.tsx';
@@ -69,6 +69,8 @@ function useChoix() {
   return [choix, modifier] as const;
 }
 
+/** Compter sept jours ou plus occupe longtemps le serveur : pas à chaque minute ni à chaque geste. */
+const PAUSE_LONGUES = 5 * 60_000;
 const MIN_RECHERCHE = 2;
 const simplifier = (t: string) => ` ${t.replace(/œ/gi, 'oe').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ')}`;
 /** Même règle que le serveur, pour les favoris, déjà tous chargés. */
@@ -93,6 +95,8 @@ export function App() {
   const [alertesPerdues, setAlertesPerdues] = useState<number | null>(null);
   const alertesLe = useRef(0);
   const [problemes, setProblemes] = useState<Probleme[] | null>(null);
+  /** Nombres des boutons du menu, tels que le serveur ou la dernière liste les a donnés. */
+  const [nombres, setNombres] = useState<Partial<Nombres>>({});
   const [jour, setJour] = useState<string | null>(null);
   const [modifs, setModifs] = useState<Record<string, Partial<Evenement>>>({});
   const [ouvert, setOuvert] = useState<Evenement | null>(null);
@@ -228,6 +232,29 @@ export function App() {
       removeEventListener('online', reprendre);
     };
   }, [erreur]);
+  // Dans Actualités, la liste donne déjà son nombre. Une recherche ou les publicités écartées ne le changent pas.
+  const filCompte = onglet === 'fil' && !recherche && choix.niveau !== 'pubs';
+  const cleFil = reglages && JSON.stringify([choix.niveau === 'tout', choix.theme, choix.periode, choix.du, choix.au, reglages.themes, reglages.motsFavoris, reglages.motsExclus, reglages.antiPub]);
+  const filConnu = useRef({ cle: '', le: 0 });
+  const demandeNombres = useRef(0);
+  const compter = useCallback(async () => {
+    if (!cleFil || document.visibilityState !== 'visible') return;
+    const longue = choix.periode === '7j' || choix.periode === 'plage';
+    const avecFil = !filCompte && !(longue && filConnu.current.cle === cleFil && Date.now() - filConnu.current.le < PAUSE_LONGUES);
+    const numero = ++demandeNombres.current;
+    try {
+      const n = await lire<Nombres>(`nombres${avecFil ? `?${requete('fil', choix.niveau === 'pubs' ? { ...choix, niveau: 'essentiel' } : choix)}` : ''}`);
+      if (numero !== demandeNombres.current) return;
+      if (avecFil) filConnu.current = { cle: cleFil, le: Date.now() };
+      setNombres((a) => ({ ...a, ...n }));
+    } catch {
+      // Serveur injoignable : les derniers nombres restent affichés, et la panne est annoncée ailleurs.
+    }
+  }, [cleFil, filCompte, choix]);
+  const dernierCompter = useRef(compter);
+  dernierCompter.current = compter;
+  useEffect(() => { void compter(); }, [compter, onglet]);
+
   const actualiserAlertes = useRef(() => {});
   const actualisationEnCours = useRef(false);
   /** Demandée par le bouton ou le geste : l'icône tourne assez longtemps pour être vue, puis un message donne le résultat. */
@@ -274,6 +301,7 @@ export function App() {
         setAlertes(a);
       }, () => setAlertesPerdues(Date.now() - alertesLe.current > 150_000 ? alertesLe.current : null));
       lire<Probleme[]>('problemes').then(setProblemes, () => {});
+      void dernierCompter.current();
     };
     actualiserAlertes.current = actualiser;
     actualiser();
@@ -345,6 +373,7 @@ export function App() {
       noter(e, { lu, misAJour: false });
       try {
         await api('POST', 'lus', { ids: [e.id], lu });
+        void dernierCompter.current();
         return true;
       } catch (x) {
         noter(e, { lu: e.lu, misAJour: e.misAJour });
@@ -356,6 +385,7 @@ export function App() {
       noter(e, { favori: retire ? null : favori });
       try {
         await api('PATCH', `favoris/${favori}`, { retire });
+        void dernierCompter.current();
         if (retire) setMessage({ texte: 'Retiré des favoris', annuler: () => void retirer(e, favori, false) });
       } catch (x) {
         noter(e, { favori: retire ? favori : null });
@@ -378,6 +408,7 @@ export function App() {
         try {
           const { favori } = await api<{ favori: number }>('PUT', `evenements/${e.id}/favori`);
           noter(e, { favori });
+          void dernierCompter.current();
           setMessage({ texte: 'Ajouté aux favoris', annuler: () => void retirer(e, favori, true) });
         } catch (x) {
           signaler(x);
@@ -403,9 +434,23 @@ export function App() {
   const partis = (liste?.evenements.length ?? 0) - visibles.length;
   const total = (liste?.total ?? 0) - partis;
   const aLire = visibles.filter((e) => !e.lu && e.id !== null);
+  /** Nombre de l'onglet affiché, pris dans sa liste : il suit aussitôt chaque geste. */
+  const direct: Partial<Nombres> = !liste ? {} : filCompte ? { fil: total }
+    : onglet === 'briefing' && !jour ? { briefing: aLire.length }
+    : onglet === 'favoris' ? { favoris: liste.evenements.map(aJour).filter((e) => e.favori !== null).length } : {};
+  const cleDirect = JSON.stringify(direct);
+  // Seulement quand ce nombre change : juste après un changement de filtre, la liste est encore l'ancienne.
+  useEffect(() => {
+    const n = JSON.parse(cleDirect) as Partial<Nombres>;
+    setNombres((a) => ({ ...a, ...n }));
+    if (n.fil !== undefined && cleFil) filConnu.current = { cle: cleFil, le: Date.now() };
+  }, [cleDirect]);
   const detail = ouvert && aJour(ouvert);
   // Sans réseau, une alerte terminée ne doit pas rester affichée.
   const enVigueur = (alertes?.alertes ?? []).filter((a) => !a.fin || a.fin > Date.now());
+
+  /** Après « Tout lu » ou son annulation : la liste affichée et les nombres des boutons. */
+  const relire = () => Promise.all([dernierCharger.current(), dernierCompter.current()]);
 
   const toutLu = async () => {
     // Un sujet reçu après l'affichage de la liste n'a pas été vu : il reste à lire.
@@ -413,10 +458,10 @@ export function App() {
     if (liste?.le) p.set('vu', String(liste.le));
     try {
       const { ids } = await api<{ ids: number[] }>('POST', `lus/tout?${p}`);
-      await dernierCharger.current();
+      await relire();
       setMessage({
         texte: `${ids.length} sujet${ids.length > 1 ? 's' : ''} marqué${ids.length > 1 ? 's' : ''} comme lu${ids.length > 1 ? 's' : ''}`,
-        annuler: () => void api('POST', 'lus', { ids, lu: false }).then(() => dernierCharger.current(), signaler),
+        annuler: () => void api('POST', 'lus', { ids, lu: false }).then(relire, signaler),
       });
     } catch (x) {
       signaler(x);
@@ -427,7 +472,7 @@ export function App() {
     const ids = aLire.map((e) => e.id!);
     const marquer = async (lu: boolean) => {
       await api('POST', 'lus', { ids, lu });
-      await dernierCharger.current();
+      await relire();
     };
     try {
       await marquer(true);
@@ -522,6 +567,16 @@ export function App() {
     </div>
   );
 
+  const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+  const { briefing: nBriefing = 0, fil: nFil = 0, favoris: nFavoris = 0 } = { ...nombres, ...direct };
+  const nProblemes = problemes?.length ?? 0;
+  const reperes: Partial<Record<Onglet, { n: number; classe: string; dit: string }>> = {
+    briefing: { n: nBriefing, classe: 'repere sujets', dit: `${pluriel(nBriefing, 'sujet')} à lire` },
+    fil: { n: nFil, classe: 'repere sujets', dit: `${pluriel(nFil, 'sujet')} à lire` },
+    favoris: { n: nFavoris, classe: 'repere favoris', dit: pluriel(nFavoris, 'favori') },
+    parametres: { n: nProblemes, classe: 'repere', dit: `${pluriel(nProblemes, 'problème')} en cours` },
+  };
+
   return (
     <div className="application" data-detail={!!detail} data-onglet={saisie === null ? onglet : 'recherche'}>
       <div className="bas">
@@ -534,10 +589,10 @@ export function App() {
           </div>)}
         <nav aria-label="Navigation principale">
           <p className="marque">Briefing</p>
-          {ONGLETS.map(([id, nom, icone]) => (
+          {ONGLETS.map(([id, nom, icone]) => { const r = reperes[id]; return (
             <button key={id} aria-current={onglet === id ? 'page' : undefined} onClick={() => aller(id)}>
               <Icone nom={icone} /><span>{nom}</span>
-              {id === 'parametres' && !!problemes?.length && <span className="repere" aria-label={`${problemes.length} problème${problemes.length > 1 ? 's' : ''} en cours`}>{problemes.length}</span>}</button>))}
+              {!!r?.n && <span className={r.classe} aria-label={r.dit}>{r.n > 99 ? '99+' : r.n}</span>}</button>); })}
         </nav>
       </div>
 

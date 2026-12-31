@@ -7,7 +7,7 @@ import { lireBriefing } from './briefing.ts';
 import { local } from './calendrier.ts';
 import { config, HEURE, JOUR } from './config.ts';
 import { apercu, exporter, importer, lireFichier } from './echange.ts';
-import { ajouterFavori, chercher, detail, donnerAvis, lister, listerFavoris, marquerLus, rechercher, retirerFavori, type Filtres } from './evenements.ts';
+import { ajouterFavori, chercher, compterFavoris, detail, donnerAvis, lister, listerFavoris, marquerLus, rechercher, retirerFavori, type Filtres } from './evenements.ts';
 import { disquePlein, journalTexte, lireJournal, noter, raison, signaler } from './journal.ts';
 import { lireArticle } from './lecture.ts';
 import { chercherCommunes } from './lieux.ts';
@@ -16,6 +16,7 @@ import { chemin, copier, etatDonnees, restaurer, sauvegarder, supprimer, verifie
 import { ajouterLocale, creerSource, essayerFlux, listerLocales, listerSources, modifierSource, supprimerSource } from './sources.ts';
 import { lireProblemes } from './surveillance.ts';
 import { THEMES } from './themes.ts';
+import type { Nombres } from './types.ts';
 
 type Corps = Record<string, unknown>;
 /** Au-delà, la liste demanderait trop longtemps et bloquerait le reste. Une heure de plus pour l'heure d'hiver. */
@@ -83,6 +84,11 @@ const ROUTES: [string, RegExp, (a: Appel) => unknown][] = [
     if (!texte) throw new Invalide('Indiquer un mot à chercher');
     return rechercher(base, texte, depuis, 30);
   }],
+  ['GET', /^\/api\/nombres$/, ({ base, params }): Nombres => ({
+    briefing: lireBriefing(base, null)?.sujets.filter((e) => !e.lu && e.id !== null).length ?? 0,
+    ...(params.size && { fil: chercher(base, lireFiltres(params)).length }),
+    favoris: compterFavoris(base),
+  })],
   ['GET', /^\/api\/evenements\/(\d+)$/, ({ base, id }) => detail(base, id)],
   ['PUT', /^\/api\/evenements\/(\d+)\/favori$/, ({ base, id }) => ({ favori: ajouterFavori(base, id) })],
   ['PUT', /^\/api\/evenements\/(\d+)\/avis$/, ({ base, id, corps }) => {

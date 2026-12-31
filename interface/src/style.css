@@ -237,6 +237,8 @@ li + li > .reglage { border-top: 1px solid var(--trait) }
 .problemes li { padding: .7rem 0; border-top: 1px solid var(--trait); overflow-wrap: anywhere }
 .filtres-journal { display: flex; flex-wrap: wrap; gap: .5rem }
 .repere { position: absolute; top: .3rem; left: calc(50% + .45rem); min-width: 1.15rem; height: 1.15rem; padding: 0 .3rem; border-radius: 1rem; background: var(--erreur); color: var(--surface); font-size: .72rem; font-weight: 700; line-height: 1.15rem; text-align: center }
+.repere.sujets { background: var(--accent); color: var(--sur-accent) }
+.repere.favoris { background: var(--favori) }
 .temoin { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; flex: none; color: var(--surface) }
 .temoin .icone { width: 1rem; height: 1rem }
 .temoin.ordre { background: var(--ordre) } .temoin.panne { background: var(--erreur) }

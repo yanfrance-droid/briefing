@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { lireSources, ouvrirBase, purger } from '../src/base.ts';
+import { preparer } from '../src/briefing.ts';
 import { enregistrer } from '../src/collecte.ts';
 import { ajouterSuite, ajusterDates, annoncer, heureActualisation, repereMort } from '../../interface/src/listes.ts';
 import { HEURE, JOUR, MINUTE } from '../src/config.ts';
@@ -14,7 +15,7 @@ import { sourcesLocales } from '../src/lieux.ts';
 import { creerServeur, hoteAccepte } from '../src/serveur.ts';
 import { sourcesDepart } from '../src/sources-depart.ts';
 import { themeArticle } from '../src/themes.ts';
-import type { Evenement, EvenementDetail, Liste, Reglages, SourceLocale, SourceVue } from '../src/types.ts';
+import type { Briefing, Evenement, EvenementDetail, Liste, Nombres, Reglages, SourceLocale, SourceVue } from '../src/types.ts';
 
 const base = ouvrirBase(':memory:');
 const serveur = creerServeur(base, 'dossier-absent');
@@ -260,6 +261,62 @@ test('actualiser : compte ce qui est arrivé, et rien d’autre', async () => {
   assert.equal((await lire(le!)).nouveaux, reste, 'lu entre-temps');
   assert.equal((await api<Liste>('GET', 'evenements?vue=fil')).contenu.nouveaux, undefined);
   assert.equal((await api('GET', 'evenements?vue=fil&nouveauxDepuis=x')).code, 400);
+});
+
+test('nombres sur les boutons : toujours ceux des listes', async (t) => {
+  const neuve = ouvrirBase(':memory:');
+  const autre = creerServeur(neuve, 'dossier-absent');
+  await new Promise<void>((ok) => autre.listen(0, '127.0.0.1', ok));
+  t.after(() => autre.close());
+  const adresse = `http://127.0.0.1:${(autre.address() as AddressInfo).port}/api/`;
+  const lire = async <T>(chemin: string) => (await fetch(adresse + chemin)).json() as Promise<T>;
+  const envoyer = async (method: string, chemin: string, corps: unknown = {}) =>
+    (await fetch(adresse + chemin, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) })).json() as Promise<any>;
+  const FILTRES = ['niveau=essentiel', 'niveau=tout', 'niveau=tout&theme=sport', `niveau=tout&debut=${Date.now() - JOUR}`, `niveau=tout&debut=${Date.now() - 6 * JOUR}&fin=${Date.now() - JOUR}`];
+  /** Les nombres, après avoir vérifié qu'ils égalent les listes pour chaque filtre. */
+  const nombres = async () => {
+    const { briefing } = await lire<{ briefing: Briefing | null }>('briefing');
+    const favoris = (await lire<EvenementDetail[]>('favoris')).length;
+    const aLire = briefing?.sujets.filter((e) => !e.lu && e.id !== null).length ?? 0;
+    const fils: number[] = [];
+    for (const f of FILTRES) {
+      const n = await lire<Nombres>(`nombres?${f}`);
+      assert.deepEqual(n, { briefing: aLire, fil: (await lire<Liste>(`evenements?vue=fil&${f}`)).total, favoris }, f);
+      fils.push(n.fil!);
+    }
+    return [aLire, fils, favoris];
+  };
+  assert.deepEqual(await nombres(), [0, [0, 0, 0, 0, 0], 0], 'base vide');
+
+  const ids: number[] = [];
+  const recevoir = (cle: string, titre: string, publieLe = Date.now() - HEURE) => {
+    const url = `https://${cle}.fr/${++numero}.html`;
+    enregistrer(neuve, lireSources(neuve).find((s) => s.cle === cle)!.id, [{ guid: url, url, titre, chapo: '', publieLe }], Date.now() - HEURE);
+    ids.push(Number(neuve.prepare('SELECT evenement_id AS e FROM articles WHERE url = ?').get(url)!.e));
+  };
+  recevoir('lemonde', 'Un pont géant relie deux îles');
+  recevoir('rfi', 'Un pont géant relie deux îles du nord');
+  recevoir('lequipe', 'Handball : une finale renversante');
+  recevoir('next', 'Une puce quantique dévoilée');
+  recevoir('next', 'Un vieux robot remis en marche', Date.now() - 3 * JOUR);
+  preparer(neuve);
+  const [aLire, fils] = await nombres() as [number, number[]];
+  assert.deepEqual(fils, [1, 4, 1, 3, 1]);
+  assert.ok(aLire >= 1);
+
+  await envoyer('POST', 'lus', { ids: [ids[0]], lu: true });
+  assert.deepEqual(await nombres(), [aLire - 1, [0, 3, 1, 2, 1], 0], 'sujet lu');
+  await envoyer('POST', 'lus', { ids: [ids[0]], lu: false });
+  assert.deepEqual(await nombres(), [aLire, [1, 4, 1, 3, 1], 0], 'annulation');
+  const { favori } = await envoyer('PUT', `evenements/${ids[2]}/favori`);
+  assert.equal((await nombres())[2], 1);
+  await envoyer('PATCH', `favoris/${favori}`, { retire: true });
+  assert.equal((await nombres())[2], 0, 'favori retiré');
+  const { themes } = await lire<Reglages>('reglages');
+  await envoyer('PATCH', 'reglages', { themes: themes.map((x) => ({ ...x, actif: x.id !== 'sport' })) });
+  assert.deepEqual((await nombres())[1], [1, 3, 0, 2, 1], 'thème masqué');
+  assert.deepEqual(Object.keys(await lire<Nombres>('nombres')), ['briefing', 'favoris'], 'sans filtre : Actualités n’est pas compté');
+  assert.equal((await fetch(`${adresse}nombres?debut=0`)).status, 400, 'période trop longue refusée');
 });
 
 test('actualiser : message et heure', () => {

@@ -130,3 +130,5 @@ Les décisions du 29/12/2026 viennent de `PLAN.md`, version 6 ; c’est la date 
 | 30/12/2026 | Une ligne de crue illisible est annoncée avec le nom de la rivière, sans rejeter les autres (0.8.14) | Une rivière en rouge disparaissait dès qu’une autre ligne était lisible |
 | 31/12/2026 | La Quadrature du Net parmi les sources de départ, thème Tech, normale et non fiable (0.8.15) | Demande de l’utilisateur ; association qui défend ses positions, premier compte Mastodon de départ |
 | 31/12/2026 | Une source de départ est reconnue aussi à son adresse, et celle de l’utilisateur est gardée telle quelle (0.8.15) | Déjà ajoutée à la main, elle serait arrivée en double ; ses réglages et ses articles lui appartiennent |
+| 31/12/2026 | Nombres sur Briefing, Actualités et Favoris, pas sur Déjà lus (0.8.16) | Choix de l’utilisateur ; le total des lus ne fait que grandir. Le rouge reste réservé aux problèmes |
+| 31/12/2026 | Le nombre d’Actualités suit les filtres choisis, et se calcule moins souvent sur les longues périodes (0.8.16) | Il doit être celui de la liste ; compter 31 jours chaque minute ralentirait l’application |

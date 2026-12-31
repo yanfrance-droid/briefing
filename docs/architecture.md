@@ -1,6 +1,6 @@
 # Architecture
 
-État : version 0.8.15, étapes 1 à 6 développées. L’IA (étape 7) ne l’est pas.
+État : version 0.8.16, étapes 1 à 6 développées. L’IA (étape 7) ne l’est pas.
 
 ## Vue d’ensemble
 ```
@@ -146,6 +146,11 @@ Dates en millisecondes UTC.
 - **Tablette en paysage et PC** (à partir de 960 px) : menu à gauche, liste, détail à droite.
 
 La vue (L’essentiel ou Tout voir), la période et le tri sont propres à chaque appareil ; tout le reste est commun.
+
+## Nombres sur les boutons
+- `GET /api/nombres` : sujets à lire du dernier briefing et favoris ; avec les filtres d’Actualités (`niveau`, `theme`, `debut`, `fin`), leur nombre de sujets aussi. Mêmes fonctions que les listes, donc mêmes nombres.
+- L’onglet affiché prend son nombre dans sa liste, sans nouveau calcul. Les autres sont redemandés après chaque geste, à chaque changement d’onglet et chaque minute quand l’écran est visible.
+- Compter Actualités relit tous les articles de la période : environ 0,1 seconde sur 24 heures, 0,6 sur 7 jours et 2,5 sur 31 jours, pour 1 000 articles par jour sur le PC de développement. Sur « 7 derniers jours » et « Dates au choix », ce nombre n’est donc recalculé que toutes les 5 minutes au plus (`PAUSE_LONGUES`).
 
 ## Recherche
 - `GET /api/evenements?vue=recherche&texte=…` : tous les mots sont exigés, au besoin répartis entre les articles d’un sujet ; un début de mot suffit, accents et pluriel ignorés. Du plus récent au plus ancien.

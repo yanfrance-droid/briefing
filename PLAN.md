@@ -212,6 +212,7 @@ Technique : Vite, React, TypeScript, Node, SQLite, Docker Compose.
 | Hors plan : licence MIT | Terminé | 0.8.13 |
 | Hors plan : crues et vigilances météo non situées, signalées | Terminé | 0.8.14 |
 | Hors plan : La Quadrature du Net, sans doublon avec une source ajoutée à la main | Terminé | 0.8.15 |
+| Hors plan : nombres sur les boutons du menu | Terminé | 0.8.16 |
 | 7 | Facultative, non commencée | — |
 
 Pas encore fait : proposer de mettre en pause les sources jamais lues, et toute la version 2.

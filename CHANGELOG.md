@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.8.16] - 31/12/2026
+
+### Ajouté
+- Nombres sur les boutons du menu : sujets à lire dans Briefing et dans Actualités, total des favoris. Celui des problèmes, sur Paramètres, ne change pas.
+- 1 test automatique de plus, 138 au total.
+
 ## [0.8.15] - 31/12/2026
 
 ### Ajouté

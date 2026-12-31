@@ -54,6 +54,15 @@ export interface Liste {
   pubs?: number;
 }
 
+/** Nombres affichés sur les boutons du menu. */
+export interface Nombres {
+  /** Sujets à lire du dernier briefing. */
+  briefing: number;
+  /** Sujets à lire pour les filtres d'Actualités ; absent si aucun filtre n'est demandé, car long à compter. */
+  fil?: number;
+  favoris: number;
+}
+
 /** Un seul changement dans une liste de réglages : un autre appareil a pu la modifier entre-temps. */
 export type ChangementListe =
   | { liste: 'motsFavoris' | 'motsExclus' | 'motsUrgents'; ajouter?: string; retirer?: string }
